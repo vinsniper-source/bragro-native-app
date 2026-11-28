@@ -2221,7 +2221,7 @@ private fun BulletinBoardCard(notices: List<NoticeData>, canManage: Boolean, all
                 IconeJanela(Icons.Outlined.Campaign) // v436 (mockup aprovado)
                 Spacer(Modifier.width(8.dp))
                 Box(modifier = Modifier.weight(1f)) {
-                    CollapsibleHeader("Mural de Avisos (${notices.size})", expanded) { expanded = !expanded }
+                    CollapsibleHeader("Mural de Avisos (${notices.size})", expanded, naJanela = onFechar != null) { expanded = !expanded }
                 }
                 // Botão de adicionar aviso/lembrete -- o app antes não tinha
                 // NENHUM jeito de publicar (só o site tinha), pedido
@@ -2239,7 +2239,7 @@ private fun BulletinBoardCard(notices: List<NoticeData>, canManage: Boolean, all
                     com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar aviso ou lembrete", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                 }
                 // v438 (mockup aprovado) -- ✕ no canto superior direito, ao lado do título.
-                if (onFechar != null) com.bragro.mobile.ui.domain.FecharIcone(onFechar)
+                if (onFechar != null) { Spacer(Modifier.width(10.dp)); FecharJanelaCompacto(onFechar) } // v439
             }
             if (expanded) {
                 if (notices.isEmpty()) {
@@ -2660,13 +2660,22 @@ private fun HomeShortcutPill(label: String, icon: androidx.compose.ui.graphics.v
 }
 
 @Composable
-private fun CollapsibleHeader(title: String, expanded: Boolean, onToggle: () -> Unit) {
+private fun CollapsibleHeader(title: String, expanded: Boolean, naJanela: Boolean = false, onToggle: () -> Unit) {
+    // v439 (mockup aprovado) -- na janela: sem setinha (já abre aberta) e título numa linha só.
     Row(
-        modifier = Modifier.fillMaxWidth().clickable { onToggle() },
+        modifier = Modifier.fillMaxWidth().then(if (naJanela) Modifier else Modifier.clickable { onToggle() }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        com.bragro.mobile.ui.domain.CantoL(expanded)
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = if (naJanela) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+        if (!naJanela) com.bragro.mobile.ui.domain.CantoL(expanded)
+    }
+}
+
+/** v439 (mockup aprovado) -- ✕ compacto (32 dp, igual ao ＋ do Mural) na linha do título da janela. */
+@Composable
+private fun FecharJanelaCompacto(onFechar: () -> Unit) {
+    IconButton(onClick = onFechar, modifier = Modifier.size(32.dp)) {
+        com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Close, contentDescription = "Fechar", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
     }
 }
 
@@ -2709,9 +2718,9 @@ private fun AlertsCard(alerts: List<AlertData>, onOpenDomain: (String) -> Unit, 
                 IconeJanela(Icons.Outlined.WarningAmber) // v436 (mockup aprovado)
                 Spacer(Modifier.width(8.dp))
                 Box(modifier = Modifier.weight(1f)) {
-                    CollapsibleHeader("Central de Alertas (${alerts.size})", expanded) { expanded = !expanded }
+                    CollapsibleHeader("Central de Alertas (${alerts.size})", expanded, naJanela = onFechar != null) { expanded = !expanded }
                 }
-                if (onFechar != null) com.bragro.mobile.ui.domain.FecharIcone(onFechar) // v438
+                if (onFechar != null) { Spacer(Modifier.width(10.dp)); FecharJanelaCompacto(onFechar) } // v439
             }
             if (expanded) {
                 if (alerts.isEmpty()) {
@@ -2785,9 +2794,9 @@ private fun ActivityMonitorCard(events: List<ActivityEventData>, onOpenDomain: (
                     // Contagem no título -- mesmo padrão da Central de
                     // Alertas ("(N)"), pedido do usuário ("coloque a
                     // quantidade do item").
-                    CollapsibleHeader("Monitor em tempo real (${events.size})", expanded) { expanded = !expanded }
+                    CollapsibleHeader("Monitor em tempo real (${events.size})", expanded, naJanela = onFechar != null) { expanded = !expanded }
                 }
-                if (onFechar != null) com.bragro.mobile.ui.domain.FecharIcone(onFechar) // v438
+                if (onFechar != null) { Spacer(Modifier.width(10.dp)); FecharJanelaCompacto(onFechar) } // v439
             }
             if (expanded) {
                 if (events.isEmpty()) {

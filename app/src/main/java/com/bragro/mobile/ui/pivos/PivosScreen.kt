@@ -664,11 +664,11 @@ private fun PivoCard(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             com.bragro.mobile.ui.domain.IconeNegrito(img, contentDescription = nome, tint = cor, size = 26.dp)
-                            Text(nome, fontSize = 10.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = cs.onSurface)
+                            Text(nome, fontSize = 10.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = if (cor == cs.onSurface) cs.onSurface else cor)
                         }
                     }
                     if (ligado) botao(com.bragro.mobile.ui.domain.IconesVazados.StopCircle, "Desligar", cs.onSurface, onDesligar)
-                    else botao(com.bragro.mobile.ui.domain.IconesVazados.PlayCircle, "Ligar", cs.onSurface, onLigar)
+                    else botao(com.bragro.mobile.ui.domain.IconesVazados.PlayCircle, "Ligar", cs.primary, onLigar) // v439 (mockup aprovado) -- Ligar em verde
                     botao(Icons.Outlined.Add, "Leitura", cs.onSurface, onTelemetria)
                     botao(Icons.Outlined.History, "Histórico", cs.onSurface, onHistorico)
                     botao(Icons.Outlined.Edit, "Editar", cs.onSurface, onEdit)
