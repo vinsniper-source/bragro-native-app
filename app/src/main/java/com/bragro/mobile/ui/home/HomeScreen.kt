@@ -2195,7 +2195,7 @@ private fun PendingSyncDialog(items: List<PendingSyncEntity>, onDismiss: () -> U
 }
 
 @Composable
-private fun BulletinBoardCard(notices: List<NoticeData>, canManage: Boolean, allowedModules: List<String>, viewModel: HomeViewModel, startExpanded: Boolean = false) {
+private fun BulletinBoardCard(notices: List<NoticeData>, canManage: Boolean, allowedModules: List<String>, viewModel: HomeViewModel, startExpanded: Boolean = false, onFechar: (() -> Unit)? = null) {
     var showAddDialog by remember { mutableStateOf(false) }
     // Fechado por padrão -- pedido do usuário ("os blocos mural, alertas e
     // monitor tem que aparecer fechados"), expande só ao tocar na setinha.
@@ -2235,9 +2235,11 @@ private fun BulletinBoardCard(notices: List<NoticeData>, canManage: Boolean, all
                 // alertas"): sem isso, o IconButton padrão (48.dp de área de
                 // toque) deixava o cabeçalho do Mural mais alto que o de
                 // Alertas (que não tem esse botão extra).
-                IconButton(onClick = { showAddDialog = true }, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Outlined.Add, contentDescription = "Adicionar aviso ou lembrete", tint = MaterialTheme.colorScheme.primary)
+                IconButton(onClick = { showAddDialog = true }, modifier = Modifier.size(32.dp)) {
+                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar aviso ou lembrete", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                 }
+                // v438 (mockup aprovado) -- ✕ no canto superior direito, ao lado do título.
+                if (onFechar != null) com.bragro.mobile.ui.domain.FecharIcone(onFechar)
             }
             if (expanded) {
                 if (notices.isEmpty()) {
@@ -2599,13 +2601,13 @@ private fun HomeAtalhoDialog(data: HomeData, which: String, onDismiss: () -> Uni
         modifier = if (largo) Modifier.fillMaxWidth().padding(horizontal = 12.dp) else Modifier,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !largo),
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar") } },
+        confirmButton = {}, // v438 (mockup aprovado) -- sem "Fechar" embaixo: ✕ ao lado do título
         text = {
             Column(modifier = Modifier.heightIn(max = if (largo) 620.dp else 480.dp).verticalScroll(rememberScrollState())) {
                 when (which) {
-                    "alertas" -> AlertsCard(data.alerts, onOpenDomain, startExpanded = true)
-                    "monitor" -> ActivityMonitorCard(data.recentActivity, onOpenDomain, startExpanded = true)
-                    "mural" -> BulletinBoardCard(data.notices, canManage, data.allowedModules, viewModel, startExpanded = true)
+                    "alertas" -> AlertsCard(data.alerts, onOpenDomain, startExpanded = true, onFechar = onDismiss)
+                    "monitor" -> ActivityMonitorCard(data.recentActivity, onOpenDomain, startExpanded = true, onFechar = onDismiss)
+                    "mural" -> BulletinBoardCard(data.notices, canManage, data.allowedModules, viewModel, startExpanded = true, onFechar = onDismiss)
                 }
             }
         },
@@ -2697,7 +2699,7 @@ private fun IconeJanela(icon: androidx.compose.ui.graphics.vector.ImageVector) {
 }
 
 @Composable
-private fun AlertsCard(alerts: List<AlertData>, onOpenDomain: (String) -> Unit, startExpanded: Boolean = false) {
+private fun AlertsCard(alerts: List<AlertData>, onOpenDomain: (String) -> Unit, startExpanded: Boolean = false, onFechar: (() -> Unit)? = null) {
     // Fechado por padrão -- pedido do usuário ("os blocos mural, alertas e
     // monitor tem que aparecer fechados").
     var expanded by remember { mutableStateOf(startExpanded) }
@@ -2709,6 +2711,7 @@ private fun AlertsCard(alerts: List<AlertData>, onOpenDomain: (String) -> Unit, 
                 Box(modifier = Modifier.weight(1f)) {
                     CollapsibleHeader("Central de Alertas (${alerts.size})", expanded) { expanded = !expanded }
                 }
+                if (onFechar != null) com.bragro.mobile.ui.domain.FecharIcone(onFechar) // v438
             }
             if (expanded) {
                 if (alerts.isEmpty()) {
@@ -2769,7 +2772,7 @@ private fun AlertsCard(alerts: List<AlertData>, onOpenDomain: (String) -> Unit, 
 // em uma linha só").
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ActivityMonitorCard(events: List<ActivityEventData>, onOpenDomain: (String) -> Unit, startExpanded: Boolean = false) {
+private fun ActivityMonitorCard(events: List<ActivityEventData>, onOpenDomain: (String) -> Unit, startExpanded: Boolean = false, onFechar: (() -> Unit)? = null) {
     // Fechado por padrão -- pedido do usuário ("os blocos mural, alertas e
     // monitor tem que aparecer fechados").
     var expanded by remember { mutableStateOf(startExpanded) }
@@ -2784,6 +2787,7 @@ private fun ActivityMonitorCard(events: List<ActivityEventData>, onOpenDomain: (
                     // quantidade do item").
                     CollapsibleHeader("Monitor em tempo real (${events.size})", expanded) { expanded = !expanded }
                 }
+                if (onFechar != null) com.bragro.mobile.ui.domain.FecharIcone(onFechar) // v438
             }
             if (expanded) {
                 if (events.isEmpty()) {

@@ -273,7 +273,7 @@ fun TransferenciasFazendaCard(viewModel: EstoqueFazendaViewModel = viewModel(), 
                     } else {
                         saldos.forEach { s ->
                             RotuloValor(
-                                rotulo = "${s.fazendaNome} — ${s.item}",
+                                rotulo = "${exibirTexto(s.fazendaNome, true)} — ${exibirTexto(s.item)}", // v438 -- sem caixa alta
                                 valor = quantidadeBr(s.saldo, s.unidade),
                                 estiloRotulo = MaterialTheme.typography.bodySmall,
                                 estiloValor = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
@@ -286,7 +286,7 @@ fun TransferenciasFazendaCard(viewModel: EstoqueFazendaViewModel = viewModel(), 
                             val disponivel = t.quantidade - t.devolvido
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(
-                                    "${t.fazendaNome} — ${t.item}: ${t.quantidade} ${t.unidade ?: ""}",
+                                    "${exibirTexto(t.fazendaNome, true)} — ${exibirTexto(t.item)}: ${t.quantidade} ${t.unidade ?: ""}", // v438
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.weight(1f),
                                 )

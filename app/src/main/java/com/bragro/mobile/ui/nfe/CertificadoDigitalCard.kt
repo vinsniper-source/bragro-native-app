@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.nfe
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.foundation.layout.Arrangement
@@ -144,5 +146,34 @@ fun CertificadoDigitalCard(modifier: Modifier = Modifier, abertoExterno: android
                 }
             }
         }
+    }
+}
+
+/** v438 (mockup aprovado) -- NFS-e: ícone "Certificado" na categoria Operações; abre o
+ * certificado numa janela (o bloco fixo na tela saiu). Mesma janela do NF-e. */
+@androidx.compose.runtime.Composable
+fun CertificadoIconeJanela() {
+    var aberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    com.bragro.mobile.ui.domain.LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.VerifiedUser, label = "Certificado", onClick = { aberto = true })
+    if (aberto) {
+        val certAberto = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        com.bragro.mobile.ui.theme.JanelaApp(
+            onDismissRequest = { aberto = false },
+            modifier = androidx.compose.ui.Modifier.fillMaxWidth(0.88f),
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+            title = {
+                com.bragro.mobile.ui.domain.TituloJanela("Certificado", onFechar = { aberto = false }) {
+                    androidx.compose.material3.IconButton(onClick = { certAberto.value = !certAberto.value }) {
+                        androidx.compose.material3.Icon(if (certAberto.value) androidx.compose.material.icons.Icons.Outlined.ExpandLess else androidx.compose.material.icons.Icons.Outlined.Edit, contentDescription = if (certAberto.value) "Recolher" else "Editar")
+                    }
+                }
+            },
+            text = {
+                androidx.compose.foundation.layout.Column(modifier = androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    CertificadoDigitalCard(abertoExterno = certAberto)
+                }
+            },
+            confirmButton = {},
+        )
     }
 }

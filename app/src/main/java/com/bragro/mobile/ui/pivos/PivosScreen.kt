@@ -623,19 +623,6 @@ private fun PivoCard(
                             color = corStatus, maxLines = 1,
                             modifier = Modifier.padding(start = 8.dp),
                         )
-                        Spacer(Modifier.weight(1f))
-                        @Composable
-                        fun icone(img: androidx.compose.ui.graphics.vector.ImageVector, nome: String, cor: androidx.compose.ui.graphics.Color, acao: () -> Unit) {
-                            IconButton(onClick = acao, enabled = !busy, modifier = Modifier.size(32.dp)) {
-                                com.bragro.mobile.ui.domain.IconeNegrito(img, contentDescription = nome, tint = cor, size = 18.dp) // v283 (mockup v355 item 13)
-                            }
-                        }
-                        if (ligado) icone(com.bragro.mobile.ui.domain.IconesVazados.StopCircle, "Desligar", cs.onSurface, onDesligar)
-                        else icone(com.bragro.mobile.ui.domain.IconesVazados.PlayCircle, "Ligar", cs.primary, onLigar)
-                        icone(Icons.Outlined.Add, "Lançar leitura", cs.primary, onTelemetria)
-                        icone(Icons.Outlined.History, "Histórico", cs.onSurface, onHistorico)
-                        icone(Icons.Outlined.Edit, "Editar", cs.onSurface, onEdit)
-                        icone(Icons.Outlined.Delete, "Arquivar", com.bragro.mobile.ui.domain.corAtencao(), onArchive)
                     }
                     Text(com.bragro.mobile.ui.domain.exibirTexto("${farmNome ?: "Sem fazenda"} · ${pivo.marca}", true), fontSize = 12.sp, color = cs.onSurfaceVariant)
                 }
@@ -667,6 +654,26 @@ private fun PivoCard(
                             ?: ("Manual · " + (pivo.ultimaLeituraEm?.let { "última leitura ${dataHoraBr(it)}" } ?: "nenhuma leitura ainda"))),
                     fontSize = 10.5.sp, color = cs.onSurfaceVariant,
                 )
+                // v438 (mockup aprovado) -- botões embaixo, espalhados por igual, maiores e em negrito.
+                androidx.compose.material3.HorizontalDivider(color = cs.outlineVariant)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    @Composable
+                    fun botao(img: androidx.compose.ui.graphics.vector.ImageVector, nome: String, cor: androidx.compose.ui.graphics.Color, acao: () -> Unit) {
+                        Column(
+                            Modifier.clickable(enabled = !busy, onClick = acao).padding(horizontal = 6.dp, vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            com.bragro.mobile.ui.domain.IconeNegrito(img, contentDescription = nome, tint = cor, size = 26.dp)
+                            Text(nome, fontSize = 10.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = cs.onSurface)
+                        }
+                    }
+                    if (ligado) botao(com.bragro.mobile.ui.domain.IconesVazados.StopCircle, "Desligar", cs.onSurface, onDesligar)
+                    else botao(com.bragro.mobile.ui.domain.IconesVazados.PlayCircle, "Ligar", cs.onSurface, onLigar)
+                    botao(Icons.Outlined.Add, "Leitura", cs.onSurface, onTelemetria)
+                    botao(Icons.Outlined.History, "Histórico", cs.onSurface, onHistorico)
+                    botao(Icons.Outlined.Edit, "Editar", cs.onSurface, onEdit)
+                    botao(Icons.Outlined.Delete, "Arquivar", com.bragro.mobile.ui.domain.corAtencao(), onArchive)
+                }
             }
             // v273 -- barra de botões com nome saiu: ícones na linha do título.
         }

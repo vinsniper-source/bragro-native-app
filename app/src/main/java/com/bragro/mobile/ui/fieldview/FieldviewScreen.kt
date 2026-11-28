@@ -920,6 +920,8 @@ private fun FazendasKmlTab(
     // polígono pro mesmo diálogo de confirmação do KML (nome + fazenda).
     var drawing by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf<List<GeoPoint>>(emptyList()) }
+    // v438 (mockup aprovado) -- talhão salvo em edição (o ✓ regrava com o mesmo nome).
+    var editando by remember { mutableStateOf<FieldBoundaryDto?>(null) }
     Column(modifier = if (embutido) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
         Text(AJUDA_DESENHO, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         // v1.6.5 (mockup v106b, item 7) -- a fileira Maps/Earth/Desenhar e a
@@ -964,14 +966,21 @@ private fun FazendasKmlTab(
             boundaries, drawing = drawing, draft = draft, onTap = { draft = draft + it },
             camadasNdvi = if (mostrarNdvi) camadasNdvi else emptyList(),
             centroFazendas = centroFazendas,
-            onDesenhar = { drawing = true; draft = emptyList() },
+            onDesenhar = { drawing = true; draft = emptyList(); editando = null },
             onDesfazer = { draft = draft.dropLast(1) },
-            onCancelar = { drawing = false; draft = emptyList() },
+            onCancelar = { drawing = false; draft = emptyList(); editando = null },
             onMoverPonto = { i, pt -> if (i in draft.indices) draft = draft.toMutableList().also { it[i] = pt } },
+            onInserirPonto = { i, pt -> if (i in 0..draft.size) draft = draft.toMutableList().also { it.add(i, pt) } },
+            onEditarTalhao = { b ->
+                val pts = geoJsonPolygonToGeoPoints(b.geojson)
+                val semFechar = if (pts.size > 3 && pts.first().latitude == pts.last().latitude && pts.first().longitude == pts.last().longitude) pts.dropLast(1) else pts
+                if (semFechar.size >= 3) { editando = b; draft = semFechar; drawing = true }
+            },
             onConcluir = {
-                onPolygonDrawn(ParsedPolygon(null, draft.map { it.latitude to it.longitude }))
+                onPolygonDrawn(ParsedPolygon(editando?.talhao, draft.map { it.latitude to it.longitude }))
                 drawing = false
                 draft = emptyList()
+                editando = null
             },
             destino = destinoCoord ?: farms.firstNotNullOfOrNull { f -> farmCentroid(boundaries, f.id)?.let { it to f.name } },
         )
@@ -1106,6 +1115,10 @@ private fun BoundariesMap(
     onConcluir: () -> Unit = {},
     destino: Pair<GeoPoint, String>? = null,
     onMoverPonto: (Int, GeoPoint) -> Unit = { _, _ -> },
+    // v438 (mockup aprovado) -- tocar num talhão salvo entra em "editar contorno"; arrastar a
+    // bolinha do meio de um lado cria um ponto novo (redimensiona).
+    onEditarTalhao: ((FieldBoundaryDto) -> Unit)? = null,
+    onInserirPonto: (Int, GeoPoint) -> Unit = { _, _ -> },
 ) {
     val strokeColor = MaterialTheme.colorScheme.primary.toArgb()
     val contexto = LocalContext.current
@@ -1136,6 +1149,8 @@ private fun BoundariesMap(
     val onTapState = androidx.compose.runtime.rememberUpdatedState(onTap)
     val onConcluirState = androidx.compose.runtime.rememberUpdatedState(onConcluir)
     val onMoverState = androidx.compose.runtime.rememberUpdatedState(onMoverPonto)
+    val onInserirState = androidx.compose.runtime.rememberUpdatedState(onInserirPonto)
+    val onEditarState = androidx.compose.runtime.rememberUpdatedState(onEditarTalhao)
     val drawingState = androidx.compose.runtime.rememberUpdatedState(drawing)
     // v44 -- mapa estável: altura fixa, recortado no próprio quadro (não
     // cobre mais os ícones), sem repetir o mundo nem "soltar" para fora,
@@ -1218,7 +1233,10 @@ private fun BoundariesMap(
                     polygon.setFillColor(if (camadasNdvi.isNotEmpty()) 0 else (strokeColor and 0x00FFFFFF) or 0x33000000)
                     // v1.6.23 -- sem balão vazio; enquanto desenha, o toque passa para o mapa.
                     polygon.setInfoWindow(null)
-                    polygon.setOnClickListener { _, _, _ -> !drawingState.value }
+                    polygon.setOnClickListener { _, _, _ ->
+                        if (drawingState.value) false
+                        else { onEditarState.value?.invoke(boundary); true } // v438 -- editar contorno
+                    }
                     mv.overlays.add(polygon)
                     allPoints.addAll(points)
                 }
@@ -1249,11 +1267,44 @@ private fun BoundariesMap(
                 // v1.6.24 (mockup v129, item 7) -- cantos arrastáveis (segure e
                 // arraste): a linha acompanha o dedo.
                 val pontosVivos = draft.toMutableList()
+                // v438 (mockup aprovado) -- pontos maiores (bolinhas) que arrastam com um toque, sem segurar.
+                fun bolinha(ladoDp: Float, fundo: Int, borda: Int, tracejada: Boolean = false): android.graphics.drawable.Drawable {
+                    val lado = (ladoDp * dens).toInt()
+                    return android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(fundo)
+                        if (tracejada) setStroke((2 * dens).toInt(), borda, 4 * dens, 3 * dens) else setStroke((3 * dens).toInt(), borda)
+                        setSize(lado, lado)
+                    }
+                }
+                // Bolinha no meio de cada lado: arrastar cria um ponto novo ali.
+                if (draft.size >= 3) {
+                    draft.indices.forEach { i ->
+                        val a = draft[i]; val b = draft[(i + 1) % draft.size]
+                        mv.overlays.add(MarcadorDeToque(mv).apply {
+                            position = GeoPoint((a.latitude + b.latitude) / 2, (a.longitude + b.longitude) / 2)
+                            setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_CENTER)
+                            icon = bolinha(16f, 0xAAFFFFFF.toInt(), android.graphics.Color.WHITE, tracejada = true)
+                            setInfoWindow(null)
+                            isDraggable = true
+                            setDragOffset(0f)
+                            setOnMarkerDragListener(object : org.osmdroid.views.overlay.Marker.OnMarkerDragListener {
+                                override fun onMarkerDragStart(m: org.osmdroid.views.overlay.Marker) {}
+                                override fun onMarkerDrag(m: org.osmdroid.views.overlay.Marker) {
+                                    val vivos = pontosVivos.toMutableList().also { it.add(i + 1, m.position) }
+                                    d.setPoints(vivos + vivos.first())
+                                    mv.invalidate()
+                                }
+                                override fun onMarkerDragEnd(m: org.osmdroid.views.overlay.Marker) { onInserirState.value(i + 1, m.position) }
+                            })
+                        })
+                    }
+                }
                 draft.forEachIndexed { i, pt ->
-                    mv.overlays.add(org.osmdroid.views.overlay.Marker(mv).apply {
+                    mv.overlays.add(MarcadorDeToque(mv).apply {
                         position = pt
                         setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_CENTER)
-                        icon = if (i == 0) quadrado(16f, 0xFFE65100.toInt(), android.graphics.Color.WHITE) else quadrado(11f, android.graphics.Color.WHITE, 0xFF2F6B4A.toInt())
+                        icon = if (i == 0) bolinha(26f, 0xFFE65100.toInt(), android.graphics.Color.WHITE) else bolinha(22f, android.graphics.Color.WHITE, 0xFF2F6B4A.toInt())
                         setInfoWindow(null)
                         isDraggable = true
                         setDragOffset(0f)
@@ -1711,4 +1762,17 @@ private fun LegendaNdvi() {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 16.dp),
     )
+}
+
+
+/** v438 (mockup aprovado) -- ponto do contorno que começa a arrastar no PRIMEIRO toque (o Marker
+ * do osmdroid só arrasta depois de um toque longo, e por isso "não arrastava"). */
+private class MarcadorDeToque(mv: org.osmdroid.views.MapView) : org.osmdroid.views.overlay.Marker(mv) {
+    override fun onTouchEvent(event: android.view.MotionEvent, mapView: org.osmdroid.views.MapView): Boolean {
+        if (event.action == android.view.MotionEvent.ACTION_DOWN && isDraggable && hitTest(event, mapView)) {
+            onLongPress(event, mapView)
+            return true
+        }
+        return super.onTouchEvent(event, mapView)
+    }
 }

@@ -657,14 +657,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                     }
                 } },
                 actions = {
-                    // v280 (mockup v339) -- foto do comprovante (lê os itens) subiu para a linha do título.
-                    Column {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        androidx.compose.material3.IconButton(onClick = { launchCameraComPermissao("comprovante", { uri -> pendingComprovanteUri = uri }, takeComprovantePicture) }, enabled = !uploadingComprovante) {
-                            if (uploadingComprovante) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            else androidx.compose.material3.Icon(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoComprovanteUrl != null) "Trocar foto do comprovante/orçamento" else "Foto do comprovante/orçamento (lê os itens)", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
-                        }
-                    }
+                    // v438 (mockup aprovado) -- a foto IA do comprovante saiu daqui e foi para o título "Itens".
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.material3.IconButton(onClick = { if (!copiando) viewModel.preencherComUltimo() }) {
@@ -756,16 +749,6 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                 )
             }
             item {
-                OutlinedTextField(
-                    value = viewModel.autorizadoPorNome,
-                    onValueChange = { viewModel.autorizadoPorNome = it },
-                    label = { Text("Autorizado por") },
-                    placeholder = { Text("Nome de quem autorizou") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = appFieldColors(),
-                )
-            }
-            item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (ocrMensagemRequisicao != null) {
                         Text(ocrMensagemRequisicao ?: "", style = MaterialTheme.typography.labelSmall)
@@ -802,6 +785,27 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                     colors = appFieldColors(),
                 )
             }
+            // v438 (mockup aprovado) -- mesma ordem da plataforma: Data, Requisição, Fornecedor, Nº do orçamento, Autorizado por, Observações e, por último, os Itens.
+            item {
+                OutlinedTextField(
+                    value = viewModel.autorizadoPorNome,
+                    onValueChange = { viewModel.autorizadoPorNome = it },
+                    label = { Text("Autorizado por") },
+                    placeholder = { Text("Nome de quem autorizou") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = appFieldColors(),
+                )
+            }
+            item {
+                OutlinedTextField(
+                    value = viewModel.observacoes,
+                    onValueChange = { viewModel.observacoes = it },
+                    label = { Text("Observações") },
+                    
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = appFieldColors(),
+                )
+            }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (ocrMensagemItens != null) {
@@ -815,6 +819,11 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
             item {
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("Itens *", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    // v438 (mockup aprovado) -- foto IA do comprovante/orçamento (lê os itens) na linha do título "Itens".
+                    androidx.compose.material3.IconButton(onClick = { launchCameraComPermissao("comprovante", { uri -> pendingComprovanteUri = uri }, takeComprovantePicture) }, enabled = !uploadingComprovante) {
+                        if (uploadingComprovante) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else androidx.compose.material3.Icon(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoComprovanteUrl != null) "Trocar foto do comprovante/orçamento" else "Foto do comprovante/orçamento (lê os itens)", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+                    }
                     // v280 (mockup v339 itens 6 e 17) -- sem câmera/⧉ repetidos: só o ＋ (adiciona item a partir do último).
                     androidx.compose.material3.IconButton(onClick = { viewModel.copiarLinha() }) {
                         com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp)
@@ -828,18 +837,6 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                     farms = farms,
                     showRemove = viewModel.linhas.size > 1,
                     onRemove = { viewModel.removeLinha(i) },
-                )
-            }
-            item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
-            // Bloco 3: observações.
-            item {
-                OutlinedTextField(
-                    value = viewModel.observacoes,
-                    onValueChange = { viewModel.observacoes = it },
-                    label = { Text("Observações") },
-                    
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = appFieldColors(),
                 )
             }
             // v1.6.59 -- botão do final virou ✓ na linha do título.

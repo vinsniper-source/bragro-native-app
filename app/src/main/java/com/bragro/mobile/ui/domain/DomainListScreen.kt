@@ -1205,6 +1205,7 @@ fun DomainListScreen(
                             loading = refreshing,
                             onClick = { viewModel.refresh(domainId) },
                         )
+                        if (domainId == "nfse") com.bragro.mobile.ui.nfe.CertificadoIconeJanela() // v438
                         if (dateCol != null) {
                             GenericPeriodoDropdown(
                                 periodo = periodo,
@@ -1242,9 +1243,7 @@ fun DomainListScreen(
                     ModuleCategoryTabs(listOf(dadosBlockCobrancas, operacoesBlockCobrancas, arquivosBlockCobrancas), modifier = Modifier.fillMaxWidth())
                     // Certificado digital da organização (mesmo do NF-e/Livro
                     // Caixa) -- Task #405, só na aba NFS-e.
-                    if (domainId == "nfse") {
-                        com.bragro.mobile.ui.nfe.CertificadoDigitalCard(modifier = Modifier.padding(top = 8.dp))
-                    }
+                    // v438 (mockup aprovado) -- NFS-e: bloco do certificado saiu; virou ícone em Operações.
                 } else {
                 // EqualWidthBlockRow (ui/domain/ModuleIconRow.kt) -- mesmo
                 // ajuste aplicado nos blocos Dados/Operações/Arquivos dos
@@ -1869,6 +1868,10 @@ fun DomainListScreen(
             onDismissRequest = { recordBeingViewed = null },
             title = { TituloJanela(viewedConfig?.label ?: domainId, onFechar = { recordBeingViewed = null }) {
                     // v1.6.59 (site v302) -- Copiar para um novo lançamento, ✕ fechar.
+                    // v438 -- RH: ✎ editar direto da ficha.
+                    if (viewedRecord != null && domainId == "rh") IconButton(onClick = { val id = recordBeingViewed; recordBeingViewed = null; id?.let { onEditRecord(it) } }) {
+                        IconeNegrito(Icons.Outlined.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
+                    }
                     if (viewedRecord != null) IconButton(onClick = {
                         CopiaParaNovo.guardar(domainId, viewedRecord)
                         recordBeingViewed = null
@@ -1898,7 +1901,9 @@ fun DomainListScreen(
                         val ordem = viewedConfig.columns.filter { it.type != "textarea" }
                         // v1.6.23 (mockup v128c, item 4) -- todos os campos preenchidos (inclusive os
                         // que não aparecem na tabela), em duas colunas.
-                        val visiveis = ordem.filter { !viewedRecord[it.key].isNullOrBlank() }
+                        // v438 (mockup aprovado) -- RH: ficha organizada no lugar da lista de campos.
+                        if (domainId == "rh") FichaRhConteudo(viewedRecord, viewedConfig.columns)
+                        val visiveis = if (domainId == "rh") emptyList() else ordem.filter { !viewedRecord[it.key].isNullOrBlank() }
                         fun secaoDe(c: com.bragro.mobile.data.model.ColumnConfig): String {
                             if (!c.computed) return secaoDoCampo(c.key, domainId)
                             val i = ordem.indexOf(c)

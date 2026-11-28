@@ -166,7 +166,7 @@ fun ModuleIconButton(
         BadgedBox(badge = { if (item.badgeCount > 0) BadgeContagem(item.badgeCount, verde = true) }) {
             // v44 -- ícone de recálculo gira enquanto a ação roda.
             val girando = item.key.startsWith("recalcular") && AcaoEmAndamento.ativo.value
-            Box(Modifier.girar(girando)) { IconeNegrito(item.icon, contentDescription = null, tint = fg, size = MODULE_ICON_SIZE) }
+            Box(Modifier.girar(girando)) { IconeNegrito(item.icon, contentDescription = null, tint = if (item.active) fg.copy(alpha = 0.35f) else fg /* v438 -- selecionado fica apagado */, size = MODULE_ICON_SIZE) }
         }
         if (false) Text(
             item.label,
@@ -243,9 +243,10 @@ fun LabeledIconButton(
     androidx.compose.runtime.LaunchedEffect(active) { if (active) marcado = false }
     val ligado = if (realce) active else active || marcado
     val realcado = realce && (alert || badgeCount > 0)
-    // v40 -- bloco Ações sempre neutro: o ícone nunca fica verde. O único
-    // sinal de ligado é o rótulo em tom apagado (ver abaixo).
-    val fg = tint
+    // v40 -- bloco Ações sempre neutro: o ícone nunca fica verde.
+    // v438 (mockup aprovado) -- selecionado/ligado: o ÍCONE fica apagado (os rótulos saíram na
+    // v273, então só o rótulo apagado não mostrava nada); o 2º toque volta à cor normal.
+    val fg = if (ligado && !realce) tint.copy(alpha = 0.35f) else tint
     var balaoLi by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(
         modifier = modifier

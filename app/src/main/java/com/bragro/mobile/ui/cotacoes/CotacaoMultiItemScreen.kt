@@ -241,6 +241,18 @@ class CotacaoMultiItemViewModel(app: Application) : AndroidViewModel(app) {
         grupos[gi].propostas.add(PropostaLinha())
     }
 
+    // v438 (mockup aprovado) -- blocos em sequência: escolheu o fornecedor da ÚLTIMA proposta do
+    // item -> já abre a próxima proposta; escolheu o item do ÚLTIMO bloco -> já abre o próximo item.
+    // Blocos vazios no fim não são salvos (ver gruposValidos / propostasValidas).
+    fun autoProposta(p: PropostaLinha) {
+        if (p.fornecedor.isBlank()) return
+        val g = grupos.firstOrNull { g -> g.propostas.any { it === p } } ?: return
+        if (g.propostas.lastOrNull() === p) g.propostas.add(PropostaLinha())
+    }
+    fun autoGrupo(g: GrupoLinha) {
+        if (g.item.isNotBlank() && grupos.lastOrNull() === g) grupos.add(GrupoLinha())
+    }
+
     // v292 (mockup v384c) -- ⧉ copiar item (com as propostas) e ⧉ copiar proposta.
     private fun PropostaLinha.copia() = PropostaLinha().also {
         it.fornecedor = fornecedor; it.precoUnitario = precoUnitario; it.prazoEntregaDias = prazoEntregaDias
@@ -459,8 +471,8 @@ private fun PropostaCard(
                     value = entidadesOptions.firstOrNull { it.value == proposta.fornecedor }?.label ?: proposta.fornecedor.ifBlank { null },
                     options = entidadesOptions.map { it.label },
                     placeholder = "",
-                    onSelect = { picked -> proposta.fornecedor = entidadesOptions.firstOrNull { it.label == picked }?.value ?: picked.orEmpty() },
-                    onCreate = { raw -> viewModel.quickCreateLookupOption("entidades_financeiro", raw) { value -> value?.let { proposta.fornecedor = it } } },
+                    onSelect = { picked -> proposta.fornecedor = entidadesOptions.firstOrNull { it.label == picked }?.value ?: picked.orEmpty(); viewModel.autoProposta(proposta) },
+                    onCreate = { raw -> viewModel.quickCreateLookupOption("entidades_financeiro", raw) { value -> value?.let { proposta.fornecedor = it; viewModel.autoProposta(proposta) } } },
                 )
                 Column {
                     OutlinedTextField(
@@ -559,8 +571,8 @@ private fun GrupoCard(
                     value = itensOptions.firstOrNull { it.value == grupo.item }?.label ?: grupo.item.ifBlank { null },
                     options = itensOptions.map { it.label },
                     placeholder = "",
-                    onSelect = { picked -> grupo.item = itensOptions.firstOrNull { it.label == picked }?.value ?: picked.orEmpty() },
-                    onCreate = { raw -> viewModel.quickCreateLookupOption("itens_estoque", raw) { value -> value?.let { grupo.item = it } } },
+                    onSelect = { picked -> grupo.item = itensOptions.firstOrNull { it.label == picked }?.value ?: picked.orEmpty(); viewModel.autoGrupo(grupo) },
+                    onCreate = { raw -> viewModel.quickCreateLookupOption("itens_estoque", raw) { value -> value?.let { grupo.item = it; viewModel.autoGrupo(grupo) } } },
                 )
                 OutlinedTextField(
                     value = grupo.quantidade,

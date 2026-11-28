@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.estoque
 
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.TableRows
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Refresh
@@ -232,7 +234,7 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
                 com.bragro.mobile.ui.domain.AcoesEmAbas(
                     dados = {
                         com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.Aviso, label = "Divergências", active = soDivergencia, badgeCount = divergentes.size, tint = MaterialTheme.colorScheme.onSurface, onClick = { soDivergencia = true })
-                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.ViewList, label = "Todos", active = !soDivergencia, onClick = { soDivergencia = false })
+                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.Checklist, label = "Todos", active = !soDivergencia, onClick = { soDivergencia = false }) // v438 -- ícone próprio (antes igual ao Lista)
                         androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                             com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.FilterAlt, label = fCategoria ?: "Categoria", active = fCategoria != null, onClick = { catMenu = true })
                             com.bragro.mobile.ui.theme.MenuSuspenso(expanded = catMenu, onDismissRequest = { catMenu = false }) {
@@ -244,7 +246,7 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
                         }
                     },
                     operacoes = {
-                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.ViewList, label = "Lista", active = listaAberta, onClick = { listaAberta = !listaAberta })
+                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.TableRows, label = "Lista", active = listaAberta, onClick = { listaAberta = !listaAberta }) // v438
                         com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", onClick = { viewModel.carregar() })
                         com.bragro.mobile.ui.domain.NuvemButton()
                     },
@@ -290,7 +292,7 @@ private fun ReconciliacaoItemCard(i: ReconciliacaoEstoqueItemData) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(modifier = Modifier.fillMaxWidth().clickable { aberto = !aberto }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(i.item, style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Text(com.bragro.mobile.ui.domain.exibirTexto(i.item), style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) // v438 -- sem caixa alta
                     if (!i.categoria.isNullOrBlank()) Text(i.categoria, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(
