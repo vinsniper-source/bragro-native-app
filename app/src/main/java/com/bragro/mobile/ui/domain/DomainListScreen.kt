@@ -1869,6 +1869,17 @@ fun DomainListScreen(
             title = { TituloJanela(viewedConfig?.label ?: domainId, onFechar = { recordBeingViewed = null }) {
                     // v1.6.59 (site v302) -- Copiar para um novo lançamento, ✕ fechar.
                     // v438 -- RH: ✎ editar direto da ficha.
+                    // v441 -- RH: 🖨 imprimir e PDF da ficha (folha deitada).
+                    if (viewedRecord != null && domainId == "rh") {
+                        val colsFicha = viewedConfig?.columns.orEmpty()
+                        val nomeFicha = "Ficha RH - " + exibirTexto(viewedRecord["colaborador"].orEmpty(), true)
+                        IconButton(onClick = { com.bragro.mobile.ui.print.HtmlPrinter.printHtml(context, nomeFicha, fichaRhHtml(viewedRecord, colsFicha), landscape = true) }) {
+                            IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.Print, contentDescription = "Imprimir", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
+                        }
+                        IconButton(onClick = { com.bragro.mobile.ui.print.HtmlPrinter.printHtmlComoPdf(context, nomeFicha, fichaRhHtml(viewedRecord, colsFicha), landscape = true) }) {
+                            IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf, contentDescription = "PDF", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
+                        }
+                    }
                     if (viewedRecord != null && domainId == "rh") IconButton(onClick = { val id = recordBeingViewed; recordBeingViewed = null; id?.let { onEditRecord(it) } }) {
                         IconeNegrito(Icons.Outlined.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                     }
