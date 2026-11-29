@@ -689,14 +689,20 @@ fun HomeScreen(
     androidx.compose.runtime.LaunchedEffect(Unit) {
         val daConta = layoutConta.baixar()
         val local = layoutConta.local()
+        // v440 -- layout do celular é de um login só: outro usuário neste celular não herda nem copia.
+        val email = layoutConta.emailAtual()
+        val meu = email != null && layoutConta.donoLocal() == email
+        if (daConta != null && email != null) layoutConta.marcarDono(email)
         if (daConta != null && daConta.isNotEmpty()) {
             if (daConta != local) { layoutConta.aplicarLocal(daConta); recarregarDasPrefs() }
         } else if (daConta != null && local.isNotEmpty()) {
-            layoutConta.enviar(local) // primeira vez: sobe o layout que já estava neste celular
+            if (meu) layoutConta.enviar(local) // primeira vez: sobe o layout que já estava neste celular
+            else { layoutConta.aplicarLocal(emptyMap()); recarregarDasPrefs() } // era de outro login: volta ao padrão
         }
     }
     fun salvarNaConta() {
         escopoLayout.launch {
+            layoutConta.emailAtual()?.let { layoutConta.marcarDono(it) }
             val ok = layoutConta.enviar(layoutConta.local())
             android.widget.Toast.makeText(ctxLayout, if (ok) "Layout salvo na sua conta" else "Salvo só neste celular (sem conexão)", android.widget.Toast.LENGTH_SHORT).show()
         }

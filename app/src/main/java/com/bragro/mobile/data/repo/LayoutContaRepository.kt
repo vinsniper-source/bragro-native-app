@@ -4,6 +4,7 @@ import android.content.Context
 import com.bragro.mobile.data.AppLog
 import com.bragro.mobile.data.TokenStore
 import com.bragro.mobile.data.remote.NetworkModule
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -15,6 +16,11 @@ import kotlinx.serialization.json.JsonPrimitive
 class LayoutContaRepository(private val context: Context) {
     private val tokenStore = TokenStore(context)
     private val prefs get() = context.getSharedPreferences("bragro_inicio", Context.MODE_PRIVATE)
+    // v440 -- de quem é o layout guardado neste celular (arquivo à parte: não sobe para a conta).
+    private val prefsDono get() = context.getSharedPreferences("bragro_inicio_dono", Context.MODE_PRIVATE)
+    suspend fun emailAtual(): String? = tokenStore.emailFlow.first()
+    fun donoLocal(): String? = prefsDono.getString("dono", null)
+    fun marcarDono(email: String) { prefsDono.edit().putString("dono", email).apply() }
 
     fun local(): Map<String, String> = prefs.all.mapNotNull { (k, v) ->
         when (v) {
