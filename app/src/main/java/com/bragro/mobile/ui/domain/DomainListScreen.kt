@@ -354,11 +354,18 @@ fun DomainListScreen(
     // domínios/telas distintas no servidor; só a navegação fica unificada.
     linkedDomains: List<Pair<String, String>>? = null,
     onSwitchDomain: ((String) -> Unit)? = null,
+    // v442 -- permissões do usuário (submódulos que pode ver).
+    allowedModules: Set<String> = emptySet(),
     viewModel: DomainListViewModel = viewModel(),
 ) {
     LaunchedEffect(domainId) { viewModel.load(domainId) }
-    val config by viewModel.config
-    val records by viewModel.records
+    // v442 (mockup v442b aprovado) -- submódulo: mesma tabela, só os campos dele.
+    val subsDoModulo = remember(domainId, allowedModules) { Submodulos.permitidos(domainId, allowedModules) }
+    val subAtual = Submodulos.atual[domainId]?.let { id -> subsDoModulo.firstOrNull { it.id == id } } ?: subsDoModulo.firstOrNull()
+    val configBase by viewModel.config
+    val recordsTodos by viewModel.records
+    val config = remember(configBase, subAtual) { configBase?.let { Submodulos.aplicar(it, subAtual) } }
+    val records = remember(recordsTodos, subAtual) { subAtual?.filtro?.let { f -> recordsTodos.filter(f) } ?: recordsTodos }
     val refreshing by viewModel.refreshing
     val offline by viewModel.offline
     val weather by viewModel.weather
@@ -688,7 +695,7 @@ fun DomainListScreen(
                                 }
                                 else -> {}
                             }
-                            com.bragro.mobile.ui.domain.NovoModuloIcone(domainId, onClick = onNewRecord)
+                            if (subAtual?.novo != false) com.bragro.mobile.ui.domain.NovoModuloIcone(domainId, onClick = onNewRecord)
                         }
                     }
                     Column {
@@ -781,6 +788,16 @@ fun DomainListScreen(
             // ícones sem mexer na estrutura dos blocos, coloque uma borda
             // fina em volta do bloco"). Toque no ícone já alterna o título
             // pro nome do outro módulo, então dispensa o rótulo escrito.
+            // v442 (mockup v442b aprovado) -- submódulos do módulo, com traço no escolhido.
+            if (subsDoModulo.size > 1 && subAtual != null) {
+                item(key = "submodulos") {
+                    com.bragro.mobile.ui.domain.TracoOpcoes(
+                        opcoes = subsDoModulo.map { it.id to it.label },
+                        selecionado = subAtual.id,
+                        onSelect = { Submodulos.atual[domainId] = it },
+                    )
+                }
+            }
             if (false && linkedDomains != null && onSwitchDomain != null) { // v280 -- foi para o título
                 item(key = "linked-domain-switch") {
                     // Ganhou o título "Faturamento" acima do alternador

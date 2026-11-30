@@ -510,6 +510,11 @@ class DomainFormViewModel(app: Application) : AndroidViewModel(app) {
     var ajusteOriginal by mutableStateOf(0.0)
 
     fun isVisible(col: ColumnConfig): Boolean {
+        // v442 (mockup v442b aprovado) -- submódulo: só os campos dele (os outros continuam gravados).
+        domainId?.let { d -> Submodulos.MAPA[d]?.let { subs ->
+            val sub = subs.firstOrNull { it.id == Submodulos.atual[d] } ?: subs.first()
+            if (col.key !in sub.campos) return false
+        } }
         if (col.key == "entidade" && opBanco() && camposOriginais["entidade"].isNullOrBlank()) return false
         // v232 -- lista que não se aplica à Operação/Categoria escolhida some.
         if (col.type == "select" && sugestaoVazia(col)) return false

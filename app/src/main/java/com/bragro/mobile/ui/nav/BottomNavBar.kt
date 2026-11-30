@@ -488,7 +488,9 @@ private fun permissionIdFor(nativeId: String): String = when (nativeId) {
 }
 
 private fun isAllowed(allowedModules: Set<String>, nativeId: String): Boolean =
-    allowedModules.contains("*") || allowedModules.contains(permissionIdFor(nativeId))
+    allowedModules.contains("*") || allowedModules.contains(permissionIdFor(nativeId)) ||
+        // v442 -- quem só tem alguns submódulos ("rh.folha") também vê o módulo.
+        (com.bragro.mobile.ui.domain.Submodulos.MAPA.containsKey(nativeId) && allowedModules.any { it.startsWith("$nativeId.") })
 
 // Resolução de cada aba pra renderização -- pedido do usuário (mockup do
 // setor Estoque): quando uma aba-grupo (Produção/Sanidade/Monitoramento/

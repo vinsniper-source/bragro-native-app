@@ -497,6 +497,7 @@ fun BRAgroNavHost() {
             } else {
                 DomainListScreen(
                     domainId = domainId,
+                    allowedModules = allowedModules, // v442 -- submódulos permitidos
                     onBack = { navController.popBackStack() },
                     onNewRecord = { navController.navigate(Routes.domainFormNew(domainId)) },
                     onEditRecord = { recordId -> navController.navigate(Routes.domainFormEdit(domainId, recordId)) },
