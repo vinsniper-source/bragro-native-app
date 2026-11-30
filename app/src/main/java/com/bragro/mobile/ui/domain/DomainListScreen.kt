@@ -366,6 +366,12 @@ fun DomainListScreen(
     val recordsTodos by viewModel.records
     val config = remember(configBase, subAtual) { configBase?.let { Submodulos.aplicar(it, subAtual) } }
     val records = remember(recordsTodos, subAtual) { subAtual?.filtro?.let { f -> recordsTodos.filter(f) } ?: recordsTodos }
+    var escolhendoSub by remember { mutableStateOf(false) }
+    val escolhaSub = subAtual?.escolher
+    if (escolhendoSub && escolhaSub != null) EscolherRegistroSub(escolhaSub, records, onFechar = { escolhendoSub = false }) { id ->
+        escolhendoSub = false
+        onEditRecord(id)
+    }
     val refreshing by viewModel.refreshing
     val offline by viewModel.offline
     val weather by viewModel.weather
@@ -695,7 +701,21 @@ fun DomainListScreen(
                                 }
                                 else -> {}
                             }
-                            if (subAtual?.novo != false) com.bragro.mobile.ui.domain.NovoModuloIcone(domainId, onClick = onNewRecord)
+                            // v444 (mockup v444b aprovado) -- ícone do submódulo com ＋: lançamento novo (já com a
+                            // operação na Pecuária) ou, onde o lançamento já existe, escolher o registro.
+                            com.bragro.mobile.ui.domain.NovoModuloIcone(domainId, icone = subAtual?.icone, onClick = {
+                                val sub = subAtual
+                                when {
+                                    sub?.escolher != null -> escolhendoSub = true
+                                    sub?.preset != null -> {
+                                        val hoje = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                                        val dataKey = configBase?.columns?.firstOrNull { it.type == "date" }?.key
+                                        CopiaParaNovo.guardar(domainId, sub.preset + (if (dataKey != null) mapOf(dataKey to hoje) else emptyMap()))
+                                        onNewRecord()
+                                    }
+                                    else -> onNewRecord()
+                                }
+                            })
                         }
                     }
                     Column {
@@ -791,11 +811,7 @@ fun DomainListScreen(
             // v442 (mockup v442b aprovado) -- submódulos do módulo, com traço no escolhido.
             if (subsDoModulo.size > 1 && subAtual != null) {
                 item(key = "submodulos") {
-                    com.bragro.mobile.ui.domain.TracoOpcoes(
-                        opcoes = subsDoModulo.map { it.id to it.label },
-                        selecionado = subAtual.id,
-                        onSelect = { Submodulos.atual[domainId] = it },
-                    )
+                    SubmodulosAbas(subsDoModulo, subAtual.id) { Submodulos.atual[domainId] = it }
                 }
             }
             if (false && linkedDomains != null && onSwitchDomain != null) { // v280 -- foi para o título

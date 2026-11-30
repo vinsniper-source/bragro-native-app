@@ -277,7 +277,8 @@ fun LabeledIconButton(
             IconeNegrito(icon, contentDescription = null, tint = fg, size = MODULE_ICON_SIZE)
         }
         // v273 -- rótulos saem (só ícone); fica só nos atalhos do Início (realce).
-        if (showLabel && realce && !LocalSomenteIcone.current) {
+        // v445 (mockup aprovado) -- rótulos de volta embaixo dos ícones da barra de ações.
+        if (showLabel && !LocalSomenteIcone.current) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,

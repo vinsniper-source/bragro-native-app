@@ -141,15 +141,17 @@ fun ExcluirInline(onConfirm: () -> Unit, tamanhoBotao: Dp = 28.dp, tamanhoIcone:
  * Fica na linha do título (lista e formulário), na cor do texto.
  */
 @Composable
-fun NovoModuloIcone(domainId: String, onClick: (() -> Unit)? = null) {
+fun NovoModuloIcone(domainId: String, onClick: (() -> Unit)? = null, icone: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+    // v445 (mockup aprovado) -- adicionar em verde (claro/escuro); v444 -- submódulo usa o ícone próprio.
+    val verde = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val conteudo: @Composable () -> Unit = {
         androidx.compose.foundation.layout.Box {
-            IconeNegrito(com.bragro.mobile.ui.home.domainIcon(domainId), contentDescription = if (onClick != null) "Novo lançamento" else null, tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, size = 22.dp)
+            IconeNegrito(icone ?: com.bragro.mobile.ui.home.domainIcon(domainId), contentDescription = if (onClick != null) "Novo lançamento" else null, tint = verde, size = 22.dp)
             androidx.compose.material3.Text(
                 "+",
                 fontSize = 13.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                color = verde,
                 modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).offset(x = 8.dp, y = (-9).dp),
             )
         }

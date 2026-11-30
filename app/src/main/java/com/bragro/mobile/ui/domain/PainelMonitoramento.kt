@@ -415,7 +415,7 @@ fun AbasEncaixadas(titulos: List<String>, selecionada: Int, avisos: List<Int> = 
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             titulos.forEachIndexed { i, t ->
-                if (i > 0) Box(Modifier.width(1.dp).height(16.dp).background(cs.outlineVariant))
+                if (i > 0) Box(Modifier.width(1.dp).height(16.dp).background(cs.primary)) // v445 -- bordas verdes
                 val ativa = i == selecionada
                 val aviso = (avisos.getOrNull(i) ?: 0) > 0
                 Box(
@@ -441,7 +441,7 @@ fun AbasEncaixadas(titulos: List<String>, selecionada: Int, avisos: List<Int> = 
                     val avisoBarra = (avisos.getOrNull(i) ?: 0) > 0
                     Box(
                         Modifier.fillMaxWidth(0.76f).height(if (ativa || avisoBarra) 2.dp else 1.dp)
-                            .background(if (avisoBarra) amarelo else if (ativa) com.bragro.mobile.ui.theme.VerdeBarra else cs.outlineVariant),
+                            .background(if (avisoBarra) amarelo else cs.primary), // v445 -- bordas verdes (a escolhida fica mais grossa)
                     )
                 }
             }

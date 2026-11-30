@@ -313,6 +313,7 @@ class DomainFormViewModel(app: Application) : AndroidViewModel(app) {
             if (recordId == null) CopiaParaNovo.pegar(domainId)?.let { origem ->
                 for (col in cfg.columns) {
                     if (col.computed) continue
+                    if (!origem.containsKey(col.key)) continue // v444 -- preset do submódulo só preenche o que traz
                     val raw = origem[col.key] ?: ""
                     fields[col.key] = if (col.type == "date") isoDateToBr(isoDateOnly(raw)) else raw
                 }
