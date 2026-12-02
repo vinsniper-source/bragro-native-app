@@ -134,6 +134,18 @@ class PragaFotoViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var longitude = mutableStateOf<Double?>(null)
         private set
+    // v451 (mockup aprovado, item 3) -- talhão onde o GPS caiu (KML/KMZ cadastrado).
+    var talhaoGps = mutableStateOf<String?>(null)
+        private set
+
+    private fun buscarTalhaoGps(context: Context) {
+        val lat = latitude.value ?: return
+        val lng = longitude.value ?: return
+        viewModelScope.launch {
+            val talhoes = com.bragro.mobile.data.repo.FieldviewRepository(context.applicationContext).fetch()?.boundaries ?: return@launch
+            talhaoGps.value = com.bragro.mobile.ui.util.FotoGps.talhaoDoPonto(talhoes, lat, lng)?.talhao
+        }
+    }
 
     fun capturarLocalizacao(context: Context) {
         try {
@@ -213,7 +225,9 @@ class PragaFotoViewModel(app: Application) : AndroidViewModel(app) {
                 mensagemFoto.value = "Falha na foto. Tente de novo ou escolha o Alvo."
                 return@launch
             }
-            val url = uploadRepository.uploadFoto(bytes)
+            buscarTalhaoGps(context)
+            // v451 -- data, hora e posição gravadas dentro da foto.
+            val url = uploadRepository.uploadFoto(com.bragro.mobile.ui.util.FotoGps.comGps(context, bytes, latitude.value, longitude.value))
             if (url == null) {
                 enviandoFoto.value = false
                 mensagemFoto.value = "Sem conexão. Escolha o Alvo."
@@ -299,6 +313,7 @@ class PragaFotoViewModel(app: Application) : AndroidViewModel(app) {
             diagnosticoStatus.value?.let { fields["diagnosticoStatus"] = it }
             latitude.value?.let { fields["latitude"] = it.toString() }
             longitude.value?.let { fields["longitude"] = it.toString() }
+            talhaoGps.value?.let { fields["talhao"] = it }
 
             when (val result = recordRepository.createRecord("pragas", fields)) {
                 is SaveResult.SavedOnline -> {
@@ -331,6 +346,7 @@ class PragaFotoViewModel(app: Application) : AndroidViewModel(app) {
         savedOk.value = false
         latitude.value = null
         longitude.value = null
+        talhaoGps.value = null
     }
 }
 
@@ -531,6 +547,15 @@ fun PragaFotoScreen(onBack: () -> Unit, viewModel: PragaFotoViewModel = viewMode
                             "📍 Localização capturada (${"%.5f".format(latitude)}, ${"%.5f".format(longitude)})",
                             style = MaterialTheme.typography.labelSmall,
                         )
+                        val talhaoGps by viewModel.talhaoGps
+                        if (talhaoGps != null) {
+                            Text(
+                                "Talhão pelo GPS: $talhaoGps ✓",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
             }

@@ -177,7 +177,9 @@ class RomaneioQuickViewModel(app: Application) : AndroidViewModel(app) {
 
             val bytes = compressPhoto(context, uri)
             if (bytes != null) {
-                val url = uploadRepository.uploadTicketPhoto(bytes)
+                // v451 (mockup aprovado, item 3) -- data, hora e posição gravadas na foto do ticket.
+                val pos = com.bragro.mobile.ui.util.FotoGps.posicao(context)
+                val url = uploadRepository.uploadTicketPhoto(com.bragro.mobile.ui.util.FotoGps.comGps(context, bytes, pos?.latitude, pos?.longitude))
                 if (url != null) {
                     fotoTicketUrl.value = url
                 } else if (ocrMensagem.value?.startsWith("Campos") != true) {
