@@ -39,4 +39,25 @@ class AuditInfoRepository(context: Context) {
             emptyMap()
         }
     }
+
+    /** v452 (mockups v449/v453 aprovados) -- 🕘 histórico de um lançamento. */
+    suspend fun historico(domainId: String, recordId: String): List<com.bragro.mobile.data.model.HistoricoItem>? {
+        val tokens = tokenStore.current() ?: return null
+        var (accessToken, refreshToken) = tokens
+        return try {
+            var response = NetworkModule.mobileApi.auditInfo(AuditInfoRequest(accessToken, refreshToken, domainId, emptyList(), recordId))
+            if (response.code() == 401) {
+                val newAccess = TokenRefresher.refreshAccessToken(tokenStore, refreshToken)
+                if (newAccess != null) {
+                    accessToken = newAccess
+                    response = NetworkModule.mobileApi.auditInfo(AuditInfoRequest(accessToken, refreshToken, domainId, emptyList(), recordId))
+                }
+            }
+            val body = response.body()
+            if (!response.isSuccessful || body?.ok != true) null else body.historico
+        } catch (e: Exception) {
+            AppLog.e("AuditInfoRepository", "Falha ao buscar histórico de $domainId/$recordId", e)
+            null
+        }
+    }
 }

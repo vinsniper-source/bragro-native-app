@@ -32,6 +32,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -69,6 +71,31 @@ class PainelDonoViewModel(app: Application) : AndroidViewModel(app) {
             val r = repo.run("admin_panel")
             carregando.value = false
             r.onSuccess { dados.value = it?.jsonObject; erro.value = null }.onFailure { erro.value = it.message }
+        }
+    }
+
+    // v452 (mockup aprovado, D) -- prorrogar/ativar em 1 toque.
+    var ocupado = mutableStateOf<String?>(null)
+        private set
+    fun prorrogar(orgId: String, dias: Int) = acao(orgId) { repo.run("admin_prorrogar", orgId = orgId, dias = dias) }
+    fun ativar(orgId: String) = acao(orgId) { repo.run("admin_ativar", orgId = orgId) }
+    private fun acao(orgId: String, f: suspend () -> Result<kotlinx.serialization.json.JsonElement?>) {
+        ocupado.value = orgId
+        viewModelScope.launch {
+            f().onFailure { erro.value = it.message }
+            ocupado.value = null
+            carregar()
+        }
+    }
+
+    // v452 (mockup aprovado, A) -- link de teste personalizado.
+    var linkTeste = mutableStateOf<String?>(null)
+        private set
+    fun novoTeste(cliente: String, dias: Int, validade: Int) {
+        viewModelScope.launch {
+            repo.run("admin_novo_teste", cliente = cliente, dias = dias, validadeDias = validade)
+                .onSuccess { linkTeste.value = it?.jsonObject?.get("link")?.jsonPrimitive?.contentOrNull }
+                .onFailure { erro.value = it.message }
         }
     }
 }
@@ -319,6 +346,39 @@ fun PainelDonoScreen(onBack: () -> Unit, viewModel: PainelDonoViewModel = viewMo
                 }
             }
             val clientes = dados["clientes"]?.jsonArray ?: kotlinx.serialization.json.JsonArray(emptyList())
+            // v452 (mockup aprovado, A) -- Novo teste: link personalizado com os dias escolhidos.
+            item {
+                Bloco("Novo teste") {
+                    var cliente by remember { mutableStateOf("") }
+                    var dias by remember { mutableStateOf("30") }
+                    var validade by remember { mutableStateOf("7") }
+                    val link by viewModel.linkTeste
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    com.bragro.mobile.ui.theme.LinhaTextField(value = cliente, onValueChange = { cliente = it }, label = { Text("Cliente") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.bragro.mobile.ui.theme.LinhaTextField(value = dias, onValueChange = { dias = it.filter(Char::isDigit).take(3) }, label = { Text("Dias de teste") }, singleLine = true, modifier = Modifier.weight(1f))
+                        com.bragro.mobile.ui.theme.LinhaTextField(value = validade, onValueChange = { validade = it.filter(Char::isDigit).take(2) }, label = { Text("Link vale (dias)") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    androidx.compose.material3.Button(
+                        onClick = { viewModel.novoTeste(cliente.trim(), dias.toIntOrNull() ?: 30, validade.toIntOrNull() ?: 7) },
+                        enabled = cliente.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    ) { Text("Gerar link") }
+                    if (link != null) {
+                        Text(link!!, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = {
+                                val envio = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(android.content.Intent.EXTRA_TEXT, "Olá! Teste o BRAgro grátis por ${dias} dias: $link")
+                                }
+                                ctx.startActivity(android.content.Intent.createChooser(envio, "Enviar link de teste"))
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        ) { Text("Enviar (WhatsApp, e-mail...)") }
+                    }
+                }
+            }
             item {
                 Bloco("Clientes (${clientes.size})") {
                     clientes.forEachIndexed { i, el ->
@@ -332,6 +392,18 @@ fun PainelDonoScreen(onBack: () -> Unit, viewModel: PainelDonoViewModel = viewMo
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (abertas > 0) Laranja else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+                        // v452 (mockup aprovado, D) -- prorrogar o teste ou ativar o plano.
+                        val orgId = o["id"]?.jsonPrimitive?.contentOrNull
+                        if (orgId != null && o["emTeste"]?.jsonPrimitive?.booleanOrNull == true) {
+                            val ocupado by viewModel.ocupado
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                                androidx.compose.material3.OutlinedButton(onClick = { viewModel.prorrogar(orgId, 7) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+7 dias") }
+                                androidx.compose.material3.OutlinedButton(onClick = { viewModel.prorrogar(orgId, 15) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+15 dias") }
+                                androidx.compose.material3.IconButton(onClick = { viewModel.ativar(orgId) }, enabled = ocupado == null) {
+                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Check, contentDescription = "Ativar plano", tint = MaterialTheme.colorScheme.primary)
+                                }
+                            }
                         }
                     }
                 }

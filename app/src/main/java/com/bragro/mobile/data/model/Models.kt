@@ -152,6 +152,8 @@ data class BootstrapResponse(
     val lookups: List<LookupItem> = emptyList(),
     val farms: List<FarmItem> = emptyList(),
     val error: String? = null,
+    // v452 -- versão mínima exigida pelo servidor (versionCode).
+    val versaoMinimaApp: Int? = null,
 )
 
 @Serializable
@@ -743,6 +745,11 @@ data class SecurityRequest(
     // v134 -- "Criar com senha provisória" (modo = "senha") e "set_password".
     val modo: String? = null,
     val senha: String? = null,
+    // v452 (mockup aprovado, A/D) -- teste dos clientes no Painel do dono.
+    val orgId: String? = null,
+    val dias: Int? = null,
+    val cliente: String? = null,
+    val validadeDias: Int? = null,
 )
 
 @Serializable
@@ -2636,7 +2643,15 @@ data class AuditInfoRequest(
     val refreshToken: String,
     val domainId: String,
     val recordIds: List<String>,
+    // v452 -- 🕘 histórico completo de um lançamento.
+    val historicoId: String? = null,
 )
+
+@Serializable
+data class HistoricoMudanca(val campo: String, val antes: String, val depois: String)
+
+@Serializable
+data class HistoricoItem(val em: String, val quem: String, val acao: String, val mudancas: List<HistoricoMudanca> = emptyList())
 
 @Serializable
 data class AuditEntry(val userEmail: String, val createdAt: String, val action: String)
@@ -2646,6 +2661,7 @@ data class AuditInfoResponse(
     val ok: Boolean,
     val info: Map<String, AuditEntry> = emptyMap(),
     val error: String? = null,
+    val historico: List<HistoricoItem> = emptyList(),
 )
 
 @Serializable

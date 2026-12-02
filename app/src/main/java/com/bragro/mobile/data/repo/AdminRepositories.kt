@@ -133,10 +133,14 @@ class SecurityRepository(context: Context) {
         inicioWidgets: List<String>? = null,
         modo: String? = null,
         senha: String? = null,
+        orgId: String? = null,
+        dias: Int? = null,
+        cliente: String? = null,
+        validadeDias: Int? = null,
     ): Result<JsonElement?> {
         val tokens = tokenStore.current() ?: return Result.failure(IllegalStateException("Sessão expirada. Entre novamente."))
         var (accessToken, refreshToken) = tokens
-        fun body() = SecurityRequest(accessToken, refreshToken, action, email, role, modulosPermitidos, membershipId, ativo, inicioWidgets, modo, senha)
+        fun body() = SecurityRequest(accessToken, refreshToken, action, email, role, modulosPermitidos, membershipId, ativo, inicioWidgets, modo, senha, orgId, dias, cliente, validadeDias)
         return try {
             var response = NetworkModule.mobileApi.security(body())
             if (response.code() == 401) {

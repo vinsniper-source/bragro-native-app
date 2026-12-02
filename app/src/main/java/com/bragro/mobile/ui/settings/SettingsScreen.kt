@@ -247,6 +247,8 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                     Switch(checked = campo, onCheckedChange = { com.bragro.mobile.ui.theme.ModoCampo.definir(context, it) })
                 }
             }
+            // v452 (mockup v453 aprovado, item 4) -- alertas no celular por usuário.
+            item(key = "alertas-celular") { com.bragro.mobile.ui.domain.AlertasCelularBloco() }
             item(key = "seguranca-app") { SegurancaAppCard() }
             item(key = "app-android") { AppMobileAndroidCard(data?.get("appRelease")?.jsonObject) }
             item(key = "app-ios") { AppMobileIosCard() }

@@ -564,6 +564,10 @@ interface MobileApi {
     @POST("api/mobile/security")
     suspend fun security(@Body body: SecurityRequest): Response<SecurityResponse>
 
+    // v452 (mockup v453 aprovado, itens 4 e 5) -- custo por talhão, rastreio, pacote do contador, alertas, 👁.
+    @POST("api/mobile/extras")
+    suspend fun extras(@Body body: com.bragro.mobile.data.repo.ExtrasRequest): Response<com.bragro.mobile.data.repo.ExtrasResponse>
+
     @POST("api/mobile/bridge-code")
     suspend fun bridgeCode(@Body body: BridgeCodeRequest): Response<BridgeCodeResponse>
 

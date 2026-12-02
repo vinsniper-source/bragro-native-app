@@ -547,6 +547,8 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // v452 (mockup v453 aprovado, item 4) -- pacote do contador/banco em PDF.
+            item(key = "pacote-contador") { com.bragro.mobile.ui.domain.PacoteContadorBotao(safra) }
             // Painel de monitoramento (padrão da plataforma).
             if (data != null && data.porFazenda.isNotEmpty()) {
                 item(key = "painel") {

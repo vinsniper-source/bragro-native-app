@@ -146,6 +146,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -230,6 +231,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val homeRepository = HomeRepository(app)
     private val weatherRepository = WeatherRepository()
     private val recordRepository = RecordRepository(app)
+
+    // v452 (mockups v449/v453 aprovados) -- resolver conflitos de sincronização.
+    suspend fun diferencasConflito(p: PendingSyncEntity) = runCatching { recordRepository.diferencasConflito(p) }.getOrDefault(emptyList())
+    fun manterMeuNoConflito(id: Long) { viewModelScope.launch { runCatching { recordRepository.manterMeuNoConflito(id) } } }
+    fun usarDoServidorNoConflito(p: PendingSyncEntity) { viewModelScope.launch { runCatching { recordRepository.usarDoServidorNoConflito(p) } } }
     private val authRepository = AuthRepository(app)
     private val notificationsRepository = NotificationsRepository(app)
     private val backupRepository = BackupRepository(app)
@@ -1472,7 +1478,7 @@ fun HomeScreen(
         }
 
         if (pendingDialogOpen) {
-            PendingSyncDialog(items = pendingItems, onDismiss = { pendingDialogOpen = false })
+            PendingSyncDialog(items = pendingItems, onDismiss = { pendingDialogOpen = false }, viewModel = viewModel)
         }
 
         if (showOnboardingTour) {
@@ -1542,6 +1548,27 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                     )
+                    }
+                    // v452 (mockups v449/v453 aprovados) -- aviso de versão nova do app.
+                    LaunchedEffect(home?.apkVersao, home?.apkUrl) { com.bragro.mobile.ui.theme.AtualizacaoApp.informarApk(home?.apkVersao, home?.apkUrl) }
+                    val apkNovo by com.bragro.mobile.ui.theme.AtualizacaoApp.apk.collectAsState()
+                    if (apkNovo != null && com.bragro.mobile.ui.theme.AtualizacaoApp.temNova()) {
+                        val ctxAtualiza = androidx.compose.ui.platform.LocalContext.current
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp)
+                                .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp))
+                                .clickable {
+                                    com.bragro.mobile.ui.util.enqueueApkDownload(ctxAtualiza, apkNovo!!.second, apkNovo!!.first)
+                                    android.widget.Toast.makeText(ctxAtualiza, "Baixando. Você será avisado ao terminar.", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("⬆ Versão ${apkNovo!!.first} disponível", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("Atualizar", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
                     if (pending > 0) {
                         // Virou um banner destacado (ícone + fundo tonal em
@@ -2144,7 +2171,7 @@ private fun pendingSyncKindLabel(kind: String): String = when (kind) {
  * RecordRepository.trySyncOne). Sem isso, o usuário só via um número sem
  * explicação de por quê ainda está pendente. */
 @Composable
-private fun PendingSyncDialog(items: List<PendingSyncEntity>, onDismiss: () -> Unit) {
+private fun PendingSyncDialog(items: List<PendingSyncEntity>, onDismiss: () -> Unit, viewModel: HomeViewModel) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Registros aguardando sincronizar") },
@@ -2187,10 +2214,12 @@ private fun PendingSyncDialog(items: List<PendingSyncEntity>, onDismiss: () -> U
                             // módulo e decidindo o que fazer.
                             if (item.conflictMessage != null) {
                                 Text(
-                                    "Conflito: ${item.conflictMessage}",
+                                    "Outra pessoa alterou este lançamento enquanto você estava sem internet.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.error,
                                 )
+                                // v452 (mockups v449/v453 aprovados) -- campo a campo e a escolha.
+                                ConflitoResolver(item, viewModel)
                             }
                         }
                     }
@@ -2199,6 +2228,34 @@ private fun PendingSyncDialog(items: List<PendingSyncEntity>, onDismiss: () -> U
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar") } },
     )
+}
+
+/** v452 (mockups v449/v453 aprovados) -- conflito de sincronização: mostra o
+ * que está diferente (celular × servidor) e deixa escolher. */
+@Composable
+private fun ConflitoResolver(item: PendingSyncEntity, viewModel: HomeViewModel) {
+    var difs by remember(item.id) { mutableStateOf<List<Triple<String, String, String>>?>(null) }
+    var ocupado by remember(item.id) { mutableStateOf(false) }
+    LaunchedEffect(item.id) { difs = viewModel.diferencasConflito(item) }
+    Column(modifier = Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val d = difs
+        if (d == null) {
+            Text("Conferindo diferenças…", style = MaterialTheme.typography.labelSmall)
+        } else if (d.isNotEmpty()) {
+            Row { Text("Campo", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Text("Celular", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Text("Servidor", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)) }
+            d.take(8).forEach { (campo, meu, srv) ->
+                Row {
+                    Text(campo, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                    Text(meu.ifBlank { "—" }, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                    Text(srv.ifBlank { "—" }, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+            androidx.compose.material3.OutlinedButton(enabled = !ocupado, onClick = { ocupado = true; viewModel.manterMeuNoConflito(item.id) }) { Text("Manter o meu") }
+            androidx.compose.material3.OutlinedButton(enabled = !ocupado, onClick = { ocupado = true; viewModel.usarDoServidorNoConflito(item) }) { Text("Usar o do servidor") }
+        }
+    }
 }
 
 @Composable

@@ -59,6 +59,7 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.LocalGasStation
+import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.Balance
@@ -394,6 +395,8 @@ fun DomainListScreen(
     // Abastecimento rápido (Frota): FAB extra que abre um Dialog com só o
     // essencial preenchido -- espelho de quick-abastecimento-button.tsx.
     var showQuickAbastecimento by remember { mutableStateOf(false) }
+    // v452 (mockup v453 aprovado, item 4) -- Custo por talhão (Safra).
+    var showCustoTalhao by remember { mutableStateOf(false) }
     // Card "Acesso automático via prestadora de serviço" (bomba/balança):
     // outro FAB extra, mesmo padrão -- pedido do usuário ("coloque o botão
     // bomba/balança acima do botão +"), ver ModuleProviderIntegrationCard.kt.
@@ -680,6 +683,7 @@ fun DomainListScreen(
                                     atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (bomba de combustível)") { showIntegracaoDialog = true }
                                     if (onOpenFrotaQr != null) atalho(com.bragro.mobile.ui.domain.IconesVazados.QrCode, "Gerar QR Codes das máquinas", onOpenFrotaQr)
                                 }
+                                "safra" -> atalho(Icons.Outlined.Landscape, "Custo por talhão") { showCustoTalhao = true }
                                 "romaneios" -> if (onOpenRomaneioQuick != null) {
                                     atalho(Icons.Outlined.MonitorWeight, "Romaneio rápido (balança)", onOpenRomaneioQuick)
                                     atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (balança)") { showIntegracaoDialog = true }
@@ -1888,6 +1892,8 @@ fun DomainListScreen(
             },
         )
     }
+    if (showCustoTalhao) CustoTalhaoDialog(onDismiss = { showCustoTalhao = false })
+
     // Diálogo de leitura do ícone "Ver" -- pedido do usuário (ver ação
     // 22.: 4 ícones separados no card). Mostra TODOS os campos preenchidos
     // do registro, só leitura, sem precisar expandir o card na lista.
@@ -1998,6 +2004,10 @@ fun DomainListScreen(
                         viewedConfig.columns.filter { it.type == "textarea" && !viewedRecord[it.key].isNullOrBlank() }.forEach { col ->
                             RecordFieldLine(col, viewedRecord[col.key]!!, viewedRecord, domainId)
                         }
+                        // v452 (mockups v449/v453 aprovados) -- 🕘 Histórico: quem, quando e o que mudou.
+                        // v452 (mockup v453 aprovado, item 4) -- rastreabilidade do lote no Romaneio.
+                        if (domainId == "romaneios") viewedRecord["id"]?.takeIf { !it.startsWith("local") }?.let { rid -> RastreioLoteBloco(rid) }
+                        viewedRecord["id"]?.takeIf { !it.startsWith("local") }?.let { rid -> HistoricoLancamento(domainId, rid) }
                         // v1.6.23 (mockup v128c, item 4) -- Safra/Pedidos: todos os itens da
                         // mesma O.S. / do mesmo lançamento do pedido, com os totais.
                         if (domainId == "safra" || domainId == "pedidos") {
@@ -2849,3 +2859,48 @@ private fun PrioridadeCotacaoDialog(onDismiss: () -> Unit, onSalvo: () -> Unit) 
 /** v1.6.27 (mockup v131) -- blocos por fazenda/fase: sem setinha de data. */
 val SEM_SETA_DATA = setOf("safra", "pedidos")
 private fun conteudoNulo(domainId: String) = domainId != "financeiro"
+
+
+/** v452 (mockups v449/v453 aprovados) -- 🕘 Histórico do lançamento (janela "Ver"). */
+@Composable
+private fun HistoricoLancamento(domainId: String, recordId: String) {
+    val context = LocalContext.current
+    var aberto by remember(recordId) { mutableStateOf(false) }
+    var itens by remember(recordId) { mutableStateOf<List<com.bragro.mobile.data.model.HistoricoItem>?>(null) }
+    var carregou by remember(recordId) { mutableStateOf(false) }
+    LaunchedEffect(aberto) {
+        if (aberto && !carregou) {
+            itens = com.bragro.mobile.data.repo.AuditInfoRepository(context).historico(domainId, recordId)
+            carregou = true
+        }
+    }
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(
+            "🕘 Histórico " + if (aberto) "‹" else "›",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable { aberto = !aberto }.padding(vertical = 4.dp),
+        )
+        if (aberto) {
+            val lista = itens
+            when {
+                !carregou -> Text("Carregando…", style = MaterialTheme.typography.bodySmall)
+                lista == null -> Text("Sem conexão para ver o histórico.", style = MaterialTheme.typography.bodySmall)
+                lista.isEmpty() -> Text("Sem alterações registradas.", style = MaterialTheme.typography.bodySmall)
+                else -> lista.forEach { h ->
+                    val quando = runCatching {
+                        val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+                        java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale("pt", "BR")).format(iso.parse(h.em.take(19))!!)
+                    }.getOrDefault(h.em.take(10))
+                    val mud = h.mudancas.joinToString(" · ") { "${it.campo} ${it.antes} → ${it.depois}" }
+                    Text(
+                        "$quando · ${h.quem} · ${h.acao}" + if (mud.isNotBlank()) " — $mud" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(vertical = 3.dp),
+                    )
+                }
+            }
+        }
+    }
+}

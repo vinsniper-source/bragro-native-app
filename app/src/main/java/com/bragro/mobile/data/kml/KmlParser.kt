@@ -185,19 +185,16 @@ fun polygonToGeoJson(polygon: ParsedPolygon): JsonObject {
  * tamanho tipico de um talhao agricola, mesmo criterio usado em varias
  * calculadoras de area simples. */
 fun polygonAreaHectares(points: List<Pair<Double, Double>>): Double {
+    // v452 (mockups v449/v453 aprovados) -- cálculo geodésico na esfera
+    // (Chamberlain & Duquette, igual ao Google Maps e à plataforma, geo.ts).
+    // points = (lat, lon).
     if (points.size < 3) return 0.0
-    val avgLatRad = Math.toRadians(points.map { it.first }.average())
-    val projected = points.map { (lat, lon) ->
-        val x = lon * 111320.0 * cos(avgLatRad)
-        val y = lat * 110540.0
-        x to y
+    val r = 6378137.0
+    var soma = 0.0
+    for (i in points.indices) {
+        val (lat1, lon1) = points[i]
+        val (lat2, lon2) = points[(i + 1) % points.size]
+        soma += Math.toRadians(lon2 - lon1) * (2 + kotlin.math.sin(Math.toRadians(lat1)) + kotlin.math.sin(Math.toRadians(lat2)))
     }
-    var sum = 0.0
-    for (i in projected.indices) {
-        val (x1, y1) = projected[i]
-        val (x2, y2) = projected[(i + 1) % projected.size]
-        sum += x1 * y2 - x2 * y1
-    }
-    val areaM2 = abs(sum) / 2.0
-    return areaM2 / 10000.0
+    return abs(soma * r * r / 2.0) / 10000.0
 }

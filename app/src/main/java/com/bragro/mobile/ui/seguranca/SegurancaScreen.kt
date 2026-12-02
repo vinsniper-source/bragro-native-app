@@ -178,7 +178,13 @@ class SegurancaViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val result = repo.run("get")
             loading.value = false
-            result.onSuccess { data.value = it?.jsonObject }.onFailure { errorMessage.value = it.message }
+            result.onSuccess {
+                data.value = it?.jsonObject
+                // v452 (mockup v453 aprovado, item 5) -- fazendas para "Fazendas que pode ver".
+                fazendasAcessos.value = it?.jsonObject?.get("fazendas")?.let { f ->
+                    runCatching { (f as kotlinx.serialization.json.JsonArray).map { el -> val o = el.jsonObject; (o["id"]?.jsonPrimitive?.contentOrNull ?: "") to (o["name"]?.jsonPrimitive?.contentOrNull ?: "") } }.getOrNull()
+                }.orEmpty()
+            }.onFailure { errorMessage.value = it.message }
         }
     }
 
@@ -349,9 +355,39 @@ private fun RoleDropdown(selected: String, onSelect: (String) -> Unit) {
     )
 }
 
+/** v452 (mockup v453 aprovado, item 5) -- fazendas da organização (id, nome). */
+private val fazendasAcessos = androidx.compose.runtime.mutableStateOf<List<Pair<String, String>>>(emptyList())
+
 @Composable
 private fun ModulesChecklist(selected: List<String>, onChange: (List<String>) -> Unit) {
     Column {
+        // v452 (mockup v453 aprovado, item 5) -- mesmas caixas da plataforma (v450).
+        val fazendas by fazendasAcessos
+        if (fazendas.isNotEmpty()) {
+            Text(
+                "Fazendas que pode ver (nenhuma marcada = todas)",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
+            fazendas.forEach { (id, nome) -> ModuleToggleRow("fazenda:$id", nome, selected, onChange) }
+        }
+        Text(
+            "Dados sensíveis",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+        )
+        ModuleToggleRow("dados.sensiveis", "Ver CPF, conta bancária e Pix sem máscara", selected, onChange)
+        Text(
+            "Módulos",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+        )
         MODULES.forEach { (id, label) ->
             ModuleToggleRow(id, label, selected, onChange)
         }

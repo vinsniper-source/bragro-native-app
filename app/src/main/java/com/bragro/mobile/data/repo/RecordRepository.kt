@@ -203,6 +203,34 @@ class RecordRepository(private val context: Context) {
     /** Processa TODA a fila pendente, em ordem -- chamado pelo SyncWorker
      * (WorkManager) quando a conexao volta, e tambem manualmente (botao
      * "Sincronizar agora"). */
+    /** v452 (mockup aprovado, item 2) -- conflito: "Manter o meu" reenvia sem a
+     * checagem de versão (sobrescreve o servidor). */
+    suspend fun manterMeuNoConflito(pendingId: Long) {
+        db.pendingSyncDao().liberarConflito(pendingId)
+        syncAll()
+    }
+
+    /** "Usar o do servidor": descarta a alteração do celular e baixa a do servidor. */
+    suspend fun usarDoServidorNoConflito(p: PendingSyncEntity) {
+        db.pendingSyncDao().delete(p.id)
+        refreshFromServer(p.domainId)
+    }
+
+    /** Campos diferentes entre o que está no celular (fila) e o que está no
+     * servidor (cache atualizado agora). Triple(campo, meu, servidor). */
+    suspend fun diferencasConflito(p: PendingSyncEntity): List<Triple<String, String, String>> {
+        refreshFromServer(p.domainId)
+        val meu = jsonStringToMap(p.fieldsJson)
+        val id = p.serverRecordId ?: return emptyList()
+        val servidor = db.recordDao().byId(p.domainId, id)?.let { jsonStringToMap(it.fieldsJson) } ?: return emptyList()
+        return meu.mapNotNull { (k, v) ->
+            val s = servidor[k]
+            val a = v ?: ""
+            val b = s ?: ""
+            if (a.trim() != b.trim()) Triple(k, a, b) else null
+        }
+    }
+
     suspend fun syncAll(): Int {
         var sincronizados = 0
         // Task #124 (conflito de sync) -- itens ja marcados com
@@ -296,6 +324,11 @@ class RecordRepository(private val context: Context) {
                     parseSyncErrorBody(response)
                 } else {
                     body?.code to body?.error
+                }
+                // v452 -- servidor exige app mais novo: mostra "Atualize o BRAgro" e mantém na fila.
+                if (response.code() == 426) {
+                    com.bragro.mobile.ui.theme.AtualizacaoApp.exigir()
+                    return null
                 }
                 if (code == "CONFLICT") {
                     val conflictMsg = message

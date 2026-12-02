@@ -379,6 +379,10 @@ fun BRAgroTheme(content: @Composable () -> Unit) {
                     ),
                 ) { content() }
             } else content()
+            // v452 (mockup aprovado, C) -- tela de teste encerrado por cima de tudo.
+            TesteEncerradoTela()
+            // v452 (mockups v449/v453 aprovados) -- versão exigida pelo servidor.
+            AtualizacaoExigidaTela()
             if (ar) {
                 // Filete da bandeira (celeste / branco / celeste) no topo, com
                 // fio amarelo embaixo -- mesmo detalhe do site.

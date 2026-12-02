@@ -69,7 +69,14 @@ class ConfigRepository(context: Context) {
 
             val bootstrapResponse = NetworkModule.mobileApi.bootstrap(BootstrapRequest(accessToken, refreshToken))
             val bootstrapBody = bootstrapResponse.body()
-            if (!bootstrapResponse.isSuccessful || bootstrapBody?.ok != true || bootstrapBody.session == null) return false
+            if (!bootstrapResponse.isSuccessful) {
+                // v452 (mockup aprovado, C) -- teste encerrado vira a tela própria.
+                com.bragro.mobile.ui.theme.TesteEncerrado.deResposta(bootstrapResponse.code(), bootstrapResponse.errorBody()?.string())
+                return false
+            }
+            if (bootstrapBody?.ok != true || bootstrapBody.session == null) return false
+            com.bragro.mobile.ui.theme.TesteEncerrado.limpar()
+            com.bragro.mobile.ui.theme.AtualizacaoApp.conferirMinima(bootstrapBody.versaoMinimaApp)
 
             val session = bootstrapBody.session
             onOrgResolved(session.orgId)

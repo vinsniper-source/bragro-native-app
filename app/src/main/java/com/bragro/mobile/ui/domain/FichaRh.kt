@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.bragro.mobile.data.model.ColumnConfig
 
 /** Linha da ficha: tom 0 = normal, 1 = atenção (laranja), 2 = ok (verde). */
-data class LinhaFicha(val rotulo: String, val valor: String, val tom: Int = 0, val forte: Boolean = false, val divisor: Boolean = false)
+data class LinhaFicha(val rotulo: String, val valor: String, val tom: Int = 0, val forte: Boolean = false, val divisor: Boolean = false, /** v452 -- campo sensível (👁). */ val campo: String? = null)
 
 /** v438 (mockup aprovado) -- ficha do colaborador do RH: identificação, vencimentos com status,
  * remuneração, descontos e líquido, benefícios e pagamento. Mesma ficha da plataforma.
@@ -37,6 +37,8 @@ fun fichaRhSecoes(r: Map<String, String?>, columns: List<ColumnConfig>): List<Pa
     out += "Identificação" to buildList {
         data("nascimento")?.let { add(LinhaFicha("Nascimento", it + (r["idade"]?.toDoubleOrNull()?.let { i -> " (${i.toInt()} anos)" } ?: ""))) }
         data("admissao")?.let { add(LinhaFicha("Admissão", it + (r["tempoCasaAnos"]?.toDoubleOrNull()?.let { t -> " (${"%.1f".format(br, t)} anos)" } ?: ""))) }
+        // v452 (mockup v453 aprovado, item 5) -- CPF mascarado; 👁 para quem tem permissão.
+        r["cpf"]?.takeIf { it.isNotBlank() }?.let { add(LinhaFicha("CPF", it, campo = "cpf")) }
         r["telefone"]?.takeIf { it.isNotBlank() }?.let { add(LinhaFicha("Telefone", it)) }
     }
     out += "Vencimentos" to buildList {
@@ -62,7 +64,7 @@ fun fichaRhSecoes(r: Map<String, String?>, columns: List<ColumnConfig>): List<Pa
     val beneficios = listOf("valeAlimentacao", "planoDeSaude", "planoOdontologico", "seguroDeVida", "valeTransporte", "abastecimento", "gympass", "fgts").filter { num(it) != 0.0 }
     if (beneficios.isNotEmpty()) out += "Benefícios (pagos pela fazenda)" to beneficios.map { LinhaFicha(if (it == "fgts") "FGTS (depósito)" else rotulo(it), brl(num(it))) }
     val pg = listOf("banco" to "Banco", "agConta" to "Ag/Conta", "pix" to "Pix").filter { !r[it.first].isNullOrBlank() }
-    if (pg.isNotEmpty()) out += "Pagamento" to pg.map { (k, n) -> LinhaFicha(n, if (k == "banco") exibirTexto(r[k]!!, true) else r[k]!!) }
+    if (pg.isNotEmpty()) out += "Pagamento" to pg.map { (k, n) -> LinhaFicha(n, if (k == "banco") exibirTexto(r[k]!!, true) else r[k]!!, campo = if (k == "banco") null else k) }
     return out
 }
 
@@ -78,7 +80,12 @@ fun FichaRhConteudo(r: Map<String, String?>, columns: List<ColumnConfig>) {
                 val cor = when (l.tom) { 1 -> atencao; 2 -> ok; else -> MaterialTheme.colorScheme.onSurface }
                 Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(l.rotulo, style = MaterialTheme.typography.bodySmall, fontWeight = if (l.forte) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                    Text(l.valor, style = MaterialTheme.typography.bodySmall, fontWeight = if (l.forte) FontWeight.Bold else FontWeight.SemiBold, color = cor, textAlign = TextAlign.End)
+                    val rid = r["id"]
+                    if (l.campo != null && rid != null) {
+                        RevelarSensivel("rh", rid, l.campo, l.valor, MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold, color = cor))
+                    } else {
+                        Text(l.valor, style = MaterialTheme.typography.bodySmall, fontWeight = if (l.forte) FontWeight.Bold else FontWeight.SemiBold, color = cor, textAlign = TextAlign.End)
+                    }
                 }
             }
         }

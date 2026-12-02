@@ -236,6 +236,10 @@ interface PendingSyncDao {
     @Query("UPDATE pending_sync SET conflictMessage = :mensagem WHERE id = :id")
     suspend fun marcarConflito(id: Long, mensagem: String)
 
+    // v452 (mockup aprovado, item 2) -- "Manter o meu": volta ao envio sem checagem de versão.
+    @Query("UPDATE pending_sync SET conflictMessage = NULL, expectedVersion = NULL, ultimoErro = NULL WHERE id = :id")
+    suspend fun liberarConflito(id: Long)
+
     // Task #124 (isolamento de cache por organização) -- ver
     // RecordDao.clearAll(). Some com a fila pendente inteira quando a
     // organização recém-autenticada é diferente da última conhecida neste
