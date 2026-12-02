@@ -23,6 +23,16 @@ object NetworkModule {
             level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
         }
         return OkHttpClient.Builder()
+            // v449 -- o servidor sabe qual versão do app está falando com ele
+            // (versão mínima / compatibilidade da API, ver lib/app-versao.ts).
+            .addInterceptor { chain ->
+                chain.proceed(
+                    chain.request().newBuilder()
+                        .header("X-App-Build", BuildConfig.VERSION_CODE.toString())
+                        .header("X-App-Versao", BuildConfig.VERSION_NAME)
+                        .build()
+                )
+            }
             .addInterceptor(logging)
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(segundos, TimeUnit.SECONDS)

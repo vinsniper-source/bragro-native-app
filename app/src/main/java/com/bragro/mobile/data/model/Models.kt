@@ -2120,7 +2120,8 @@ data class NfeImportedInvoiceData(
 data class NfeImportResponse(val ok: Boolean, val invoice: NfeImportedInvoiceData? = null, val error: String? = null)
 
 @Serializable
-data class RecordsRequest(val accessToken: String, val refreshToken: String, val domainId: String)
+// v449 -- "since": só o que mudou no servidor desde a última sincronização deste módulo.
+data class RecordsRequest(val accessToken: String, val refreshToken: String, val domainId: String, val since: String? = null)
 
 // Cada registro que a rota devolve tem colunas diferentes conforme o modulo
 // (ver ColumnConfig acima) e tipos mistos (string/numero/booleano/data) --
@@ -2136,6 +2137,11 @@ data class RecordsResponse(
     // abertos por um usuário) -- mesma regra do filtro do site.
     val pendingIds: List<String> = emptyList(),
     val error: String? = null,
+    // v449 -- sincronização incremental: excluídos (por id), se a resposta é só a
+    // diferença ("incremental") e a hora do servidor para a próxima vez.
+    val deletedIds: List<String> = emptyList(),
+    val incremental: Boolean = false,
+    val serverTime: String? = null,
 )
 
 // Réplica mobile do módulo Drone (ver /api/mobile/drone/route.ts e

@@ -415,7 +415,7 @@ fun AbasEncaixadas(titulos: List<String>, selecionada: Int, avisos: List<Int> = 
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             titulos.forEachIndexed { i, t ->
-                if (i > 0) Box(Modifier.width(1.dp).height(16.dp).background(cs.primary)) // v445 -- bordas verdes
+                if (i > 0) Box(Modifier.width(1.dp).height(16.dp).background(cs.primary.copy(alpha = 0.35f))) // v445/v446 -- bordas em verde apagado
                 val ativa = i == selecionada
                 val aviso = (avisos.getOrNull(i) ?: 0) > 0
                 Box(
@@ -441,7 +441,7 @@ fun AbasEncaixadas(titulos: List<String>, selecionada: Int, avisos: List<Int> = 
                     val avisoBarra = (avisos.getOrNull(i) ?: 0) > 0
                     Box(
                         Modifier.fillMaxWidth(0.76f).height(if (ativa || avisoBarra) 2.dp else 1.dp)
-                            .background(if (avisoBarra) amarelo else cs.primary), // v445 -- bordas verdes (a escolhida fica mais grossa)
+                            .background(if (avisoBarra) amarelo else if (ativa) cs.primary else cs.primary.copy(alpha = 0.35f)), // v446 -- verde apagado; a escolhida em verde, mais grossa
                     )
                 }
             }

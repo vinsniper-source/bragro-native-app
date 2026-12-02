@@ -94,17 +94,27 @@ class RecordRepository(private val context: Context) {
     /** Busca os registros do modulo no servidor e substitui o cache local
      * (preservando os que ainda estao pendentes de sincronizar). Chamar ao
      * abrir cada modulo, se houver internet. */
+    // v449 -- sincronização incremental: guarda, por organização e módulo, a hora
+    // do servidor da última atualização; a cada 24 h faz a lista completa de novo
+    // (corrige qualquer diferença que tenha ficado).
+    private val prefsSync get() = context.getSharedPreferences("bragro_sync_desde", Context.MODE_PRIVATE)
+
     suspend fun refreshFromServer(domainId: String): Boolean {
         val tokens = tokenStore.current() ?: return false
         var accessToken = tokens.first
+        val chave = "${currentOrgId() ?: "-"}|$domainId"
+        val ultimaCompleta = prefsSync.getLong("$chave|completa", 0L)
+        // Celular sem nada guardado deste módulo (instalou, saiu e entrou...) sempre baixa tudo.
+        val temLocal = db.recordDao().mostRecent(domainId) != null
+        val desde = prefsSync.getString(chave, null)?.takeIf { temLocal && System.currentTimeMillis() - ultimaCompleta < 24 * 60 * 60 * 1000L }
         return try {
-            var response = NetworkModule.mobileApi.records(RecordsRequest(accessToken, tokens.second, domainId))
+            var response = NetworkModule.mobileApi.records(RecordsRequest(accessToken, tokens.second, domainId, desde))
             // Ver comentario equivalente em DashboardRepository (Task #37).
             if (response.code() == 401) {
                 val newAccess = TokenRefresher.refreshAccessToken(tokenStore, tokens.second)
                 if (newAccess != null) {
                     accessToken = newAccess
-                    response = NetworkModule.mobileApi.records(RecordsRequest(accessToken, tokens.second, domainId))
+                    response = NetworkModule.mobileApi.records(RecordsRequest(accessToken, tokens.second, domainId, desde))
                 }
             }
             val body = response.body()
@@ -112,7 +122,11 @@ class RecordRepository(private val context: Context) {
 
             val orgId = currentOrgId()
             pendingReviewIds.value = pendingReviewIds.value + (domainId to body.pendingIds.toSet())
-            db.recordDao().clearSyncedForDomain(domainId)
+            if (body.incremental) {
+                body.deletedIds.forEach { db.recordDao().deleteById(domainId, it) }
+            } else {
+                db.recordDao().clearSyncedForDomain(domainId)
+            }
             db.recordDao().upsertAll(
                 body.records.map { obj ->
                     RecordEntity(
@@ -124,6 +138,11 @@ class RecordRepository(private val context: Context) {
                     )
                 }
             )
+            body.serverTime?.let { t ->
+                val ed = prefsSync.edit().putString(chave, t)
+                if (!body.incremental) ed.putLong("$chave|completa", System.currentTimeMillis())
+                ed.apply()
+            }
             true
         } catch (e: Exception) {
             AppLog.e("RecordRepository", "Falha ao atualizar cache local de registros do módulo domainId=$domainId a partir do servidor", e)

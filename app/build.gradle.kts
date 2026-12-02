@@ -45,8 +45,10 @@ android {
         // ja estava em 1.3.83, entao qualquer envio seria recusado pelo Play.
         // Salto deliberado para ficar acima de tudo que ja foi publicado.
         // v48 -- 1.3.88 (201): primeira versao publicada pelo GitHub Releases.
-        versionCode = 345
-        versionName = "1.7.14"
+        // v448 -- versão = número da rodada (o mesmo dos mockups, igual na
+        // plataforma). O versionCode continua subindo de 1 em 1 (exigência do Android).
+        versionCode = 348
+        versionName = "449"
 
         // URLs do backend (o MESMO backend do site publicado -- ver
         // native-app/README.md). Trocaveis por variante/ambiente sem
