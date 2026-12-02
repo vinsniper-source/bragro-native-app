@@ -63,6 +63,9 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DragIndicator
+import androidx.compose.material.icons.outlined.BrightnessAuto
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -823,10 +826,10 @@ fun HomeScreen(
                     // canManage agora conta 2 (Backup + o novo ícone "Módulos"
                     // abaixo), não mais 1 -- ver bloco "Ícone 'Módulos'" logo
                     // adiante.
-                    val optionalIconCount = (if (canManage) 2 else 0) +
+                    val optionalIconCount = (if (canManage) 1 else 0) + // v454 -- Backup foi para o menu da Conta
                         (if (home?.showConfiguracoesIcon == true) 1 else 0) +
                         (if (home?.showBaseDeDadosIcon == true) 1 else 0) +
-                        2 // notificações + tema, sempre presentes (v275 -- não há ícone de busca)
+                        2 // v454 -- 🔔 central + 📅 (tema foi para o menu da Conta)
                     // v274 (mockup v329) -- ícones compactos (40 dp) e logo menor: nada cortado.
                     // v275 (mockup v330) -- logo um pouco maior, na altura dos ícones.
                     val estimatedIconsWidth = (optionalIconCount * 40).dp + 40.dp + 40.dp + 10.dp
@@ -866,16 +869,7 @@ fun HomeScreen(
                     // Ícone "Início" removido -- pedido do usuário ("retire a
                     // casinha"), era decorativo (onClick vazio, já estamos
                     // nesta tela).
-                    if (canManage) ic("backup") {
-                        IconButton(onClick = {
-                            viewModel.downloadBackup { saved ->
-                                val msg = if (saved) "Backup salvo em Downloads" else "Não foi possível salvar o backup"
-                                android.widget.Toast.makeText(logoScreenContext, msg, android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        }) {
-                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Backup, contentDescription = "Backup completo", tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp) /* v281 -- negrito */
-                        }
-                    }
+                    // v454 (mockup v456 aprovado) -- Backup foi para o menu da Conta.
                     // Ícone "Módulos" -- consolida Configurações + Base de
                     // Dados + Acessos num só ícone no cabeçalho, exclusivo de
                     // OWNER/ADMIN (pedido do usuário: "coloque o botão inteiro
@@ -1049,24 +1043,47 @@ fun HomeScreen(
                             }
                         }
                     }
+                    // v454 (mockup v456 aprovado) -- 🔔 central: Notificações, Alertas, Mural e
+                    // Monitor juntos; o número é a soma.
                     ic("notif") {
-                    IconButton(onClick = { notificationsOpen = true; viewModel.loadNotifications() }) {
-                        BadgedBox(badge = { if (unreadCount > 0) Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White) { Text(unreadCount.toString(), fontSize = 9.sp) } }) { // v293 (mockup v387) -- bolinha verde igual à plataforma
+                    var centralAberta by remember { mutableStateOf(false) }
+                    val nAlertas = if (home?.hasWidget("inicio.alertas") == true) home?.alerts?.size ?: 0 else 0
+                    val nMural = if (home?.hasWidget("inicio.mural") == true) home?.notices?.size ?: 0 else 0
+                    val nMonitor = if (home?.hasWidget("inicio.monitor") == true) home?.recentActivity?.size ?: 0 else 0
+                    val totalCentral = unreadCount + nAlertas + nMural + nMonitor
+                    Box {
+                    IconButton(onClick = { centralAberta = true; viewModel.loadNotifications() }) {
+                        BadgedBox(badge = { if (totalCentral > 0) Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White) { Text(totalCentral.toString(), fontSize = 9.sp) } }) { // v293 (mockup v387) -- bolinha verde igual à plataforma
                             com.bragro.mobile.ui.domain.IconeNegrito(
-                                if (unreadCount > 0) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsNone,
-                                contentDescription = "Notificações",
+                                if (totalCentral > 0) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsNone,
+                                contentDescription = "Avisos",
                                 tint = androidx.compose.material3.LocalContentColor.current,
                                 size = 24.dp, // v281 -- negrito
                             )
                         }
                     }
+                    com.bragro.mobile.ui.theme.MenuSuspenso(expanded = centralAberta, onDismissRequest = { centralAberta = false }, corFixa = com.bragro.mobile.ui.theme.corMenuBarra()) {
+                        @Composable
+                        fun itemCentral(icone: androidx.compose.ui.graphics.vector.ImageVector, rotulo: String, n: Int, acao: () -> Unit) {
+                            DropdownMenuItem(
+                                text = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(rotulo, modifier = Modifier.weight(1f, fill = false))
+                                        if (n > 0) Text("  $n", fontWeight = FontWeight.Bold, color = com.bragro.mobile.ui.domain.corAtencao())
+                                    }
+                                },
+                                leadingIcon = { Icon(icone, contentDescription = null) },
+                                onClick = { centralAberta = false; acao() },
+                            )
+                        }
+                        itemCentral(Icons.Outlined.NotificationsNone, "Notificações", unreadCount) { notificationsOpen = true }
+                        if (home?.hasWidget("inicio.alertas") == true) itemCentral(Icons.Outlined.WarningAmber, "Alertas", nAlertas) { atalhoAberto = "alertas" }
+                        if (home?.hasWidget("inicio.mural") == true) itemCentral(Icons.Outlined.Campaign, "Mural", nMural) { atalhoAberto = "mural" }
+                        if (home?.hasWidget("inicio.monitor") == true) itemCentral(IconesVazados.OfflineBolt, "Monitor", nMonitor) { atalhoAberto = "monitor" }
+                    }
+                    }
                     } // fecha ic("notif")
                     // v399 (mockup aprovado) -- Alertas, Avisos e Monitor saem do corpo e viram ícones; a data vira 📅.
-                    home?.let { h ->
-                        if (h.hasWidget("inicio.alertas")) ic("alertas") { IconeComContagem(Icons.Outlined.WarningAmber, "Alertas", h.alerts.size) { atalhoAberto = "alertas" } }
-                        if (h.hasWidget("inicio.mural")) ic("mural") { IconeComContagem(Icons.Outlined.Campaign, "Avisos", h.notices.size) { atalhoAberto = "mural" } }
-                        if (h.hasWidget("inicio.monitor")) ic("monitor") { IconeComContagem(IconesVazados.OfflineBolt, "Monitor", h.recentActivity.size) { atalhoAberto = "monitor" } }
-                    }
                     ic("data") {
                         // v437 (mockup aprovado) -- abre o mesmo calendário dos campos de data dos
                         // formulários (verde do app), em hoje, só para consultar.
@@ -1091,7 +1108,7 @@ fun HomeScreen(
                     }
                     // Tema num botão só, sempre visível (fora da rolagem):
                     // cada toque alterna Automático -> Claro -> Escuro.
-                    ic("tema") { ThemeToggle() }
+                    // v454 (mockup v456 aprovado) -- Tema foi para o menu da Conta.
                     // Conta -- SEMPRE visível, fora da área rolável (ver
                     // comentário no Row rolável acima).
                     ic("conta") {
@@ -1123,6 +1140,36 @@ fun HomeScreen(
                                 text = { Text("Sincronizar agora") },
                                 leadingIcon = { Icon(Icons.Outlined.CloudSync, contentDescription = null) },
                                 onClick = { userMenuOpen = false; viewModel.syncNow(); viewModel.refresh() },
+                            )
+                            // v454 (mockup v456 aprovado) -- o que saiu do cabeçalho fica aqui.
+                            run {
+                                val modoTema by com.bragro.mobile.ui.theme.ThemeController.mode.collectAsState()
+                                val (iconeTema, rotuloTema) = when (modoTema) {
+                                    com.bragro.mobile.data.ThemeMode.AUTO -> Icons.Outlined.BrightnessAuto to "Automático"
+                                    com.bragro.mobile.data.ThemeMode.LIGHT -> Icons.Outlined.LightMode to "Claro"
+                                    com.bragro.mobile.data.ThemeMode.DARK -> Icons.Outlined.DarkMode to "Escuro"
+                                }
+                                DropdownMenuItem(
+                                    text = { Text("Tema: $rotuloTema") },
+                                    leadingIcon = { Icon(iconeTema, contentDescription = null) },
+                                    onClick = { com.bragro.mobile.ui.theme.ThemeController.cycle(logoScreenContext) },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text("Personalizar Início") },
+                                leadingIcon = { Icon(Icons.Outlined.DragIndicator, contentDescription = null) },
+                                onClick = { userMenuOpen = false; reorganizando = true; selecionados = emptySet() },
+                            )
+                            if (canManage) DropdownMenuItem(
+                                text = { Text("Backup completo") },
+                                leadingIcon = { Icon(Icons.Outlined.Backup, contentDescription = null) },
+                                onClick = {
+                                    userMenuOpen = false
+                                    viewModel.downloadBackup { saved ->
+                                        val msg = if (saved) "Backup salvo em Downloads" else "Não foi possível salvar o backup"
+                                        android.widget.Toast.makeText(logoScreenContext, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                },
                             )
                             DropdownMenuItem(
                                 text = { Text("Sair") },
@@ -1204,6 +1251,8 @@ fun HomeScreen(
                     val chavesIc = icones.map { it.first }.filter { "ic.$it" !in ocultos }
                     val ordemIc = ordemIcones.filter { it in chavesIc }.toMutableList().also { base ->
                         chavesIc.forEachIndexed { i, k -> if (k !in base) base.add(i.coerceAtMost(base.size), k) }
+                        // v454 (mockup v456 aprovado) -- logo da empresa sempre a primeira da margem direita.
+                        if (base.remove("logocliente")) base.add("logocliente")
                     }.toList()
                     // v400 -- ícone selecionado (toque no modo ⠿): barrinha ◀ ▶ ⤒ ⤓ ✕ embaixo e alça de tamanho.
                     val selIc = if (reorganizando) selecionados.firstOrNull { it.startsWith("ic.") }?.removePrefix("ic.") else null
@@ -1273,7 +1322,9 @@ fun HomeScreen(
                             }
                         }
                         // ⠿ fixo no fim: toque liga/termina; no modo reorganizar, segurar o ✓ restaura tudo.
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        // v454 (mockup v456 aprovado) -- fora do modo reorganizar o ⠿ fica no menu da Conta
+                        // ("Personalizar Início"); aqui só aparece o ✓ para salvar.
+                        if (reorganizando) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                             Box(
                                 Modifier.size(40.dp).combinedClickable(
                                     onClick = { if (reorganizando) salvarNaConta(); reorganizando = !reorganizando; selecionados = emptySet() },
