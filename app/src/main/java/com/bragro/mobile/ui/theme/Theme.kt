@@ -310,6 +310,8 @@ fun BRAgroTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { ThemeController.ensureLoaded(context) }
     val mode by ThemeController.mode.collectAsState()
+    LaunchedEffect(Unit) { ModoCampo.carregar(context) }
+    val campo by ModoCampo.ativo.collectAsState()
 
     // No modo Automático, o site reavalia "é noite?" a cada 15 minutos
     // (setInterval) pra trocar de claro pra escuro sozinho ao anoitecer, sem
@@ -353,6 +355,7 @@ fun BRAgroTheme(content: @Composable () -> Unit) {
     }
     val ar = com.bragro.mobile.ui.i18n.Idioma.argentina
     val colors = when {
+        campo -> ModoCampo.cores
         ar && dark -> ArDarkColors
         ar -> ArLightColors
         dark -> DarkColors
@@ -367,7 +370,15 @@ fun BRAgroTheme(content: @Composable () -> Unit) {
     // (escuro: cinza-grafite), iguais à plataforma.
     MaterialTheme(colorScheme = colors.copy(surfaceTint = colors.surface), typography = AppTypography) {
         androidx.compose.foundation.layout.Box(modifier = androidx.compose.ui.Modifier) {
-            content()
+            if (campo) {
+                // v450 -- Modo campo: tudo maior (toque ~64 dp) e letra maior.
+                val d = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
+                        d.density * ModoCampo.ESCALA_TOQUE, d.fontScale * ModoCampo.ESCALA_LETRA,
+                    ),
+                ) { content() }
+            } else content()
             if (ar) {
                 // Filete da bandeira (celeste / branco / celeste) no topo, com
                 // fio amarelo embaixo -- mesmo detalhe do site.

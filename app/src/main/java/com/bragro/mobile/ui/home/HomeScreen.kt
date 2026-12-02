@@ -3,6 +3,7 @@ package com.bragro.mobile.ui.home
 import androidx.compose.ui.graphics.graphicsLayer
 import com.bragro.mobile.ui.domain.IconeNegrito
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.ElectricBolt
 import kotlin.math.roundToInt
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -2451,7 +2452,14 @@ private fun HomeShortcutsRow(
     val showAlertas = data.hasWidget("inicio.alertas")
     val showMonitor = data.hasWidget("inicio.monitor")
     val showMural = data.hasWidget("inicio.mural")
-    if (!showDestaques && !showAlertas && !showMonitor && !showMural) return
+    // v450 (mockup aprovado, 1B) -- ⚡ Rápido: lançamento com só o essencial.
+    val modsRapido = remember(data.allowedModules) {
+        val m = data.allowedModules
+        com.bragro.mobile.ui.domain.TAREFAS_RAPIDAS.map { it.dominio }
+            .filter { d -> "*" in m || d in m || m.any { it.startsWith("$d.") } }.toSet()
+    }
+    val showRapido = com.bragro.mobile.ui.domain.TAREFAS_RAPIDAS.any { it.dominio in modsRapido }
+    if (!showDestaques && !showAlertas && !showMonitor && !showMural && !showRapido) return
     var open by remember { mutableStateOf<String?>(null) }
 
     // v20 (opção A) -- faixa de ícones em partes iguais, igual ao bloco
@@ -2466,7 +2474,17 @@ private fun HomeShortcutsRow(
             if (showAlertas) com.bragro.mobile.ui.domain.LabeledIconButton(realce = true, icon = Icons.Outlined.WarningAmber, label = "Alertas", badgeCount = data.alerts.size, onClick = { open = "alertas" })
             if (showMonitor) com.bragro.mobile.ui.domain.LabeledIconButton(realce = true, icon = IconesVazados.OfflineBolt, label = "Monitor", badgeCount = data.recentActivity.size, onClick = { open = "monitor" })
             if (showMural) com.bragro.mobile.ui.domain.LabeledIconButton(realce = true, icon = Icons.Outlined.Campaign, label = "Avisos", badgeCount = data.notices.size, onClick = { open = "mural" })
+            if (showRapido) com.bragro.mobile.ui.domain.LabeledIconButton(realce = true, icon = Icons.Outlined.ElectricBolt, label = "Rápido", onClick = { open = "rapido" })
         }
+    }
+
+    if (open == "rapido") {
+        com.bragro.mobile.ui.domain.LancamentoRapidoDialog(
+            modulosPermitidos = modsRapido,
+            onDismiss = { open = null },
+            onSaved = { viewModel.refresh() },
+        )
+        return
     }
 
     val which = if (destaquesAberto) "destaques" else open
