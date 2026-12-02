@@ -151,6 +151,7 @@ private val INICIO_WIDGETS = listOf(
     "inicio.cotacoes" to "Cotações agrícolas (Grão Direto)",
     "inicio.cotacoespecuaria" to "Cotações pecuária (CEPEA)",
     "inicio.destaques" to "Destaques",
+    "inicio.destaque.custotalhao" to "Destaque: custo por talhão",
     // Indicador "barra segmentada por categoria" por setor -- adicionados no
     // site em lib/permissions.ts (Task #516/#519, "replique o que ainda
     // falta da plataforma no native"). Mesmos ids/rótulos.

@@ -426,6 +426,11 @@ data class HomeData(
     val frotaProximaRevisao: HomeFrotaProximaRevisaoData? = null,
     val financeiroMaiorConta: HomeFinanceiroMaiorContaData? = null,
     val rhAniversarianteDoMes: String? = null,
+    // v453 (mockup v454 aprovado) -- destaque do custo por talhão (Safra).
+    val custoTalhao: CustoTalhaoDestaque? = null,
+    // v453 (mockup v454 aprovado) -- dados de exemplo ativos.
+    val exemploAtivo: Boolean = false,
+    val podeApagarExemplo: Boolean = false,
 )
 
 @Serializable
@@ -3048,4 +3053,18 @@ data class SiloResponse(
     val leituras: List<SiloLeituraData>? = null,
     val estoque: List<SiloEstoquePontoData>? = null,
     val error: String? = null,
+)
+
+
+/** v453 (mockup v454 aprovado) -- destaque do custo por talhão no Início. */
+@Serializable
+data class TalhaoCusto(val talhao: String, val porHa: Double)
+
+@Serializable
+data class CustoTalhaoDestaque(
+    val safra: String,
+    val mediaPorHa: Double,
+    val maisCaro: TalhaoCusto,
+    val maisBarato: TalhaoCusto,
+    val equilibrioScHa: Double? = null,
 )

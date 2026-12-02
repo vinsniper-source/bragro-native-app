@@ -1549,6 +1549,35 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                     )
                     }
+                    // v453 (mockup v454 aprovado) -- faixa dos dados de exemplo.
+                    if (home?.exemploAtivo == true) {
+                        val ctxExemplo = androidx.compose.ui.platform.LocalContext.current
+                        val escopoExemplo = androidx.compose.runtime.rememberCoroutineScope()
+                        var confirmarExemplo by remember { mutableStateOf(false) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("EXEMPLO", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = com.bragro.mobile.ui.domain.corAtencao())
+                            Text(if (confirmarExemplo) "  Apagar só os dados de exemplo?" else "  Dados de demonstração ativos", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            if (home?.podeApagarExemplo == true) {
+                                if (confirmarExemplo) {
+                                    Text("✓ Sim", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable {
+                                        escopoExemplo.launch {
+                                            com.bragro.mobile.data.repo.ExtrasRepository(ctxExemplo).run("apagar_exemplo")
+                                            viewModel.refresh(ctxExemplo)
+                                        }
+                                        confirmarExemplo = false
+                                    }.padding(horizontal = 6.dp))
+                                    Text("Não", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable { confirmarExemplo = false })
+                                } else {
+                                    Text("🗑 Apagar", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { confirmarExemplo = true })
+                                }
+                            }
+                        }
+                    }
                     // v452 (mockups v449/v453 aprovados) -- aviso de versão nova do app.
                     LaunchedEffect(home?.apkVersao, home?.apkUrl) { com.bragro.mobile.ui.theme.AtualizacaoApp.informarApk(home?.apkVersao, home?.apkUrl) }
                     val apkNovo by com.bragro.mobile.ui.theme.AtualizacaoApp.apk.collectAsState()
@@ -4455,6 +4484,18 @@ private fun DestaquesCard(data: HomeData, updatedAtMillis: Long?, modifier: Modi
                     Text("$label: ")
                     Text(valor, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.basicMarquee())
                 }
+            }
+            // v453 (mockup v454 aprovado) -- custo por talhão da safra.
+            data.custoTalhao?.let { c ->
+                var verCusto by remember { mutableStateOf(false) }
+                val fmt = java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { maximumFractionDigits = 0 }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                Row { Text("Custo/ha · Safra ${c.safra}: "); Text("${fmt.format(c.mediaPorHa)} R$/ha", fontWeight = FontWeight.Bold) }
+                Row { Text("Talhão mais caro: "); Text("${c.maisCaro.talhao} · ${fmt.format(c.maisCaro.porHa)}", fontWeight = FontWeight.Bold, color = com.bragro.mobile.ui.domain.corAtencao()) }
+                Row { Text("Talhão mais barato: "); Text("${c.maisBarato.talhao} · ${fmt.format(c.maisBarato.porHa)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
+                c.equilibrioScHa?.let { Row { Text("Ponto de equilíbrio: "); Text("${"%.1f".format(java.util.Locale("pt", "BR"), it)} sc/ha", fontWeight = FontWeight.Bold) } }
+                Text("Ver custo por talhão ›", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { verCusto = true }.padding(vertical = 4.dp))
+                if (verCusto) com.bragro.mobile.ui.domain.CustoTalhaoDialog(onDismiss = { verCusto = false })
             }
             // Data/hora da última busca ao vivo -- pedido do usuário
             // ("implemente também em destaques atualização: data e hora").
