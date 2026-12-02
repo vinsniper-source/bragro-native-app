@@ -1442,18 +1442,10 @@ fun HomeScreen(
                                     onFim = { prefsOrdem.edit().putFloat("logoAlt", logoAlt).apply() },
                                 )
                             }
-                            var tamSlogan by remember { mutableStateOf(15f) }
-                            Text(
-                                "Conectando a força da nossa terra, carregando o Brasil no coração.",
-                                fontSize = tamSlogan.sp,
-                                lineHeight = (tamSlogan * 1.25f).sp,
-                                fontStyle = FontStyle.Italic,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 2,
-                                onTextLayout = { r -> if (r.hasVisualOverflow && tamSlogan > 9f) tamSlogan -= 0.5f },
-                                modifier = Modifier.weight(1f).padding(start = 8.dp),
-                            )
+                            // v455 (mockup v458) -- ícones na mesma linha da logo; o slogan desce para baixo.
+                            Box(Modifier.weight(1f).padding(start = 8.dp)) {
+                                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentEnforcement provides false) { headerTrailingContent() }
+                            }
                         }
                         if (selLogo) {
                             fun somar(chave: String, d: Float, min: Float) {
@@ -1467,14 +1459,22 @@ fun HomeScreen(
                                         Triple(Icons.Outlined.KeyboardArrowDown, "Descer", { somar("logo", 2f, -4f) }),
                                         Triple(Icons.Outlined.ChevronLeft, "Para a esquerda", { desloc = desloc + ("logo.x" to (desloc["logo.x"] ?: 0f) - 2f); salvarMapaF("desloc", desloc) }),
                                         Triple(Icons.Outlined.ChevronRight, "Para a direita", { desloc = desloc + ("logo.x" to (desloc["logo.x"] ?: 0f) + 2f); salvarMapaF("desloc", desloc) }),
-                                        Triple(Icons.Outlined.VerticalAlignTop, "Menos espaço até os ícones", { somar("logo.abaixo", -2f, -12f) }),
-                                        Triple(Icons.Outlined.VerticalAlignBottom, "Mais espaço até os ícones", { somar("logo.abaixo", 2f, -12f) }),
+                                        Triple(Icons.Outlined.VerticalAlignTop, "Menos espaço até o slogan", { somar("logo.abaixo", -2f, -12f) }),
+                                        Triple(Icons.Outlined.VerticalAlignBottom, "Mais espaço até o slogan", { somar("logo.abaixo", 2f, -12f) }),
                                     ),
                                 )
                             }
                         }
-                        Spacer(Modifier.height((12f + (espAcima["logo.abaixo"] ?: 0f)).coerceAtLeast(0f).dp))
-                        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentEnforcement provides false) { headerTrailingContent() }
+                        Spacer(Modifier.height((4f + (espAcima["logo.abaixo"] ?: 0f)).coerceAtLeast(0f).dp))
+                        // v455 (mockup v458) -- slogan inteiro abaixo da logo e dos ícones, na cor do texto (sem verde).
+                        Text(
+                            "Conectando a força da nossa terra, carregando o Brasil no coração.",
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
+                            fontStyle = FontStyle.Italic,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, bottom = 4.dp),
+                        )
                     }
                 } // fecha BoxWithConstraints. Nota histórica: este fechamento
                 // (que antes fechava a "Row externa" logo + cluster num único
