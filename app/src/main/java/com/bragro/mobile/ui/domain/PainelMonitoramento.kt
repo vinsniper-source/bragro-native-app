@@ -572,7 +572,7 @@ fun BarraTile(b: PainelBarra, modifier: Modifier = Modifier) {
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        Text(b.label, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
+        Text(com.bragro.mobile.ui.domain.exibirTexto(b.label), fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(b.detalhe, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             val fracao = (b.pct / 100.0).coerceIn(0.02, 1.0).toFloat()
@@ -605,7 +605,7 @@ fun KpiTile(k: PainelKpi, ativo: Boolean = false, onClick: (() -> Unit)? = null,
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        Text(k.label, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
+        Text(com.bragro.mobile.ui.domain.exibirTexto(k.label), fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
         Text(k.sub, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { ValorUmaLinha(fmtKpi(k), cor) }
     }
@@ -1084,7 +1084,7 @@ fun CartaoOs(os: OsDaOperacao, onEdit: () -> Unit, onDelete: () -> Unit, onVerIt
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(os.titulo, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(com.bragro.mobile.ui.domain.exibirTexto(os.titulo), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     if (os.sub.isNotBlank()) Text(os.sub, fontSize = 11.5.sp, color = muted)
                 }
                 Text(fmtMoeda(os.total), fontWeight = FontWeight.Bold, fontSize = 13.sp)

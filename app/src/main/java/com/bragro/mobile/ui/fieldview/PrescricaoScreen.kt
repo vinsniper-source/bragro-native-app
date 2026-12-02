@@ -454,7 +454,7 @@ private fun PrescricaoCard(
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(p.nome, style = MaterialTheme.typography.bodyLarge)
+                    Text(com.bragro.mobile.ui.domain.exibirTexto(p.nome), style = MaterialTheme.typography.bodyLarge)
                     val subtitulo = listOfNotNull(p.produto, p.safra, p.cultura, p.talhao).joinToString(" • ")
                     if (subtitulo.isNotBlank()) Text(subtitulo, style = MaterialTheme.typography.labelSmall)
                 }

@@ -1774,7 +1774,7 @@ fun HomeScreen(
                                     ) {
                                         com.bragro.mobile.ui.domain.IconeNegrito(b.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 18.dp)
                                         Spacer(Modifier.width(6.dp))
-                                        Text(b.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        Text(com.bragro.mobile.ui.domain.exibirTexto(b.label), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
                                     }
                                 }
                             }
@@ -2436,9 +2436,9 @@ private fun NoticeRowItem(n: NoticeData, tone: Color, onDelete: () -> Unit) {
                 if (n.fixado) {
                     Icon(Icons.Outlined.PushPin, contentDescription = null, tint = BrYellow, modifier = Modifier.padding(end = 4.dp))
                 }
-                Text(n.titulo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = tone)
+                Text(com.bragro.mobile.ui.domain.exibirTexto(n.titulo), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = tone)
             }
-            Text(n.mensagem, style = MaterialTheme.typography.bodySmall)
+            Text(com.bragro.mobile.ui.domain.exibirTexto(n.mensagem), style = MaterialTheme.typography.bodySmall)
         }
         // Antes era canManage (só OWNER/ADMIN); agora vem pronto do servidor
         // (n.podeExcluir = dono do registro OU quem administra) -- pedido do
@@ -2913,14 +2913,14 @@ private fun AlertsCard(alerts: List<AlertData>, onOpenDomain: (String) -> Unit, 
                             // espaço que sobra depois do ícone.
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    a.titulo,
+                                    com.bragro.mobile.ui.domain.exibirTexto(a.titulo),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    a.descricao,
+                                    com.bragro.mobile.ui.domain.exibirTexto(a.descricao),
                                     style = MaterialTheme.typography.bodySmall,
                                     maxLines = 3,
                                     overflow = TextOverflow.Ellipsis,
@@ -2999,15 +2999,15 @@ private fun ActivityMonitorCard(events: List<ActivityEventData>, onOpenDomain: (
                             // hora embaixo da qualidade.
                             Column(modifier = Modifier.weight(1.5f).padding(end = 6.dp)) {
                                 Text(
-                                    buildString {
+                                    com.bragro.mobile.ui.domain.exibirTexto(buildString {
                                         append(e.tableLabel)
                                         if (!e.operacao.isNullOrBlank()) append(" · ${e.operacao}")
                                         if (!e.item.isNullOrBlank()) append(" · ${e.item}")
-                                    },
+                                    }),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Medium,
                                 )
-                                val sub = listOfNotNull(e.local, e.status, e.type).filter { it.isNotBlank() }.joinToString(" · ")
+                                val sub = com.bragro.mobile.ui.domain.exibirTexto(listOfNotNull(e.local, e.status, e.type).filter { it.isNotBlank() }.joinToString(" · "))
                                 if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(
@@ -4028,7 +4028,7 @@ private fun DolarArgentinaCard(lista: List<com.bragro.mobile.data.model.DolarArD
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(d.nome, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(com.bragro.mobile.ui.domain.exibirTexto(d.nome), style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("Compra", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(num(d.compra), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
                         Text("Venta", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -16,7 +16,35 @@ private val SIGLAS = setOf(
     "PIX", "TED", "DOC", "CIF", "FOB", "USD", "BRL", "ARS", "R$", "US$", "S/A", "SA", "ME", "MEI", "EPP", "EIRELI", "LTDA.", "CIA", "CIA.",
     "BA", "DF", "GO", "MG", "MS", "PB", "PR", "RJ", "RN", "RS", "SP",
     "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI", "XII", "GPS", "RTK", "VRA", "ISO", "XML", "SHP", "PDF", "CSV", "API", "TI", "RH", "DRE", "CEPEA", "ESALQ", "B3", "CBOT",
+    // v457 (mockup v459) -- mesmas siglas extras da plataforma (v312).
+    "OK", "SAC", "CCB", "CPR", "ADM", "ASO", "CT", "CTE", "KCL", "MAP", "SSP", "SIGEF", "IRRF", "PJ", "PF", "TO", "PPR", "PLR", "EUA", "LCDPR", "NCM", "CFOP", "CST", "IBS", "CBS", "CSC", "NFC-E", "DANFE", "SEFAZ", "QR", "UTM", "NDVI", "KML", "KMZ", "PH", "CTC", "MO", "UA", "GMD", "IATF", "LTDA", "S.A.", "S/C",
 )
+// v457 -- palavras gravadas sem acento em CAIXA ALTA (igual à plataforma).
+private val ACENTOS = mapOf(
+    "orcamento" to "orçamento", "orcamentos" to "orçamentos", "orcado" to "orçado", "orcada" to "orçada",
+    "unico" to "único", "unica" to "única", "atencao" to "atenção", "manutencao" to "manutenção",
+    "operacao" to "operação", "operacoes" to "operações", "producao" to "produção", "area" to "área",
+    "areas" to "áreas", "media" to "média", "proximo" to "próximo", "proxima" to "próxima",
+    "periodo" to "período", "analise" to "análise", "concluido" to "concluído", "concluida" to "concluída",
+    "nao" to "não", "saida" to "saída", "saidas" to "saídas", "agricola" to "agrícola",
+    "pecas" to "peças", "peca" to "peça", "servico" to "serviço", "servicos" to "serviços",
+    "adubacao" to "adubação", "pulverizacao" to "pulverização", "irrigacao" to "irrigação", "aquisicao" to "aquisição",
+    "depreciacao" to "depreciação", "balcao" to "balcão", "disponivel" to "disponível", "mae" to "mãe",
+    "maquina" to "máquina", "maquinas" to "máquinas", "combustivel" to "combustível", "combustiveis" to "combustíveis",
+    "fertilizante" to "fertilizante", "defensivo" to "defensivo", "graos" to "grãos", "grao" to "grão",
+    "agua" to "água", "energia" to "energia", "veiculo" to "veículo", "veiculos" to "veículos",
+    "credito" to "crédito", "debito" to "débito", "emprestimo" to "empréstimo", "conclusao" to "conclusão",
+    "situacao" to "situação", "condicao" to "condição", "tecnico" to "técnico", "agronomo" to "agrônomo",
+    "medico" to "médico", "pecuaria" to "pecuária", "sementes" to "sementes", "estoque" to "estoque",
+    "aplicacao" to "aplicação", "colheita" to "colheita", "plantio" to "plantio", "rateio" to "rateio",
+    "ferias" to "férias", "salario" to "salário", "salarios" to "salários", "contabil" to "contábil",
+    "previsao" to "previsão", "liquido" to "líquido", "vitalicio" to "vitalício", "valido" to "válido",
+    "invalido" to "inválido", "critico" to "crítico", "basico" to "básico", "automatico" to "automático",
+    "eletrico" to "elétrico", "hidraulico" to "hidráulico",
+)
+private val SO_LETRAS_ALTAS = Regex("^\\p{Lu}+$")
+private val VOGAIS = Regex("[AEIOUÁÉÍÓÚÂÊÔÃÕ]")
+private val PALAVRA_LETRAS = Regex("\\p{L}+")
 private val MINUSCULAS = setOf("de", "da", "do", "das", "dos", "e", "em", "na", "no", "nas", "nos", "para", "por", "com", "a", "o", "as", "os", "ao", "à")
 private val BORDAS = Regex("^[(\"'\\[]+|[)\"'\\],;:.]+$")
 private val PRIMEIRA_LETRA = Regex("\\p{L}")
@@ -35,7 +63,9 @@ private fun palavra(p: String, maiuscula: Boolean, proprio: Boolean): String {
         }
     }
     if (p.any { it.isDigit() }) return p
-    val low = p.lowercase(PT)
+    // v457 -- 2-3 letras sem vogal (CPR, CCB, PJ...) são siglas.
+    if (nucleo.length <= 3 && SO_LETRAS_ALTAS.matches(nucleo) && !VOGAIS.containsMatchIn(nucleo)) return p
+    val low = PALAVRA_LETRAS.replace(p.lowercase(PT)) { m -> ACENTOS[m.value] ?: m.value }
     if (!maiuscula) return low
     if (proprio && low in MINUSCULAS) return low
     val m = PRIMEIRA_LETRA.find(low) ?: return low

@@ -103,7 +103,7 @@ fun CategoryBreakdownCard(titulo: String, data: HomeBreakdownData, modifier: Mod
                                     .background(CATEGORY_BREAKDOWN_COLORS[i % CATEGORY_BREAKDOWN_COLORS.size]),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(b.categoria, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(com.bragro.mobile.ui.domain.exibirTexto(b.categoria), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

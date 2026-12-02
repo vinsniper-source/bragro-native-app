@@ -251,7 +251,7 @@ private fun FarmDropdown(value: String?, options: List<String>, onSelect: (Strin
 @Composable
 private fun NfeItemRow(item: NfeItemData) {
     Column(modifier = Modifier.padding(vertical = 4.dp)) {
-        Text(item.descricao, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+        Text(com.bragro.mobile.ui.domain.exibirTexto(item.descricao), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
         Row(modifier = Modifier.fillMaxWidth()) {
             Text("${item.quantidade} ${item.unidade} x ${formatMoneyBrl(item.valorUnitario)}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
             Text(formatMoneyBrl(item.valorTotal), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)

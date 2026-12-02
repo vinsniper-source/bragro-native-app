@@ -169,7 +169,7 @@ fun FrotaQrScreen(onBack: () -> Unit, viewModel: FrotaQrViewModel = viewModel())
                             modifier = Modifier.size(140.dp),
                         )
                     }
-                    Text(f.label, style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(com.bragro.mobile.ui.domain.exibirTexto(f.label), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
         }

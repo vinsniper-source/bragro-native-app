@@ -293,7 +293,7 @@ private fun ReconciliacaoItemCard(i: ReconciliacaoEstoqueItemData) {
             Row(modifier = Modifier.fillMaxWidth().clickable { aberto = !aberto }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(com.bragro.mobile.ui.domain.exibirTexto(i.item), style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) // v438 -- sem caixa alta
-                    if (!i.categoria.isNullOrBlank()) Text(i.categoria, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!i.categoria.isNullOrBlank()) Text(com.bragro.mobile.ui.domain.exibirTexto(i.categoria), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(
                     if (divergente) (if (i.diferenca > 0) "+" else "") + formatoNumero(i.diferenca) + un else "confere",

@@ -169,7 +169,7 @@ fun ColheitaQrScreen(onBack: () -> Unit, viewModel: ColheitaQrViewModel = viewMo
                             modifier = Modifier.size(140.dp),
                         )
                     }
-                    Text(l.label, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    Text(com.bragro.mobile.ui.domain.exibirTexto(l.label), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 }
             }
         }

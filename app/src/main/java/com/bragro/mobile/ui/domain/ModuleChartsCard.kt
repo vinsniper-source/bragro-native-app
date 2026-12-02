@@ -251,7 +251,7 @@ private fun specToPrintData(spec: ChartSpec): HtmlPrinter.ChartPrintData = when 
 @Composable
 private fun GenericChartBlock(data: GenericChartData) {
     Column {
-        Text(data.title, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 6.dp))
+        Text(com.bragro.mobile.ui.domain.exibirTexto(data.title), fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 6.dp))
         SimpleBarChart(
             categories = data.data.map { it.name },
             series = listOf(BarSeries("valor", data.data.map { it.value }, defaultSeriesColor(0))),

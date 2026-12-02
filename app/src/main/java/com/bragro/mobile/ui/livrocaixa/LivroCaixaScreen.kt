@@ -596,7 +596,7 @@ private fun ResumoMensalCard(porMes: List<com.bragro.mobile.data.model.LivroCaix
                 porMes.forEach { m ->
                     if (m.entradas > 0 || m.saidas > 0) {
                         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                            Text(m.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            Text(com.bragro.mobile.ui.domain.exibirTexto(m.label), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                             Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                                 Text(formatMoneyBrl(m.saldoFinal), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                             }

@@ -290,7 +290,7 @@ fun SimpleBarChart(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(modifier = Modifier.width(if (s === linha) 12.dp else 8.dp).height(if (s === linha) 2.dp else 8.dp).background(s.color))
                             Spacer(Modifier.width(4.dp))
-                            Text(s.label, style = MaterialTheme.typography.labelSmall)
+                            Text(com.bragro.mobile.ui.domain.exibirTexto(s.label), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -363,7 +363,7 @@ private fun BarrasHorizontais(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(modifier = Modifier.width(8.dp).height(8.dp).background(s.color))
                         Spacer(Modifier.width(4.dp))
-                        Text(s.label, style = MaterialTheme.typography.labelSmall)
+                        Text(com.bragro.mobile.ui.domain.exibirTexto(s.label), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }

@@ -57,7 +57,7 @@ fun ColumnsPickerButton(allColumns: List<ColumnConfig>, visibleKeys: Set<String>
                     allColumns.forEach { col ->
                         val checked = visibleKeys.contains(col.key)
                         DropdownMenuItem(
-                            text = { Text(col.label) },
+                            text = { Text(com.bragro.mobile.ui.domain.exibirTexto(col.label)) },
                             leadingIcon = {
                                 com.bragro.mobile.ui.domain.VistoCheck(
                                     checked = checked,

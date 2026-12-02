@@ -166,7 +166,7 @@ fun EstagioSugestaoCard(
                     if (sugestao.domainId != null) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(sugestao.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+                            Text(com.bragro.mobile.ui.domain.exibirTexto(sugestao.label), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }

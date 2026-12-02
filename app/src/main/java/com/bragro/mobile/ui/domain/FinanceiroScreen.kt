@@ -1242,7 +1242,8 @@ private fun FinanceiroCategoryTabs(blocks: List<FinBlockSpec>, modifier: Modifie
         } else {
             // EqualWidthBlockRow (ModuleIconRow.kt) -- mesmo ajuste de
             // FinanceiroCategoryBlock acima.
-            EqualWidthBlockRow { active.content() }
+            // v457 (mockup v459) -- bloco Dados só com ícones.
+            EqualWidthBlockRow { androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalSomenteIcone provides (active.title == "Dados")) { active.content() } }
         }
     }
 }

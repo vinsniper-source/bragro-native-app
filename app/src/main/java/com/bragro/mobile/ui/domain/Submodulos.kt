@@ -100,20 +100,36 @@ object Submodulos {
     }
 }
 
-/** v444 (mockup v444b aprovado) -- alternador dos submódulos: ícone próprio + nome, traço verde no escolhido. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** v444 (mockup v444b aprovado) -- alternador dos submódulos: ícone próprio + nome, traço verde no escolhido.
+ * v457 (mockup v459) -- as opções dividem a largura por igual, cada uma com o próprio traço
+ * (igual a Dados · Operações · Arquivos). Até 3 por linha (4 = 2 + 2). */
 @Composable
 fun SubmodulosAbas(subs: List<SubmoduloApp>, selecionado: String, onSelect: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        subs.forEach { s ->
-            val ativo = s.id == selecionado
-            Column(Modifier.width(IntrinsicSize.Max).clickable { onSelect(s.id) }.padding(top = 4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
-                    IconeNegrito(s.icone, contentDescription = null, tint = cs.onSurface, size = 16.dp)
-                    Text(" " + s.label, color = cs.onSurface, fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal, style = MaterialTheme.typography.bodySmall)
+    val porLinha = when { subs.size <= 3 -> subs.size.coerceAtLeast(1); subs.size == 4 -> 2; else -> 3 }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        subs.chunked(porLinha).forEach { linha ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                linha.forEach { s ->
+                    val ativo = s.id == selecionado
+                    Column(Modifier.weight(1f).clickable { onSelect(s.id) }.padding(top = 4.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        ) {
+                            IconeNegrito(s.icone, contentDescription = null, tint = cs.onSurface, size = 16.dp)
+                            Text(
+                                " " + s.label, color = cs.onSurface,
+                                fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal,
+                                style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
+                        }
+                        Box(Modifier.fillMaxWidth().height(if (ativo) 2.dp else 1.dp).background(if (ativo) cs.primary else cs.outlineVariant))
+                    }
                 }
-                Box(Modifier.fillMaxWidth().height(if (ativo) 2.dp else 1.dp).background(if (ativo) cs.primary else cs.outlineVariant))
+                repeat(porLinha - linha.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
             }
         }
     }
