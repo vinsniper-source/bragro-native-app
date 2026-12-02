@@ -168,7 +168,8 @@ fun ModuleIconButton(
             val girando = item.key.startsWith("recalcular") && AcaoEmAndamento.ativo.value
             Box(Modifier.girar(girando)) { IconeNegrito(item.icon, contentDescription = null, tint = if (item.active) fg.copy(alpha = 0.35f) else fg /* v438 -- selecionado fica apagado */, size = MODULE_ICON_SIZE) }
         }
-        if (false) Text(
+        // v458 (mockup v460 aprovado) -- nome de volta embaixo do ícone em todas as barras de ações.
+        if (!LocalSomenteIcone.current) Text(
             item.label,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (item.active) androidx.compose.ui.text.font.FontWeight.Medium else androidx.compose.ui.text.font.FontWeight.Normal,

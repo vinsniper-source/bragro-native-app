@@ -355,10 +355,9 @@ fun PainelDonoScreen(onBack: () -> Unit, viewModel: PainelDonoViewModel = viewMo
                     val link by viewModel.linkTeste
                     val ctx = androidx.compose.ui.platform.LocalContext.current
                     com.bragro.mobile.ui.theme.LinhaTextField(value = cliente, onValueChange = { cliente = it }, label = { Text("Cliente") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        com.bragro.mobile.ui.theme.LinhaTextField(value = dias, onValueChange = { dias = it.filter(Char::isDigit).take(3) }, label = { Text("Dias de teste") }, singleLine = true, modifier = Modifier.weight(1f))
-                        com.bragro.mobile.ui.theme.LinhaTextField(value = validade, onValueChange = { validade = it.filter(Char::isDigit).take(2) }, label = { Text("Link vale (dias)") }, singleLine = true, modifier = Modifier.weight(1f))
-                    }
+                    // v458 -- um campo por linha.
+                    com.bragro.mobile.ui.theme.LinhaTextField(value = dias, onValueChange = { dias = it.filter(Char::isDigit).take(3) }, label = { Text("Dias de teste") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    com.bragro.mobile.ui.theme.LinhaTextField(value = validade, onValueChange = { validade = it.filter(Char::isDigit).take(2) }, label = { Text("Link vale (dias)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     androidx.compose.material3.Button(
                         onClick = { viewModel.novoTeste(cliente.trim(), dias.toIntOrNull() ?: 30, validade.toIntOrNull() ?: 7) },
                         enabled = cliente.isNotBlank(),

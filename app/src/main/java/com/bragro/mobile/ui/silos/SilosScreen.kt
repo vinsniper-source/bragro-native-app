@@ -276,7 +276,7 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
     var leituraSilo by remember { mutableStateOf<SiloData?>(null) }
     var historicoSilo by remember { mutableStateOf<SiloData?>(null) }
     var estoqueAberto by remember { mutableStateOf(true) } // v273 (mockup v328) -- estoque já aberto
-    var silosAbertos by remember { mutableStateOf(false) }
+    var silosAbertos by remember { mutableStateOf(true) } // v458 (mockup v460) -- blocos já abertos
     var prestadoraAberta by remember { mutableStateOf(false) }
     val filtroSilo by viewModel.filtroSiloId
     val leituras by viewModel.leituras
@@ -575,7 +575,7 @@ private fun SiloCard(
     val critico = pct > 0f && pct <= silo.nivelCriticoLimitePct
     // v41 -- o cartão do silo entra recolhido: nome, fazenda e quanto tem.
     // Toque em qualquer ponto abre o resto.
-    var aberto by androidx.compose.runtime.saveable.rememberSaveable(silo.id) { mutableStateOf(false) }
+    var aberto by androidx.compose.runtime.saveable.rememberSaveable(silo.id) { mutableStateOf(true) } // v458 -- aberto; só Romaneios fecha
     com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Column(modifier = Modifier.padding(12.dp)) {
             // v273 (mockup v328) -- padrão da plataforma: ícones na linha do

@@ -547,8 +547,7 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // v452 (mockup v453 aprovado, item 4) -- pacote do contador/banco em PDF.
-            item(key = "pacote-contador") { com.bragro.mobile.ui.domain.PacoteContadorBotao(safra) }
+            // v458 (mockup v460 aprovado) -- o botão do pacote saiu; virou o ícone "Contador" em Arquivos.
             // Painel de monitoramento (padrão da plataforma).
             if (data != null && data.porFazenda.isNotEmpty()) {
                 item(key = "painel") {
@@ -646,11 +645,7 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
                             label = "Excel",
                             onClick = { exportXlsx(context, "DRE", DRE_EXPORT_COLUMNS, dreExportRecords(data!!)) },
                         )
-                        LabeledIconButton(
-                            icon = com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf,
-                            label = "PDF",
-                            onClick = { HtmlPrinter.exportPdfDirect(context, dreExportConfig(), dreExportRecords(data!!)) },
-                        )
+                        com.bragro.mobile.ui.domain.PacoteContadorIcone(safra)
                     }
                     }
                 }

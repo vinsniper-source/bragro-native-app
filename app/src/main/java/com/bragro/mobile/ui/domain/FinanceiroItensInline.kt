@@ -437,8 +437,8 @@ fun FinanceiroItensInlineSection(
             .fillMaxWidth()
             .background(sectionBg, shape)
             .border(com.bragro.mobile.ui.theme.thinGreenBorder(), shape)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(8.dp), // v458 -- margem interna menor
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text("Itens e parcelas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -459,26 +459,22 @@ fun FinanceiroItensInlineSection(
             Text(errorMessage ?: "", color = com.bragro.mobile.ui.domain.corAtencao(), style = MaterialTheme.typography.bodySmall)
         }
         if (locais.isNotEmpty()) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Fazenda:", style = MaterialTheme.typography.labelMedium)
-                opcao("Mesma em todos", !viewModel.porItem) { viewModel.porItem = false }
-                opcao("Por item", viewModel.porItem) { viewModel.porItem = true }
-            }
+            // v458 (mockup v460 aprovado) -- opções no padrão, dividindo a largura.
+            Text("Fazenda", style = MaterialTheme.typography.labelMedium)
+            com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma em todos"), com.bragro.mobile.ui.domain.OpcaoPadrao("item", "Por item")), if (viewModel.porItem) "item" else "mesma") { viewModel.porItem = it == "item" }
         }
         viewModel.linhas.forEachIndexed { i, linha ->
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .border(com.bragro.mobile.ui.theme.thinGreenBorder(), shape)
-                    .padding(12.dp),
+                    .padding(8.dp), // v458 -- margem interna menor
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("Item ${i + 1}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { viewModel.addLinha() }) {
-                        Icon(Icons.Outlined.Add, contentDescription = "Adicionar item")
-                    }
+                    // v458 (mockup v460) -- ＋ só no fim da lista; 🗑 no título de cada item.
                     if (viewModel.linhas.size > 1) {
                         IconButton(onClick = { viewModel.removeLinha(i) }) {
                             Icon(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(20.dp))
@@ -496,6 +492,9 @@ fun FinanceiroItensInlineSection(
                     localPadrao = local,
                 )
             }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Add, label = "Item", tint = MaterialTheme.colorScheme.primary, realce = true, onClick = { viewModel.addLinha() })
         }
         val porFaz = viewModel.porFazenda(local, bruto)
         Text(

@@ -493,9 +493,10 @@ private fun ProdutorRuralCard(
     var certValidade by remember(config) { mutableStateOf(isoDateToBr(config?.certificadoDigitalValidade ?: "")) }
     var contaIrpf by remember(config) { mutableStateOf(config?.contaIrpfPadrao ?: "") }
 
-    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) { // v283 -- mais margem por fora
-        var aberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // v283 18 dp dentro; v280 (mockup v339 item 18) -- margem menor dentro do bloco
+    // v458 (mockup v460 aprovado) -- sem moldura, na mesma margem dos filtros, e já aberto.
+    Column(modifier = Modifier.fillMaxWidth()) {
+        var aberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+        Column(modifier = Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // v283 18 dp dentro; v280 (mockup v339 item 18) -- margem menor dentro do bloco
             // v1.6.59 -- Salvar virou ✓ na linha do título.
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
@@ -625,7 +626,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
     val produtorRuralLoading by viewModel.produtorRuralLoading
     var extratoAberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
     val context = LocalContext.current
-    var filtrosOpen by remember { mutableStateOf(false) }
+    var filtrosOpen by remember { mutableStateOf(true) } // v458 (mockup v460) -- filtros já abertos
     var contentExpanded by remember { mutableStateOf(false) }
     // Tabela/Coluna -- mesmo botão único (achado de auditoria, pedido do
     // usuário: "coloque em todos os módulos"). Reaproveita a mesma
@@ -635,7 +636,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
     // tem ação nenhuma hoje, ver mais abaixo).
     var tableView by remember { mutableStateOf(false) }
     val tableHScroll = remember { androidx.compose.foundation.ScrollState(0) }
-    var produtorRuralOpen by remember { mutableStateOf(false) }
+    var produtorRuralOpen by remember { mutableStateOf(true) } // v458 (mockup v460) -- já aberto
     androidx.compose.runtime.LaunchedEffect(produtorRuralOpen) {
         if (produtorRuralOpen && produtorRural == null) viewModel.loadProdutorRural()
     }

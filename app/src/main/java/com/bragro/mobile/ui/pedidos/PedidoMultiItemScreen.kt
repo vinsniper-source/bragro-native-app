@@ -378,8 +378,8 @@ private fun PedidoLinhaCard(linha: PedidoLinha, categoriasOptions: List<LookupEn
                     onCreate = { raw -> viewModel.quickCreateLookupOption("unidades", raw) { value -> value?.let { linha.unidade = it } } },
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ItemFieldBlock(modifier = Modifier.weight(1f)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { // v458 -- um campo por linha
+                ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = linha.qtdPedida,
                         onValueChange = { linha.qtdPedida = it },
@@ -390,7 +390,7 @@ private fun PedidoLinhaCard(linha: PedidoLinha, categoriasOptions: List<LookupEn
                         colors = appFieldColors(),
                     )
                 }
-                ItemFieldBlock(modifier = Modifier.weight(1f)) {
+                ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = linha.qtdEntregue,
                         onValueChange = { linha.qtdEntregue = it },

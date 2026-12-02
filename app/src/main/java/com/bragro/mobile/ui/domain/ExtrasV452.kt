@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.Work
 import android.util.Base64
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -197,6 +198,29 @@ fun PacoteContadorBotao(safra: String?) {
         ) { Text(if (gerando) "Gerando pacote…" else "⤓ Pacote do contador (PDF)") }
         if (erro != null) Text(erro!!, style = MaterialTheme.typography.labelSmall, color = corAtencao())
     }
+}
+
+/** v458 (mockup v460 aprovado) -- na DRE o PDF virou o ícone "Contador": gera o pacote completo. */
+@Composable
+fun PacoteContadorIcone(safra: String?) {
+    val context = LocalContext.current
+    val repo = remember { ExtrasRepository(context) }
+    val scope = rememberCoroutineScope()
+    var gerando by remember { mutableStateOf(false) }
+    LabeledIconButton(
+        icon = androidx.compose.material.icons.Icons.Outlined.Work,
+        label = "Contador",
+        loading = gerando,
+        onClick = {
+            gerando = true
+            scope.launch {
+                repo.run("pacote_pdf", safra = safra)
+                    .onSuccess { abrirPdf(context, it?.jsonObject) }
+                    .onFailure { android.widget.Toast.makeText(context, it.message ?: "Não foi possível gerar o pacote.", android.widget.Toast.LENGTH_LONG).show() }
+                gerando = false
+            }
+        },
+    )
 }
 
 /** Alertas no celular (Configurações) -- cada usuário liga/desliga cada tipo. */

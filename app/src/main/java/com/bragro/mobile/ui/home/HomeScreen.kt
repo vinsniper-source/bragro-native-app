@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.home
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import com.bragro.mobile.ui.domain.IconeNegrito
 import androidx.compose.material.icons.outlined.History
@@ -1472,7 +1473,8 @@ fun HomeScreen(
                             fontSize = 14.sp,
                             lineHeight = 18.sp,
                             fontStyle = FontStyle.Italic,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            // v458 (mockup v460 aprovado) -- verde médio (nem apagado nem forte).
+                            color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) androidx.compose.ui.graphics.Color(0xFF8FBF9A) else androidx.compose.ui.graphics.Color(0xFF4A7D58),
                             modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, bottom = 4.dp),
                         )
                     }

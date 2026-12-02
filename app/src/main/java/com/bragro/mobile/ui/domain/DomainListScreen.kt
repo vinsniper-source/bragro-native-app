@@ -2248,8 +2248,8 @@ fun ModuleCategoryTabs(blocks: List<ModuleBlockSpec>, modifier: Modifier = Modif
         } else {
             // EqualWidthBlockRow (ModuleIconRow.kt) -- mesmo ajuste de
             // ModuleCategoryBlock acima.
-            // v457 (mockup v459) -- bloco Dados só com ícones (nome ao segurar o dedo), todos na mesma altura.
-            EqualWidthBlockRow { androidx.compose.runtime.CompositionLocalProvider(LocalSomenteIcone provides (active.title == "Dados")) { active.content() }; active.footer?.invoke() }
+            // v458 (mockup v460 aprovado) -- nomes de volta embaixo dos ícones em todas as barras.
+            EqualWidthBlockRow { active.content(); active.footer?.invoke() }
         }
     }
 }

@@ -100,38 +100,49 @@ object Submodulos {
     }
 }
 
-/** v444 (mockup v444b aprovado) -- alternador dos submódulos: ícone próprio + nome, traço verde no escolhido.
- * v457 (mockup v459) -- as opções dividem a largura por igual, cada uma com o próprio traço
- * (igual a Dados · Operações · Arquivos). Até 3 por linha (4 = 2 + 2). */
+/** v458 (mockup v461 aprovado) -- PADRÃO do app para opções de escolha (submódulos, visões,
+ * pares do formulário): 2 por linha, ícone + nome à esquerda do traço de cada uma, borda
+ * vertical fina centralizada entre as duas da linha; traço verde mais grosso na escolhida. */
+data class OpcaoPadrao(val id: String, val label: String, val icone: ImageVector? = null)
+
 @Composable
-fun SubmodulosAbas(subs: List<SubmoduloApp>, selecionado: String, onSelect: (String) -> Unit) {
+fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modifier = Modifier, marcadas: Set<String>? = null, onSelect: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    val porLinha = when { subs.size <= 3 -> subs.size.coerceAtLeast(1); subs.size == 4 -> 2; else -> 3 }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        subs.chunked(porLinha).forEach { linha ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                linha.forEach { s ->
-                    val ativo = s.id == selecionado
-                    Column(Modifier.weight(1f).clickable { onSelect(s.id) }.padding(top = 4.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                        ) {
-                            IconeNegrito(s.icone, contentDescription = null, tint = cs.onSurface, size = 16.dp)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        opcoes.chunked(2).forEach { linha ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                for (i in 0 until 2) {
+                    if (i == 1) Box(Modifier.padding(horizontal = 6.dp).width(1.dp).height(18.dp).background(cs.primary.copy(alpha = 0.35f)))
+                    val o = linha.getOrNull(i)
+                    if (o == null) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); continue }
+                    val ativo = marcadas?.contains(o.id) ?: (o.id == selecionada)
+                    Column(Modifier.weight(1f).clickable { onSelect(o.id) }.padding(top = 4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)) {
+                            if (o.icone != null) {
+                                IconeNegrito(o.icone, contentDescription = null, tint = cs.onSurface, size = 16.dp)
+                                androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp))
+                            }
                             Text(
-                                " " + s.label, color = cs.onSurface,
+                                o.label, color = cs.onSurface, maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal,
-                                style = MaterialTheme.typography.bodySmall, maxLines = 2,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                style = MaterialTheme.typography.bodySmall,
                             )
                         }
                         Box(Modifier.fillMaxWidth().height(if (ativo) 2.dp else 1.dp).background(if (ativo) cs.primary else cs.outlineVariant))
                     }
                 }
-                repeat(porLinha - linha.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+/** v444 -- alternador dos submódulos; v458 -- usa o padrão [OpcoesPadrao]. */
+@Composable
+fun SubmodulosAbas(subs: List<SubmoduloApp>, selecionado: String, onSelect: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        OpcoesPadrao(subs.map { OpcaoPadrao(it.id, it.label, it.icone) }, selecionado, onSelect = onSelect)
+        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp)) // v458 -- espaço até a barra de ações
     }
 }
 

@@ -1097,9 +1097,12 @@ fun DomainFormScreen(
             // seção Itens descem para baixo de todos os itens, sem título nem linhas.
             val chavesItem = multi?.let { m -> (m.sel + m.inp).map { it.first } } ?: emptyList()
             val resumoGeral = mutableListOf<ColumnConfig>()
+            // v458 (mockup v460 aprovado) -- os campos do item vão sempre para o bloco Item 1,
+            // mesmo quando o cadastro os coloca em outra seção (Frota mostrava o Item 1 vazio).
+            val temGrupoItens = grupos.any { it.first.first == "itens" }
             val gruposAjust = (if (multi != null && !ehSafra) grupos.map { (g, cs) ->
-                if (g.first != "itens") g to cs else {
-                    val doItem = cs.filter { c -> c.key in chavesItem || (multi.total != null && c.computed && com.bragro.mobile.ui.i18n.Idioma.tr(c.label).startsWith("Total", ignoreCase = true)) }
+                if (g.first != "itens") g to (if (temGrupoItens) cs.filter { it.key !in chavesItem } else cs) else {
+                    val doItem = (cs + camposForm.filter { it.key in chavesItem && it !in cs }).filter { c -> c.key in chavesItem || (multi.total != null && c.computed && com.bragro.mobile.ui.i18n.Idioma.tr(c.label).startsWith("Total", ignoreCase = true)) }
                     resumoGeral += cs.filter { it !in doItem }
                     g to doItem.sortedBy { c -> chavesItem.indexOf(c.key).let { if (it < 0) 99 else it } }
                 }
@@ -1187,16 +1190,14 @@ fun DomainFormScreen(
                     // v197/v198 (mockups aprovados) -- recuo igual dos quatro lados (26 dp)
                     // e o copiar item só como ícone no canto superior direito do bloco.
                     // v281 (mockup v343) -- bloco 30 dp por fora e 14 dp por dentro: campos alinhados com os de fora.
-                    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+                    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) /* v458 -- margem externa menor */ {
                         Box(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
+                            Column(Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp)) {
                                 if (ehSafra || multi != null) {
                                     // v278 (mockup v335) -- ⧉ copiar item à direita do título do bloco.
                                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                         Text("Item 1", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                        if (multi != null) IconButton(onClick = { viewModel.copiarItemPrincipal(chavesItem) }, modifier = Modifier.size(36.dp)) {
-                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.onSurface, size = 24.dp) /* v280 (mockup v339 item 17) */
-                                        }
+                                        // v458 (mockup v460) -- o ＋ saiu daqui: um só ＋ Item no fim da lista.
                                     }
                                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
                                 }
@@ -1208,14 +1209,11 @@ fun DomainFormScreen(
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
                 } else if (g.first == "itens" && comCaixa) {
                     // v286 (mockup v362 item 4) -- bloco com borda em volta de tudo do Item.
-                    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
-                        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp)) {
+                    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) /* v458 -- margem externa menor */ {
+                        Column(Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 4.dp)) {
                             // v278 (mockup v335) -- bloco do item com ⧉ copiar item à direita.
                             if (multi != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Text("Item 1", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                IconButton(onClick = { viewModel.copiarItemPrincipal(chavesItem) }, modifier = Modifier.size(36.dp)) {
-                                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.onSurface, size = 24.dp) /* v280 (mockup v339 item 17) */
-                                }
                             }
                             camposDaSecao()
                         }
@@ -1228,6 +1226,10 @@ fun DomainFormScreen(
                 }
                 if (g.first == "itens" && multi != null) {
                     ItensExtrasSection(domainId, multi, cfg.columns, lookups, viewModel)
+                    // v458 (mockup v460 aprovado) -- um só ＋ Item no fim da lista de itens.
+                    Row(Modifier.fillMaxWidth().padding(end = 10.dp), horizontalArrangement = Arrangement.End) {
+                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Add, label = "Item", tint = MaterialTheme.colorScheme.primary, realce = true, onClick = { viewModel.addItemExtra() })
+                    }
                     // v274 -- resumo geral sobe para antes do bloco Item.
                 }
             }
@@ -1996,16 +1998,13 @@ private fun ItensExtrasSection(
         // direito); aqui só sobra quando o módulo não tem o bloco.
         // v274 (mockup v329) -- copiar item fica na linha do título.
         viewModel.itensExtras.forEachIndexed { i, x ->
-            com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) { // v281 -- 30 dp por fora
+            com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) /* v458 -- margem externa menor */ { // v281 -- 30 dp por fora
                 // v199 (mockup aprovado) -- itens repetidos no mesmo padrão do
                 // primeiro: um campo por linha, nome em cima, listas com o
                 // cantinho, traço do automático no centro e recuo de 26 dp.
-                Column(modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 8.dp)) { // v281 -- 14 dp por dentro
+                Column(modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 6.dp)) { // v458 -- 10 dp por dentro
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text("Item ${i + 2}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { viewModel.copiarItemExtra(i) }, modifier = Modifier.size(36.dp)) {
-                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.onSurface, size = 24.dp) /* v280 (mockup v339 item 17) */
-                        }
                         IconButton(onClick = { viewModel.removeItemExtra(i) }, modifier = Modifier.size(36.dp)) {
                             com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 24.dp)
                         }
@@ -2241,12 +2240,9 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(if (n > 1) "Parcelas ($n)" else "À vista", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         if (!contrato) rotulo("Juros / desconto", "Escolha + Juros (soma) ou − Desconto (abate) e digite só o valor. Vale para a operação inteira e é dividido entre as parcelas.")
-        if (!contrato) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            opcao("+ Juros", sinal == 1) { sinal = 1 }
-            opcao("− Desconto", sinal == -1) { sinal = -1 }
-            // v422 -- R$ e ,00 com a mesma máscara; ocupa o resto da linha (não espreme mais o valor).
-            CampoReais(jurosTxt, { jurosTxt = it }, Modifier.weight(1f), rotuloAcess = "Valor do juros ou desconto")
-        }
+        // v458 (mockup v460/v461 aprovado) -- opções no padrão (2 por linha) e o valor na linha de baixo.
+        if (!contrato) com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desconto")), if (sinal == -1) "d" else "j") { sinal = if (it == "d") -1 else 1 }
+        if (!contrato) CampoReais(jurosTxt, { jurosTxt = it }, Modifier.fillMaxWidth(), rotuloAcess = "Valor do juros ou desconto")
         if (viewModel.opBanco()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 VistoCheck(checked = viewModel.jurosSeparado, onCheckedChange = { viewModel.jurosSeparado = it })
@@ -2256,19 +2252,11 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
         }
         if (n > 1) {
             rotulo("Distribuir", "Igual: o mesmo valor em cada parcela (compra parcelada). Proporcional ao prazo: a parcela mais distante paga mais (custeio, Finame, financiamentos). Valores do contrato: digite o valor e o juros de cada parcela como estão no contrato do banco.")
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                opcao("Igual", modo == "igual") { modo = "igual" }
-                opcao("Proporcional ao prazo", modo == "prazo") { modo = "prazo" }
-                opcao("Valores do contrato", modo == "contrato") { modo = "contrato" }
-            }
+            com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("igual", "Igual"), com.bragro.mobile.ui.domain.OpcaoPadrao("prazo", "Proporcional ao prazo"), com.bragro.mobile.ui.domain.OpcaoPadrao("contrato", "Valores do contrato")), modo) { modo = it }
         }
         if (!comItens) {
             rotulo("Fazenda", "Mesma em todas: usa o Local do lançamento. Por parcela: cada parcela escolhe a sua fazenda. Várias fazendas: o valor é dividido entre as fazendas escolhidas pela área (ha); entra no DRE como custo direto delas.")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                opcao("Mesma em todas", fazModo == "mesma") { fazModo = "mesma" }
-                if (n > 1) opcao("Por parcela", fazModo == "parcela") { fazModo = "parcela" }
-                opcao("Várias fazendas", fazModo == "varias") { fazModo = "varias" }
-            }
+            com.bragro.mobile.ui.domain.OpcoesPadrao(listOfNotNull(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma em todas"), if (n > 1) com.bragro.mobile.ui.domain.OpcaoPadrao("parcela", "Por parcela") else null, com.bragro.mobile.ui.domain.OpcaoPadrao("varias", "Várias fazendas")), fazModo) { fazModo = it }
         }
         if (varias) {
             Column(Modifier.fillMaxWidth().border(1.dp, borda, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -417,12 +417,12 @@ fun FinanceiroScreen(
             // continua normalmente, só que agora sozinho na linha (sem
             // dividir espaço com o botão morto ao lado).
             if (startInGestao) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    FinanceiroGestaoDropdownButton(view = view, onSelect = { view = it }, modifier = Modifier.weight(1f))
-                }
+                // v458 (mockup v461 aprovado) -- a lista verde virou as 6 visões soltas, 2 por linha.
+                com.bragro.mobile.ui.domain.OpcoesPadrao(
+                    FINANCEIRO_VIEW_GESTAO.map { com.bragro.mobile.ui.domain.OpcaoPadrao(it.name, it.label, financeiroViewIcon(it)) },
+                    view.name,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                ) { id -> view = FinanceiroView.valueOf(id) }
             }
 
             Spacer(modifier = Modifier.size(8.dp))
@@ -1242,8 +1242,7 @@ private fun FinanceiroCategoryTabs(blocks: List<FinBlockSpec>, modifier: Modifie
         } else {
             // EqualWidthBlockRow (ModuleIconRow.kt) -- mesmo ajuste de
             // FinanceiroCategoryBlock acima.
-            // v457 (mockup v459) -- bloco Dados só com ícones.
-            EqualWidthBlockRow { androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalSomenteIcone provides (active.title == "Dados")) { active.content() } }
+            EqualWidthBlockRow { active.content() }
         }
     }
 }

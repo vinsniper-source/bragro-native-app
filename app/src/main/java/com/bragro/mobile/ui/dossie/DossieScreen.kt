@@ -1,5 +1,9 @@
 package com.bragro.mobile.ui.dossie
 
+import androidx.compose.material.icons.outlined.Summarize
+import androidx.compose.material.icons.outlined.Agriculture
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -347,7 +351,7 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 44.dp, vertical = 12.dp), // v281 (mockup v342) // v278 (mockup v335) -- largura dos formulários
+            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp), // v458 (mockup v460) -- margem um pouco maior // v281 (mockup v342) // v278 (mockup v335) -- largura dos formulários
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             var n = 0 // v275 -- a frase do topo foi para o ⓘ do título
@@ -422,18 +426,20 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                         // com a fonte verde e o traço; imprimir/PDF foram para o título.
                         // v276 (mockup v333) -- todos numa linha, cada um com seu traço; fonte branca/preta.
                         // v278 (mockup v335) -- atalhos distribuídos por igual na largura.
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            atalhos.forEach { (id, rotulo) ->
-                                val ligado = aberta(id)
-                                Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).clickable {
-                                    val abrir = !aberta(id)
-                                    abertas[id] = abrir
-                                    if (abrir) indiceSecao[id]?.let { i -> scope.launch { listState.animateScrollToItem(i) } }
-                                }.padding(vertical = 4.dp)) {
-                                    Text(if (rotulo == "Por fazenda") "Fazendas" else rotulo, fontSize = 11.sp, maxLines = 1, softWrap = false, fontWeight = if (ligado) FontWeight.SemiBold else FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface)
-                                    Box(Modifier.padding(top = 2.dp).height(if (ligado) 2.dp else 1.dp).fillMaxWidth().background(if (ligado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
-                                }
-                            }
+                        // v458 (mockup v460 aprovado) -- opções no padrão do app: 2 por linha, com ícone.
+                        val iconesSecao = mapOf(
+                            "resumo" to Icons.Outlined.Summarize, "fazendas" to Icons.Outlined.Agriculture, "caixa" to Icons.Outlined.MenuBook,
+                            "contratos" to Icons.Outlined.Description, "patrimonio" to Icons.Outlined.AccountBalance,
+                        )
+                        com.bragro.mobile.ui.domain.OpcoesPadrao(
+                            atalhos.map { (id, rotulo) -> com.bragro.mobile.ui.domain.OpcaoPadrao(id, if (rotulo == "Por fazenda") "Fazendas" else rotulo, iconesSecao[id]) },
+                            null,
+                            marcadas = atalhos.map { it.first }.filter { aberta(it) }.toSet(),
+                        ) { id ->
+                            val abrir = !aberta(id)
+                            abertas[id] = abrir
+                            if (abrir) indiceSecao[id]?.let { i -> scope.launch { listState.animateScrollToItem(i) } }
+                        }
                         }
                         }
                     }

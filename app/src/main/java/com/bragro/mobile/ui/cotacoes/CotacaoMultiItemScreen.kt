@@ -479,14 +479,14 @@ private fun FornecedorCard(
 ) {
     val base = viewModel.fornecedorDe(j) ?: return
     com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth(), invertido = false) {
-        Column(modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // v458 -- margem interna menor
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp)) {
                 Text("Fornecedor ${j + 1}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 if (viewModel.nFornecedores > 1) IconButton(onClick = { viewModel.removeFornecedor(j) }, modifier = Modifier.size(34.dp)) {
                     com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover fornecedor", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 20.dp)
                 }
             }
-            Column(Modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StringDropdown(
                     label = "Fornecedor *",
                     value = entidadesOptions.firstOrNull { it.value == base.fornecedor }?.label ?: base.fornecedor.ifBlank { null },
@@ -576,14 +576,14 @@ private fun GrupoCard(
     val mediaHistorica = if (hist?.ok == true) hist.mediaPreco else null
 
     com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth(), invertido = false) {
-        Column(modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // v458 -- margem interna menor
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text("Item $numero", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 if (onRemoveGrupo != null) IconButton(onClick = onRemoveGrupo, modifier = Modifier.size(34.dp)) { // v439 -- ＋ Item fica abaixo dos itens
                     com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 20.dp)
                 }
             }
-            Column(Modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StringDropdown(
                     label = "Categoria *",
                     value = categoriasOptions.firstOrNull { it.value == grupo.categoria }?.label ?: grupo.categoria.ifBlank { null },
@@ -657,6 +657,11 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
                     }
                 } },
                 actions = { /* v276 (mockup v333) -- sem o ícone com "+" no formulário */ // v274 (mockup v329)
+                    // v458 (mockup v460 aprovado) -- câmera na mesma linha dos outros ícones.
+                    Column {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        com.bragro.mobile.ui.domain.OcrFotoButton(label = "Preencher com foto da proposta", somenteIcone = true) { url -> viewModel.aplicarOcrFoto(url) }
+                    }
                     com.bragro.mobile.ui.domain.SalvarTopo(onClick = { viewModel.submit() }, enabled = successMessage == null && viewModel.podeSalvar(), loading = pending, descricao = "Lançar propostas")
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
@@ -687,12 +692,9 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp), // v458 (mockup v460) -- margem externa menor
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            item {
-                com.bragro.mobile.ui.domain.OcrFotoButton(label = "Preencher com foto da proposta") { url -> viewModel.aplicarOcrFoto(url) }
-            }
             if (errorMessage != null) {
                 item { Text(errorMessage ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
