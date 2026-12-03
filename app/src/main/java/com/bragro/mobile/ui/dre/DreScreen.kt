@@ -517,12 +517,12 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
                 // já aplicado em todos os outros módulos (ver
                 // DomainListScreen.kt/FinanceiroScreen.kt), pedido do
                 // usuário ("aplique o mesmo padrão... da aba registros").
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
-                },
+                } },
             )
         },
     ) { padding ->

@@ -251,6 +251,9 @@ class CotacaoMultiItemViewModel(app: Application) : AndroidViewModel(app) {
     fun setPrazo(j: Int, v: String) { syncPropostas(); grupos.forEach { it.propostas[j].prazoEntregaDias = v } }
     fun setPagamento(j: Int, v: String?) { syncPropostas(); grupos.forEach { it.propostas[j].condicaoPagamento = v } }
     fun setValidade(j: Int, v: String) { syncPropostas(); grupos.forEach { it.propostas[j].validadeProposta = v } }
+    /** v460 (mockup v469) -- ＋ no título do bloco Fornecedor. */
+    fun addFornecedor() { nFornecedores++; syncPropostas() }
+
     fun removeFornecedor(j: Int) {
         if (nFornecedores <= 1) return
         grupos.forEach { g -> if (j < g.propostas.size && g.propostas.size > 1) g.propostas.removeAt(j) }
@@ -478,11 +481,15 @@ private fun FornecedorCard(
     viewModel: CotacaoMultiItemViewModel,
 ) {
     val base = viewModel.fornecedorDe(j) ?: return
-    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth(), invertido = false) {
-        Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // v458 -- margem interna menor
+    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), invertido = false) {
+        Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 10.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // v460 -- igual aos blocos de Itens dos formulários
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp)) {
                 Text("Fornecedor ${j + 1}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                if (viewModel.nFornecedores > 1) IconButton(onClick = { viewModel.removeFornecedor(j) }, modifier = Modifier.size(34.dp)) {
+                // v460 (mockup v469 aprovado) -- ＋ verde ao lado do título.
+                IconButton(onClick = { viewModel.addFornecedor() }, modifier = Modifier.size(34.dp)) {
+                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar fornecedor", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+                }
+                                if (viewModel.nFornecedores > 1) IconButton(onClick = { viewModel.removeFornecedor(j) }, modifier = Modifier.size(34.dp)) {
                     com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover fornecedor", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 20.dp)
                 }
             }
@@ -575,11 +582,15 @@ private fun GrupoCard(
     val hist = if (temItem) historico[historicoKey(grupo.categoria, grupo.item)] else null
     val mediaHistorica = if (hist?.ok == true) hist.mediaPreco else null
 
-    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth(), invertido = false) {
-        Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // v458 -- margem interna menor
+    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), invertido = false) {
+        Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 10.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // v460 -- igual aos blocos de Itens dos formulários
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text("Item $numero", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                if (onRemoveGrupo != null) IconButton(onClick = onRemoveGrupo, modifier = Modifier.size(34.dp)) { // v439 -- ＋ Item fica abaixo dos itens
+                // v460 (mockup v469 aprovado) -- ＋ verde ao lado do título (saiu o ＋ Item entre os blocos).
+                IconButton(onClick = { viewModel.addGrupo() }, modifier = Modifier.size(34.dp)) {
+                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+                }
+                                if (onRemoveGrupo != null) IconButton(onClick = onRemoveGrupo, modifier = Modifier.size(34.dp)) { // v439 -- ＋ Item fica abaixo dos itens
                     com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 20.dp)
                 }
             }
@@ -656,7 +667,7 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
                 
                     }
                 } },
-                actions = { /* v276 (mockup v333) -- sem o ícone com "+" no formulário */ // v274 (mockup v329)
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { /* v276 (mockup v333) -- sem o ícone com "+" no formulário */ // v274 (mockup v329)
                     // v458 (mockup v460 aprovado) -- câmera na mesma linha dos outros ícones.
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
@@ -671,7 +682,7 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
                         Column {
                             Spacer(modifier = Modifier.height(16.dp))
                             com.bragro.mobile.ui.domain.HomeNavButton() // v275 (mockup v331) -- ✕ volta ao módulo, ⌂ vai ao Início
-                    } },
+                    } } },
             )
         },
     ) { padding ->
@@ -692,7 +703,7 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp), // v458 (mockup v460) -- margem externa menor
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), // v460 (mockup v470) -- mesma margem dos outros formulários
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (errorMessage != null) {
@@ -761,12 +772,6 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
                     onCopyProposta = { pi -> viewModel.copiarProposta(gi, pi) },
                     onRemoveProposta = { pi -> viewModel.removeProposta(gi, pi) },
                 )
-            }
-            // v439 (mockup aprovado) -- ＋ Item logo abaixo dos itens; depois os fornecedores.
-            item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Add, label = "Item", tint = MaterialTheme.colorScheme.onSurface, onClick = { viewModel.addGrupo() })
-                }
             }
             items(viewModel.nFornecedores) { j ->
                 FornecedorCard(j, entidadesOptions, formasPgtoOptions, itensOptions, viewModel)

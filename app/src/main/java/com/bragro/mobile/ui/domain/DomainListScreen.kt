@@ -665,7 +665,7 @@ fun DomainListScreen(
                 // módulos) -- essa é agora a ÚNICA cópia dos dois em todo o
                 // módulo genérico. Além do filtro global de fazenda, que já
                 // morava aqui.
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     // v274 (mockup v329) -- regra geral: os atalhos do módulo e o
                     // ícone do módulo com "+" (novo lançamento) na linha do título.
                     Column {
@@ -679,9 +679,15 @@ fun DomainListScreen(
                             }
                             when (domainId) {
                                 "frota" -> {
-                                    atalho(Icons.Outlined.LocalGasStation, "Abastecimento rápido") { showQuickAbastecimento = true }
-                                    atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (bomba de combustível)") { showIntegracaoDialog = true }
-                                    if (onOpenFrotaQr != null) atalho(com.bragro.mobile.ui.domain.IconesVazados.QrCode, "Gerar QR Codes das máquinas", onOpenFrotaQr)
+                                    // v460 (mockup v469 aprovado) -- só os ícones da opção escolhida:
+                                    // Ordens de Serviço = ⚡; Uso e Revisões = abastecimento e QR das máquinas.
+                                    val subFrota = subAtual?.id
+                                    if (subFrota == "uso") {
+                                        atalho(Icons.Outlined.LocalGasStation, "Abastecimento rápido") { showQuickAbastecimento = true }
+                                        if (onOpenFrotaQr != null) atalho(com.bragro.mobile.ui.domain.IconesVazados.QrCode, "Gerar QR Codes das máquinas", onOpenFrotaQr)
+                                    } else {
+                                        atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (bomba de combustível)") { showIntegracaoDialog = true }
+                                    }
                                 }
                                 "safra" -> atalho(Icons.Outlined.Landscape, "Custo por talhão") { showCustoTalhao = true }
                                 "romaneios" -> if (onOpenRomaneioQuick != null) {
@@ -726,7 +732,7 @@ fun DomainListScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
-                },
+                } },
             )
         },
         // v274 (mockup v329) -- sem botão flutuante: o novo lançamento e os

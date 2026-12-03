@@ -274,12 +274,12 @@ fun SegurancaScreen(onBack: () -> Unit, viewModel: SegurancaViewModel = viewMode
                 
                     }
                 } },
-                actions = { Column {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                         // v275 (mockup v330) -- "Novo usuário" vira ícone na linha do título.
                         com.bragro.mobile.ui.domain.NovoIconeTopo(androidx.compose.material.icons.Icons.Outlined.PersonAdd, "Novo usuário", onClick = { NovoUsuarioPedido.aberto = true }, mais = false)
-                    } },
+                    } } },
             )
         },
     ) { padding ->

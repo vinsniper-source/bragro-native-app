@@ -542,7 +542,7 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                 
                     }
                 } },
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.EditLocationAlt, "Novo talhão", onClick = { manualDialogOpen = true }) }
                     // v18 -- ícone de Prescrição saiu do cabeçalho; fica só
                     // em Arquivos > Prescrição (mesmo ícone).
@@ -550,7 +550,7 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
-                },
+                } },
             )
         },
     ) { padding ->

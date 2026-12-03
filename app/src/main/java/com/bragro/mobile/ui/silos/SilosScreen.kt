@@ -310,12 +310,12 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
                 
                     }
                 } },
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(com.bragro.mobile.ui.domain.IconesVazados.Storage, "Novo silo", onClick = { editing = null; showForm = true }) }
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
-                    } },
+                    } } },
             )
         },
         // Botão flutuante removido -- "+ Silo" fica em Ações (padrão v7).
@@ -690,7 +690,7 @@ private fun SiloCard(
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(if (romAberto) "‹" else "›", color = cs.primary, fontWeight = FontWeight.Bold)
+                    // v460 (mockup v469 aprovado) -- sem setinha: tocar na linha abre/fecha.
                 }
                 if (romAberto) {
                 var verTodos by androidx.compose.runtime.saveable.rememberSaveable(silo.id) { androidx.compose.runtime.mutableStateOf(false) }
@@ -699,38 +699,38 @@ private fun SiloCard(
                 // v1.6.24 (mockup v129, item 3) -- setinha no título Data; desempate pelo número.
                 var romAsc by androidx.compose.runtime.saveable.rememberSaveable(silo.id) { androidx.compose.runtime.mutableStateOf(false) }
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-                    listOf("Nº" to 1.1f, "Tipo" to 1f, "Toneladas" to 1.2f, "Data" to 0.9f).forEachIndexed { i, (t, w) ->
+                    listOf("Nº" to 0.8f, "Tipo" to 1f, "Toneladas" to 1.1f, "Data" to 1.3f).forEachIndexed { i, (t, w) ->
                         Text(
                             if (i == 3) "$t ${if (romAsc) "↑" else "↓"}" else t,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (i == 3) FontWeight.Bold else null,
                             color = if (i == 3) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = if (i >= 2) androidx.compose.ui.text.style.TextAlign.End else null,
+                            maxLines = 1, softWrap = false,
                             modifier = Modifier.weight(w).then(if (i == 3) Modifier.clickable { romAsc = !romAsc } else Modifier),
                         )
                     }
-                    Spacer(Modifier.width(16.dp))
                 }
                 val cmpRom = compareBy<com.bragro.mobile.data.model.SiloMovimentoData> { it.data.take(10) }
                 val ordenados = if (romAsc) silo.movimentos.sortedWith(cmpRom) else silo.movimentos.sortedWith(cmpRom.reversed())
                 (if (verTodos) ordenados else ordenados.take(5)).forEach { m ->
                     val estilo = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
                     Row(Modifier.fillMaxWidth().clickable { onAbrirRomaneio(m.romaneioId) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(m.noRomaneio, style = estilo, modifier = Modifier.weight(1.1f))
+                        Text(m.noRomaneio, style = estilo, maxLines = 1, modifier = Modifier.weight(0.8f))
                         Text(if (m.toneladas < 0) "saída" else "entrada", style = estilo, modifier = Modifier.weight(1f))
                         Text(
                             (if (m.toneladas < 0) "−" else "+") + nf1.format(kotlin.math.abs(m.toneladas)) + " t",
                             style = estilo,
                             color = if (m.toneladas < 0) com.bragro.mobile.ui.domain.corAtencao() else MaterialTheme.colorScheme.primary,
                             textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                            modifier = Modifier.weight(1.2f),
+                            maxLines = 1, softWrap = false,
+                            modifier = Modifier.weight(1.1f),
                         )
-                        Text(com.bragro.mobile.ui.domain.diaMesBr(m.data), style = estilo, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(0.9f))
-                        Text("›", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(16.dp))
+                        Text(com.bragro.mobile.ui.domain.diaMesBr(m.data), style = estilo, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.weight(1.3f))
                     }
                 }
                 if (ordenados.size > 5) Text(
-                    if (verTodos) "Ver menos ‹" else "Ver todos (${ordenados.size}) ›",
+                    if (verTodos) "Ver menos" else "Ver todos (${ordenados.size})",
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelMedium,
@@ -758,7 +758,7 @@ private fun SiloCard(
             }
         }
         // v273 -- rodapé de botões com nome saiu: os ícones estão na linha do título.
-        com.bragro.mobile.ui.domain.CantoL(aberto, onClick = { aberto = !aberto })
+        // v460 (mockup v469) -- sem a setinha no canto do cartão.
     }
 }
 

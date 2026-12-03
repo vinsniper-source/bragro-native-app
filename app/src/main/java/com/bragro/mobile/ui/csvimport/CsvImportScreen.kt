@@ -277,10 +277,10 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
                 
                     }
                 } },
-                actions = { Column {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.HomeNavButton()
-                    } },
+                    } } },
             )
         },
     ) { padding ->

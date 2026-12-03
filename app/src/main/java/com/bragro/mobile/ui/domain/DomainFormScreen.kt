@@ -148,6 +148,8 @@ class DomainFormViewModel(app: Application) : AndroidViewModel(app) {
      * linha extra vira um registro com o mesmo cabeçalho ao salvar. */
     val itensExtras = androidx.compose.runtime.mutableStateListOf<androidx.compose.runtime.snapshots.SnapshotStateMap<String, String>>()
     fun addItemExtra() { itensExtras.add(mutableStateMapOf()) }
+    /** v460 (mockup v469) -- ＋ no título de cada item: novo item logo abaixo dele. */
+    fun inserirItemExtra(pos: Int) { itensExtras.add(pos.coerceIn(0, itensExtras.size), mutableStateMapOf()) }
     // v1.6.22 (mockup v127) -- ⧉ Copiar: duplica o item (principal ou extra) logo abaixo, sem o id gravado.
     fun copiarItemExtra(i: Int) {
         if (i !in itensExtras.indices) return
@@ -905,7 +907,7 @@ fun DomainFormScreen(
                         }
                     }
                 } },
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     // v1.6.59 (site v302/v305) -- Salvar vira ✓ verde na
                     // linha do título (único ícone verde).
                     // v277 (mockup v334) -- clima, foto e copiar último na linha do título (todos os módulos).
@@ -948,7 +950,7 @@ fun DomainFormScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                             com.bragro.mobile.ui.domain.HomeNavButton() // v275 (mockup v331) -- ✕ volta ao módulo, ⌂ vai ao Início
                     }
-                },
+                } },
             )
         },
     ) { padding0 ->
@@ -1197,7 +1199,10 @@ fun DomainFormScreen(
                                     // v278 (mockup v335) -- ⧉ copiar item à direita do título do bloco.
                                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                         Text("Item 1", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                        // v458 (mockup v460) -- o ＋ saiu daqui: um só ＋ Item no fim da lista.
+                                        // v460 (mockup v469 aprovado) -- ＋ verde ao lado do título (novo item logo abaixo).
+                                        if (multi != null) IconButton(onClick = { viewModel.inserirItemExtra(0) }, modifier = Modifier.size(36.dp)) {
+                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 24.dp)
+                                        }
                                     }
                                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
                                 }
@@ -1214,6 +1219,9 @@ fun DomainFormScreen(
                             // v278 (mockup v335) -- bloco do item com ⧉ copiar item à direita.
                             if (multi != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Text("Item 1", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                IconButton(onClick = { viewModel.inserirItemExtra(0) }, modifier = Modifier.size(36.dp)) {
+                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 24.dp)
+                                        }
                             }
                             camposDaSecao()
                         }
@@ -1226,10 +1234,7 @@ fun DomainFormScreen(
                 }
                 if (g.first == "itens" && multi != null) {
                     ItensExtrasSection(domainId, multi, cfg.columns, lookups, viewModel)
-                    // v458 (mockup v460 aprovado) -- um só ＋ Item no fim da lista de itens.
-                    Row(Modifier.fillMaxWidth().padding(end = 10.dp), horizontalArrangement = Arrangement.End) {
-                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Add, label = "Item", tint = MaterialTheme.colorScheme.primary, realce = true, onClick = { viewModel.addItemExtra() })
-                    }
+                    // v460 (mockup v469 aprovado) -- o ＋ Item entre os blocos saiu: ＋ no título de cada item.
                     // v274 -- resumo geral sobe para antes do bloco Item.
                 }
             }
@@ -1878,7 +1883,7 @@ private fun FormField(col: ColumnConfig, options: List<LookupEntity>?, viewModel
                     // Cor verde -- pedido do usuário ("nos campos que houver
                     // calendário altere o ícone para cor verde").
                     IconButton(onClick = { showPicker = true }) {
-                        Icon(Icons.Outlined.CalendarMonth, contentDescription = "Escolher data", tint = MaterialTheme.colorScheme.onSurface)
+                        Icon(Icons.Outlined.CalendarMonth, contentDescription = "Escolher data", tint = MaterialTheme.colorScheme.primary) // v460 (mockup v470) -- calendário verde
                     }
                 },
             )
@@ -2005,6 +2010,9 @@ private fun ItensExtrasSection(
                 Column(modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 6.dp)) { // v458 -- 10 dp por dentro
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text("Item ${i + 2}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { viewModel.inserirItemExtra(i + 1) }, modifier = Modifier.size(36.dp)) {
+                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 24.dp)
+                                        }
                         IconButton(onClick = { viewModel.removeItemExtra(i) }, modifier = Modifier.size(36.dp)) {
                             com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 24.dp)
                         }

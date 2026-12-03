@@ -474,7 +474,10 @@ fun FinanceiroItensInlineSection(
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("Item ${i + 1}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                    // v458 (mockup v460) -- ＋ só no fim da lista; 🗑 no título de cada item.
+                    // v460 (mockup v469 aprovado) -- ＋ verde ao lado do título; 🗑 quando há mais de um.
+                    IconButton(onClick = { viewModel.addLinha() }) {
+                        Icon(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary)
+                    }
                     if (viewModel.linhas.size > 1) {
                         IconButton(onClick = { viewModel.removeLinha(i) }) {
                             Icon(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(20.dp))
@@ -492,9 +495,6 @@ fun FinanceiroItensInlineSection(
                     localPadrao = local,
                 )
             }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Add, label = "Item", tint = MaterialTheme.colorScheme.primary, realce = true, onClick = { viewModel.addLinha() })
         }
         val porFaz = viewModel.porFazenda(local, bruto)
         Text(

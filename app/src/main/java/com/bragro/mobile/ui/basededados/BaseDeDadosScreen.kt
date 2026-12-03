@@ -334,14 +334,14 @@ fun BaseDeDadosScreen(
                             com.bragro.mobile.ui.login.MarcaBRAgro(modifier = Modifier.height(34.dp))
                         }
                     },
-                    actions = {
+                    actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                         Column {
                             Spacer(modifier = Modifier.height(16.dp))
                             androidx.compose.material3.IconButton(onClick = { onHome?.invoke() }) {
                                 androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Home, contentDescription = "Ir para o Início", modifier = Modifier.size(22.dp))
                             }
                         }
-                    },
+                    } },
                 )
             } else
             TopAppBar(
@@ -369,7 +369,7 @@ fun BaseDeDadosScreen(
                 
                     }
                 } },
-                actions = { Column {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -388,7 +388,7 @@ fun BaseDeDadosScreen(
                                 }
                             }
                         }
-                    } },
+                    } } },
             )
         },
     ) { padding ->

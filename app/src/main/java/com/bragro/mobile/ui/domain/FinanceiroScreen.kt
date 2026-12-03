@@ -357,7 +357,7 @@ fun FinanceiroScreen(
                 // ocupar a linha inteira sozinhos). Mesmo Spacer de 16dp do
                 // título/seta de voltar, pra ficarem alinhados na mesma
                 // altura.
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     // v274 (mockup v329) -- novo lançamento: ícone do módulo com "+" na linha do título.
                     if (!isQuickView) Column {
                         Spacer(modifier = Modifier.height(16.dp))
@@ -367,7 +367,7 @@ fun FinanceiroScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
-                },
+                } },
             )
         },
         floatingActionButton = {}, // v274 -- sem botão flutuante
@@ -421,7 +421,7 @@ fun FinanceiroScreen(
                 com.bragro.mobile.ui.domain.OpcoesPadrao(
                     FINANCEIRO_VIEW_GESTAO.map { com.bragro.mobile.ui.domain.OpcaoPadrao(it.name, it.label, financeiroViewIcon(it)) },
                     view.name,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 14.dp), // v460 -- mais espaço
                 ) { id -> view = FinanceiroView.valueOf(id) }
             }
 

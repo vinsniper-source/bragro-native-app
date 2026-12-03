@@ -167,7 +167,7 @@ fun SimuladorScreen(onBack: () -> Unit, viewModel: SimuladorViewModel = viewMode
  Text("Simulador \"E se?\"", color = MaterialTheme.colorScheme.onSurface) 
                     }
                 } },
-                actions = { /* v275 (mockup v331) -- sem casinha na página inicial do módulo */ },
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { /* v275 (mockup v331) -- sem casinha na página inicial do módulo */ } },
             )
         },
     ) { padding0 ->

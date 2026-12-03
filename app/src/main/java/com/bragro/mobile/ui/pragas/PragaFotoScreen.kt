@@ -494,7 +494,7 @@ fun PragaFotoScreen(onBack: () -> Unit, viewModel: PragaFotoViewModel = viewMode
                 } },
                 // Ícone Copiar no canto superior direito -- gap encontrado em
                 // auditoria de paridade, mesmo padrão de RomaneioQuickScreen.kt.
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     // v283 (mockup v355 item 12) -- ⓘ, câmera e copiar na linha do título.
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
@@ -514,7 +514,7 @@ fun PragaFotoScreen(onBack: () -> Unit, viewModel: PragaFotoViewModel = viewMode
                         Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.HomeNavButton()
                     }
-                },
+                } },
             )
         },
     ) { padding0 ->

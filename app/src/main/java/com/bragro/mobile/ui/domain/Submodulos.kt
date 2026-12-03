@@ -108,16 +108,19 @@ data class OpcaoPadrao(val id: String, val label: String, val icone: ImageVector
 @Composable
 fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modifier = Modifier, marcadas: Set<String>? = null, onSelect: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // v460 (mockups v466–v468 aprovados) -- ícone + nome centralizados no traço; traço e
+    // divisória verdes; mais espaço entre uma linha e outra.
+    val verdeClaro = cs.primary.copy(alpha = 0.45f)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         opcoes.chunked(2).forEach { linha ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 for (i in 0 until 2) {
-                    if (i == 1) Box(Modifier.padding(horizontal = 6.dp).width(1.dp).height(18.dp).background(cs.primary.copy(alpha = 0.35f)))
+                    if (i == 1) Box(Modifier.padding(horizontal = 6.dp).width(1.dp).height(18.dp).background(verdeClaro))
                     val o = linha.getOrNull(i)
                     if (o == null) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); continue }
                     val ativo = marcadas?.contains(o.id) ?: (o.id == selecionada)
                     Column(Modifier.weight(1f).clickable { onSelect(o.id) }.padding(top = 4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
                             if (o.icone != null) {
                                 IconeNegrito(o.icone, contentDescription = null, tint = cs.onSurface, size = 16.dp)
                                 androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp))
@@ -129,7 +132,7 @@ fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modi
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
-                        Box(Modifier.fillMaxWidth().height(if (ativo) 2.dp else 1.dp).background(if (ativo) cs.primary else cs.outlineVariant))
+                        Box(Modifier.fillMaxWidth().height(if (ativo) 2.dp else 1.dp).background(if (ativo) cs.primary else verdeClaro))
                     }
                 }
             }
@@ -141,8 +144,9 @@ fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modi
 @Composable
 fun SubmodulosAbas(subs: List<SubmoduloApp>, selecionado: String, onSelect: (String) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp)) // v460 -- espaço entre o título e as opções
         OpcoesPadrao(subs.map { OpcaoPadrao(it.id, it.label, it.icone) }, selecionado, onSelect = onSelect)
-        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp)) // v458 -- espaço até a barra de ações
+        androidx.compose.foundation.layout.Spacer(Modifier.height(18.dp)) // v460 -- espaço até a barra de ações
     }
 }
 

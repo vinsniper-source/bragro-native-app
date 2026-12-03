@@ -531,13 +531,13 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
  Text("NF-e", color = MaterialTheme.colorScheme.onSurface) 
                     }
                 } },
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); androidx.compose.foundation.layout.Row {
                 if (formNativo?.get("nativo").txt() == "true") {
                     com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.Description, "Emitir NF-e", onClick = { showEmitir = true }, mais = false)
                 }
                 com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.Receipt, "Nova nota", onClick = { copiaOrigem = null; showNovaNota = true })
-            } } /* v275 (mockup v331) -- sem casinha na página inicial do módulo */ },
+            } } /* v275 (mockup v331) -- sem casinha na página inicial do módulo */ } },
             )
         },
         // Ícones do topo e botão flutuante foram para o bloco Ações (padrão v7).

@@ -193,11 +193,11 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 
                     }
                 } },
-                actions = { Column {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         // v1.6.14 (mockup v115, item 3) -- País/idioma/moeda só no login.
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
-                    } },
+                    } } },
             )
         },
     ) { padding ->

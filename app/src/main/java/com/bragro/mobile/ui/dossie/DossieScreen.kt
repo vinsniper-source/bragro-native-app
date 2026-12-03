@@ -305,7 +305,7 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                 // único HTML e reaproveita o motor de impressão genérico do
                 // HtmlPrinter (mesmo usado por Reconciliação/Frota/DRE/Livro
                 // Caixa), em vez de recriar o mecanismo de impressão aqui.
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     val dd = dados
                     if (dd != null) {
@@ -316,7 +316,7 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                             com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.PictureAsPdf, contentDescription = "PDF", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) // v284
                         }
                     }
-                },
+                } },
             )
         },
     ) { padding ->
@@ -351,7 +351,7 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp), // v458 (mockup v460) -- margem um pouco maior // v281 (mockup v342) // v278 (mockup v335) -- largura dos formulários
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), // v460 (mockup v469) -- conteúdo mais largo // v281 (mockup v342) // v278 (mockup v335) -- largura dos formulários
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             var n = 0 // v275 -- a frase do topo foi para o ⓘ do título

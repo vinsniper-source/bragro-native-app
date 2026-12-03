@@ -358,12 +358,12 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
                 
                     }
                 } },
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.WaterDrop, "Novo pivô", onClick = { editing = null; showNovo = true }) }
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
-                    } },
+                    } } },
             )
         },
         // v1.6.10 -- bloco Ações de volta (padrão do app); + Pivô fica em Operações.

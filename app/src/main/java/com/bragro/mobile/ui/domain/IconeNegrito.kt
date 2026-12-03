@@ -30,16 +30,27 @@ val LocalIconeNegrito = androidx.compose.runtime.compositionLocalOf { true }
 
 @Composable
 fun IconeNegrito(icon: ImageVector, contentDescription: String?, tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    // v460 (mockup v470 aprovado) -- no cabeçalho dos módulos os ícones crescem para o tamanho do Início.
+    val sz = size * LocalEscalaIconeTopo.current
     if (!LocalIconeNegrito.current) {
-        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = modifier.size(size))
+        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = modifier.size(sz))
         return
     }
     val d = 0.55.dp // v286 (mockup v362 item 9) -- traço um pouco mais grosso
-    Box(modifier.size(size)) {
+    Box(modifier.size(sz)) {
         listOf(0.dp to 0.dp, d to 0.dp, -d to 0.dp, 0.dp to d, 0.dp to -d).forEachIndexed { i, (x, y) ->
-            Icon(icon, contentDescription = if (i == 0) contentDescription else null, tint = tint, modifier = Modifier.size(size).offset(x, y))
+            Icon(icon, contentDescription = if (i == 0) contentDescription else null, tint = tint, modifier = Modifier.size(sz).offset(x, y))
         }
     }
+}
+
+/** v460 (mockup v470 aprovado) -- escala dos ícones do cabeçalho dos módulos (1 = normal). */
+val LocalEscalaIconeTopo = androidx.compose.runtime.compositionLocalOf { 1f }
+
+/** v460 -- envolve os ícones do cabeçalho (actions) para ficarem do tamanho dos do Início. */
+@Composable
+fun IconesTopo(escopo: androidx.compose.foundation.layout.RowScope, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalEscalaIconeTopo provides 1.2f) { escopo.content() }
 }
 
 /** v1.6.59 (site v302/v305) -- Salvar/Lançar como ✓ verde negrito (único

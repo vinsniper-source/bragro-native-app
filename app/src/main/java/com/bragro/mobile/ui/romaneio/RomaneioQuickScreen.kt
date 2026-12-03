@@ -479,7 +479,7 @@ fun RomaneioQuickScreen(onBack: () -> Unit, viewModel: RomaneioQuickViewModel = 
                 // usuário, mesmo padrão de "copiar último registro" já
                 // aplicado em Cotações/Pedidos (ver preencherComUltimo
                 // acima no ViewModel).
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     // v285 (mockup v359 item 11) -- câmera e copiar subiram para a linha do topo.
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
@@ -499,7 +499,7 @@ fun RomaneioQuickScreen(onBack: () -> Unit, viewModel: RomaneioQuickViewModel = 
                         Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.HomeNavButton()
                     }
-                },
+                } },
             )
         },
     ) { padding0 ->

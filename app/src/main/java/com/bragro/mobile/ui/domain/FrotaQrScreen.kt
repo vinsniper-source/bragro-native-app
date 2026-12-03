@@ -124,7 +124,7 @@ fun FrotaQrScreen(onBack: () -> Unit, viewModel: FrotaQrViewModel = viewModel())
  Text("QR Codes das máquinas", color = MaterialTheme.colorScheme.onSurface) 
                     }
                 } },
-                actions = { com.bragro.mobile.ui.domain.HomeNavButton() },
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { com.bragro.mobile.ui.domain.HomeNavButton() } },
             )
         },
     ) { padding0 ->

@@ -268,13 +268,13 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
                 // Ícone de nuvem (armazenamento) -- faltava neste módulo,
                 // achado de auditoria ("veja se há algum módulo ainda sem a
                 // nuvem"). Mesmo padrão simples usado em Operações.
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(com.bragro.mobile.ui.domain.IconesVazados.FlightTakeoff, "Novo voo", onClick = { showNovo = true }) }
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
-                },
+                } },
             )
         },
         // Botão flutuante removido (pedido do usuário) -- "+ Voo" fica em Ações.

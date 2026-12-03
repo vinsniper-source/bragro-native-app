@@ -452,7 +452,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                 // largo "Copiar último pedido" que ocupava uma linha
                 // inteira. Mesmo destino (preencherComUltimo), só muda onde
                 // o usuário aciona.
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     /* v276 (mockup v333) -- sem o ícone com "+" no formulário */ // v274 (mockup v329)
                     com.bragro.mobile.ui.domain.SalvarTopo(onClick = { viewModel.submit() }, enabled = successMessage == null && viewModel.podeSalvar(), loading = pending, descricao = "Lançar pedido")
                     Column {
@@ -464,7 +464,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                             Spacer(modifier = Modifier.height(16.dp))
                             com.bragro.mobile.ui.domain.HomeNavButton() // v275 (mockup v331) -- ✕ volta ao módulo, ⌂ vai ao Início
                     }
-                },
+                } },
             )
         },
     ) { padding0 ->

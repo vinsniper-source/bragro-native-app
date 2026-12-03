@@ -177,12 +177,12 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
                 } },
                 // Ícones Imprimir + Nuvem na mesma altura do título -- pedido
                 // do usuário, mesmo padrão dos demais módulos.
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.HomeNavButton()
                     }
-                },
+                } },
             )
         },
     ) { padding ->

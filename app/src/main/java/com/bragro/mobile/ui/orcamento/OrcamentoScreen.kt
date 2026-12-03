@@ -656,7 +656,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                         }
                     }
                 } },
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     // v438 (mockup aprovado) -- a foto IA do comprovante saiu daqui e foi para o título "Itens".
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
@@ -675,7 +675,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                         Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.HomeNavButton()
                     }
-                },
+                } },
             )
         },
     ) { padding0 ->

@@ -118,7 +118,7 @@ fun ColheitaQrScreen(onBack: () -> Unit, viewModel: ColheitaQrViewModel = viewMo
  Text("QR Code de Rastreabilidade", color = MaterialTheme.colorScheme.onSurface) 
                     }
                 } },
-                actions = { com.bragro.mobile.ui.domain.HomeNavButton() },
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { com.bragro.mobile.ui.domain.HomeNavButton() } },
             )
         },
     ) { padding0 ->

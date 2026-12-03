@@ -867,12 +867,12 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                 // já aplicado em todos os outros módulos (inclusive DRE
                 // acima), pedido do usuário ("aplique o mesmo padrão... da
                 // aba registros").
-                actions = {
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
-                },
+                } },
             )
         },
     ) { padding ->
