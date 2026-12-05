@@ -455,11 +455,12 @@ fun BadgeContagem(n: Int, verde: Boolean = false) {
     val cor = if (verde) MaterialTheme.colorScheme.primary else corAtencao()
     Box(
         modifier = Modifier
-            .then(if (verde) Modifier.background(cor, androidx.compose.foundation.shape.RoundedCornerShape(50)).widthIn(min = 16.dp) else Modifier.border(1.dp, cor, androidx.compose.foundation.shape.RoundedCornerShape(50)))
+            // v468 (mockup v497, item 4) -- sem a bolinha verde de fundo: só o número.
+            .then(if (verde) Modifier.widthIn(min = 16.dp) else Modifier.border(1.dp, cor, androidx.compose.foundation.shape.RoundedCornerShape(50)))
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text("$n", color = if (verde) MaterialTheme.colorScheme.onPrimary else cor, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, lineHeight = 12.sp)
+        Text("$n", color = cor, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, lineHeight = 12.sp)
     }
 }
 
@@ -574,14 +575,16 @@ fun BalaoNomeIcone(texto: String, visivel: Boolean, onFechar: () -> Unit) {
  */
 @Composable
 fun NovoIconeTopo(icon: ImageVector, descricao: String, onClick: () -> Unit, mais: Boolean = true) {
-    androidx.compose.material3.IconButton(onClick = onClick) {
+    // v468 (mockup v497, itens 1/7/11) -- verde e sem recorte (o "+" aparece inteiro).
+    val verde = MaterialTheme.colorScheme.primary
+    BotaoTopo(onClick = onClick) {
         Box {
-            com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = descricao, tint = MaterialTheme.colorScheme.onSurface, size = 24.dp) // v283 -- negrito
+            com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = descricao, tint = verde, size = 24.dp) // v283 -- negrito
             if (mais && icon != Icons.Outlined.Add) Text(
                 "+",
                 fontSize = 13.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = verde,
                 modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-9).dp),
             )
         }

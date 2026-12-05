@@ -497,7 +497,7 @@ fun OrcamentoListScreen(onBack: () -> Unit, onNovo: () -> Unit, viewModel: Orcam
                     // v274 (mockup v329) -- novo orçamento: ícone com "+" na linha do título.
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
-                        androidx.compose.material3.IconButton(onClick = onNovo) {
+                        com.bragro.mobile.ui.domain.BotaoTopo(onClick = onNovo) { // v468 -- "+" sem recorte
                             androidx.compose.foundation.layout.Box {
                                 com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.RequestQuote, contentDescription = "Novo orçamento", tint = MaterialTheme.colorScheme.primary, size = 24.dp) // v460 (mockup v469) -- verde
                                 Text("+", fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).offset(x = 8.dp, y = (-9).dp))

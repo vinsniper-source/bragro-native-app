@@ -55,7 +55,7 @@ private fun fmtChartValue(v: Double, isMoney: Boolean): String {
 @Composable
 private fun TextoEmPe(texto: String, cor: Color, negrito: Boolean = false) {
     Text(
-        texto,
+        exibirTexto(texto, true), // v468 (mockup v497, item 8) -- sem CAIXA ALTA nos gráficos
         style = MaterialTheme.typography.labelSmall,
         color = cor,
         fontWeight = if (negrito) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
@@ -322,7 +322,7 @@ private fun BarrasHorizontais(
         categories.forEachIndexed { i, cat ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    cat, style = estilo, color = corNome, maxLines = 1,
+                    exibirTexto(cat, true), style = estilo, color = corNome, maxLines = 1, // v468 -- sem CAIXA ALTA
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End,
                     modifier = Modifier.width(nomeW).padding(end = 6.dp),

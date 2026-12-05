@@ -1054,7 +1054,7 @@ fun HomeScreen(
                     val totalCentral = unreadCount + nAlertas + nMural + nMonitor
                     Box {
                     IconButton(onClick = { centralAberta = true; viewModel.loadNotifications() }) {
-                        BadgedBox(badge = { if (totalCentral > 0) Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White) { Text(totalCentral.toString(), fontSize = 9.sp) } }) { // v293 (mockup v387) -- bolinha verde igual à plataforma
+                        BadgedBox(badge = { if (totalCentral > 0) Badge(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.primary) { Text(totalCentral.toString(), fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold) } /* v468 -- só o número */ }) { // v293 (mockup v387) -- bolinha verde igual à plataforma
                             com.bragro.mobile.ui.domain.IconeNegrito(
                                 if (totalCentral > 0) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsNone,
                                 contentDescription = "Avisos",
@@ -2750,7 +2750,7 @@ private fun androidx.compose.foundation.layout.BoxScope.AlcasAjuste(onDelta: (Fl
 @Composable
 private fun IconeComContagem(icon: androidx.compose.ui.graphics.vector.ImageVector, nome: String, n: Int, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
-        BadgedBox(badge = { if (n > 0) Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White) { Text(n.toString(), fontSize = 9.sp) } }) {
+        BadgedBox(badge = { if (n > 0) Badge(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.primary) { Text(n.toString(), fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold) } /* v468 -- só o número */ }) {
             com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = nome, tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp)
         }
     }

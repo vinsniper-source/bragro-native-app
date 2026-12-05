@@ -47,8 +47,8 @@ android {
         // v48 -- 1.3.88 (201): primeira versao publicada pelo GitHub Releases.
         // v448 -- versão = número da rodada (o mesmo dos mockups, igual na
         // plataforma). O versionCode continua subindo de 1 em 1 (exigência do Android).
-        versionCode = 363
-        versionName = "467"
+        versionCode = 364
+        versionName = "468"
 
         // URLs do backend (o MESMO backend do site publicado -- ver
         // native-app/README.md). Trocaveis por variante/ambiente sem

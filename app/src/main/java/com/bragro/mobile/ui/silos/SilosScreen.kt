@@ -311,6 +311,8 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
                     }
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
+                    // v468 (mockup v497, itens 6/7) -- ⚡ da prestadora (acesso automático) no topo dos Silos.
+                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); androidx.compose.material3.IconButton(onClick = { prestadoraAberta = true }, modifier = Modifier.size(40.dp)) { com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, contentDescription = "Acesso automático (prestadora)", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) } }
                     androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(com.bragro.mobile.ui.domain.IconesVazados.Storage, "Novo silo", onClick = { editing = null; showForm = true }) }
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))

@@ -136,7 +136,8 @@ fun FormBlockCard(
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = if (invertido) MaterialTheme.colorScheme.surface else campoNoBlocoColor()),
-        content = { androidx.compose.runtime.CompositionLocalProvider(LocalBlocoItens provides invertido) { content() } },
+        // v468 (mockup v497, itens 2/3/5/12) -- mais recuo dentro dos blocos.
+        content = { androidx.compose.runtime.CompositionLocalProvider(LocalBlocoItens provides invertido) { androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) { content() } } },
     )
 }
 

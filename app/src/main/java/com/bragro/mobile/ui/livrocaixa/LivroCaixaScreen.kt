@@ -29,6 +29,7 @@ import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Description
@@ -630,7 +631,8 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
     // tem ação nenhuma hoje, ver mais abaixo).
     var tableView by remember { mutableStateOf(false) }
     val tableHScroll = remember { androidx.compose.foundation.ScrollState(0) }
-    var produtorRuralOpen by remember { mutableStateOf(true) } // v458 (mockup v460) -- já aberto
+    var produtorRuralOpen by remember { mutableStateOf(false) } // v468 (mockup v497, item 9) -- oculto; abre pela lista Dados
+    var anoAberto by remember { mutableStateOf(false) } // v468 -- Ano (calendário) oculto; abre pela lista Dados
     androidx.compose.runtime.LaunchedEffect(produtorRuralOpen) {
         if (produtorRuralOpen && produtorRural == null) viewModel.loadProdutorRural()
     }
@@ -668,7 +670,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
         val temRegistros = data != null && data.lancamentos.isNotEmpty()
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), // v278 (mockup v335) -- largura dos formulários
+            contentPadding = PaddingValues(horizontal = 36.dp, vertical = 12.dp), // v468 (mockup v497, item 9) -- margens maiores
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Painel de monitoramento (padrão da plataforma).
@@ -722,6 +724,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                     // Produtor Rural / IRPF -- pedido do usuário ("implemente
                     // tudo que falta ainda para o app native da
                     // plataforma"): atalho pro card que faltava por completo.
+                    LabeledIconButton(icon = Icons.Outlined.CalendarMonth, label = "Ano $ano", onClick = { anoAberto = !anoAberto; if (anoAberto) filtrosOpen = true })
                     LabeledIconButton(
                         icon = Icons.Outlined.Badge,
                         label = "Produtor Rural",
@@ -762,7 +765,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // v275 (mockup v330) -- um campo por linha.
-                        AnoDropdown(ano) { viewModel.setAno(it) }
+                        if (anoAberto) AnoDropdown(ano) { viewModel.setAno(it) }
                         BancoDropdown(banco, data?.contas?.map { it.banco }.orEmpty()) { viewModel.setBanco(it) }
                         // Imóvel + saldo inicial -- pedido do usuário
                         // ("implemente tudo que falta ainda para o app

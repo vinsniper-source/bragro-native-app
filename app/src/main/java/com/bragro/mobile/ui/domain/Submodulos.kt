@@ -111,7 +111,8 @@ fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modi
     // v460 (mockups v466–v468 aprovados) -- ícone + nome centralizados no traço; traço e
     // divisória verdes; mais espaço entre uma linha e outra.
     val verdeClaro = cs.primary.copy(alpha = 0.45f)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // v468 (mockup v497, itens 5/11/12) -- mais espaço entre as linhas de opções e acima/abaixo delas.
+    Column(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         opcoes.chunked(2).forEach { linha ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 for (i in 0 until 2) {

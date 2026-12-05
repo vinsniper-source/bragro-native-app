@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 
 /**
  * v22 -- ícone de contorno com traço mais grosso ("negrito" minimalista):
@@ -167,7 +169,8 @@ fun NovoModuloIcone(domainId: String, onClick: (() -> Unit)? = null, icone: andr
             )
         }
     }
-    if (onClick != null) androidx.compose.material3.IconButton(onClick = onClick) { conteudo() }
+    // v468 (mockup v497, itens 1/11) -- sem o recorte redondo do IconButton (o "+" elevado aparecia cortado).
+    if (onClick != null) BotaoTopo(onClick = onClick, descricao = "Novo lançamento") { conteudo() }
     else androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) { conteudo() }
 }
 
@@ -228,6 +231,23 @@ fun NovoLancamentoIcone(modifier: Modifier = Modifier) {
         IconeNegrito(NovoLancamentoVetor, contentDescription = "Novo lançamento", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, size = 22.dp)
         androidx.compose.material3.Text(" - ", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     }
+}
+
+/** v468 (mockup v497, itens 1/11) -- botão do cabeçalho sem recorte: o "+" ou a estrela
+ * elevados por cima do ícone aparecem inteiros. */
+@Composable
+fun BotaoTopo(onClick: () -> Unit, descricao: String? = null, conteudo: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clickable(
+                interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = androidx.compose.material.ripple.rememberRipple(bounded = false, radius = 22.dp),
+                onClick = onClick,
+            )
+            .then(if (descricao != null) Modifier.semantics { contentDescription = descricao } else Modifier),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) { conteudo() }
 }
 
 /** v286 (mockup v362b) -- estrela de 4 pontas (marca de IA), elevada sobre um ícone. */

@@ -437,8 +437,8 @@ fun FinanceiroItensInlineSection(
             .fillMaxWidth()
             .background(sectionBg, shape)
             .border(com.bragro.mobile.ui.theme.thinGreenBorder(), shape)
-            .padding(8.dp), // v458 -- margem interna menor
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(16.dp), // v468 (mockup v497, item 12) -- mais recuo dentro do bloco
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text("Itens e parcelas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -468,7 +468,7 @@ fun FinanceiroItensInlineSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .border(com.bragro.mobile.ui.theme.thinGreenBorder(), shape)
-                    .padding(8.dp), // v458 -- margem interna menor
+                    .padding(14.dp), // v468 (mockup v497, item 12) -- mais recuo dentro do bloco
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

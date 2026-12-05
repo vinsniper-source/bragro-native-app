@@ -551,7 +551,7 @@ private fun Secao(titulo: String, aberta: Boolean, extra: String? = null, onTogg
 private fun SecaoCard(titulo: String?, conteudo: @Composable () -> Unit) {
     var aberto by remember { mutableStateOf(false) }
     com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { // v468 -- mais recuo
             if (titulo != null) com.bragro.mobile.ui.domain.TituloRecolhivel(titulo, aberto) { aberto = !aberto }
             if (aberto || titulo == null) {
                 if (titulo != null) HorizontalDivider()
@@ -574,7 +574,7 @@ private fun LinhaResumo(label: String, valor: String, destaquePositivo: Boolean?
 @Composable
 private fun FazendaDreCard(f: DossieDreFazendaData) {
     com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { // v468 -- mais recuo
             val lucro = f.margem >= 0
             val corSelo = if (lucro) com.bragro.mobile.ui.domain.corSucesso() else com.bragro.mobile.ui.domain.corAtencao()
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -617,7 +617,7 @@ private fun FazendaDreCard(f: DossieDreFazendaData) {
 @Composable
 private fun ContratoCard(c: DossieContratoData) {
     com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { // v468 -- mais recuo
             Text(com.bragro.mobile.ui.domain.exibirTexto(c.descricao), style = MaterialTheme.typography.bodyLarge) /* v285 -- sem caixa alta */
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(c.tipo?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—", style = MaterialTheme.typography.labelSmall)

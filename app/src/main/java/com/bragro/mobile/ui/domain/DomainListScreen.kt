@@ -696,7 +696,7 @@ fun DomainListScreen(
                                 }
                                 "pragas" -> if (onOpenPragaFoto != null) {
                                     // v286 (mockup v362b) -- inseto com a estrela de 4 pontas elevada (IA).
-                                    IconButton(onClick = onOpenPragaFoto, modifier = Modifier.size(40.dp)) {
+                                    com.bragro.mobile.ui.domain.BotaoTopo(onClick = onOpenPragaFoto) { // v468 -- estrela inteira, sem recorte
                                         Box {
                                             IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.BugReport, contentDescription = "Diagnóstico por foto (IA)", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                                             EstrelaIA(Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-7).dp))
@@ -705,10 +705,8 @@ fun DomainListScreen(
                                 }
                                 "pecuaria" -> atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (balança/RFID Bluetooth)") { showIntegracaoDialog = true }
                                 "colheita" -> if (onOpenColheitaQr != null) atalho(com.bragro.mobile.ui.domain.IconesVazados.QrCode, "QR Code de Rastreabilidade", onOpenColheitaQr)
-                                "estoque" -> if (onOpenReconciliacaoEstoque != null) {
-                                    atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (silos)") { showIntegracaoDialog = true }
-                                    atalho(com.bragro.mobile.ui.domain.IconeAjustarFisicoFiscal, "Ajustar Físico x Fiscal", onOpenReconciliacaoEstoque)
-                                }
+                                // v468 (mockup v497, item 6) -- Estoque sem ⚡ e sem Físico x Fiscal no topo
+                                // (o ⚡ é dos Silos; o Físico x Fiscal foi para a lista de Operações).
                                 else -> {}
                             }
                             // v444 (mockup v444b aprovado) -- ícone do submódulo com ＋: lançamento novo (já com a
@@ -1007,6 +1005,7 @@ fun DomainListScreen(
                         }
                     }
                     val operacoesBlock = ModuleBlockSpec("Operações", vertical = false, badgeCount = pendingVisibleCount, footer = revisarFooter) {
+                        if (domainId == "estoque") onOpenReconciliacaoEstoque?.let { abrir -> LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconeAjustarFisicoFiscal, label = "Ajustar Físico x Fiscal", onClick = abrir) }
                         LabeledIconButton(
                             icon = Icons.Outlined.Refresh,
                             label = "Atualizar",
@@ -1139,6 +1138,7 @@ fun DomainListScreen(
                     // recalcular área) -- personalização confirmada por
                     // imagem, módulo por módulo.
                     val operacoesBlock = ModuleBlockSpec("Operações", vertical = false, badgeCount = pendingVisibleCount, footer = revisarFooter) {
+                        if (domainId == "estoque") onOpenReconciliacaoEstoque?.let { abrir -> LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconeAjustarFisicoFiscal, label = "Ajustar Físico x Fiscal", onClick = abrir) }
                         if (domainId == "safra") {
                             ModuleIconButton(
                                 ModuleIconItem("recalcular-area", Icons.Outlined.Autorenew, "Área"),

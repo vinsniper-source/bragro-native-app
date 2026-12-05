@@ -898,17 +898,13 @@ fun AcoesEmAbas(
     avisos: List<Int> = emptyList(),
     titulos: List<String> = listOf("Dados", "Operações", "Arquivos"),
 ) {
-    var aba by rememberSaveable { mutableStateOf(0) }
+    // v468 (mockup v497, item 1) -- abas viram os blocos (um por linha na metade; lista ao lado).
     BlocoComFaixa("Ações") {
-        Column(Modifier.fillMaxWidth()) {
-            AbasEncaixadas(titulos, aba, avisos = avisos, onSelect = { aba = it })
-            Spacer(Modifier.height(4.dp))
-            EqualWidthBlockRow(modifier = Modifier.fillMaxWidth()) {
-                when (aba) {
-                    0 -> dados()
-                    1 -> operacoes()
-                    else -> arquivos()
-                }
+        BarraCategoriasLista(titulos, avisos = avisos) { aba ->
+            when (aba) {
+                0 -> dados()
+                1 -> operacoes()
+                else -> arquivos()
             }
         }
     }

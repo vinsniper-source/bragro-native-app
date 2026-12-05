@@ -93,7 +93,7 @@ fun GraficoArea(
             indices.add(n - 1)
         }
         indices.forEach { i ->
-            val t = medidor.measure(categorias[i], estilo)
+            val t = medidor.measure(exibirTexto(categorias[i], true), estilo) // v468 -- sem CAIXA ALTA
             val cx = (x(i) - t.size.width / 2f).coerceIn(esq - 2f, size.width - t.size.width.toFloat())
             drawText(t, topLeft = Offset(cx, base + 3.dp.toPx()))
         }
