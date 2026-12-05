@@ -1227,24 +1227,8 @@ private fun FinanceiroCategoryBlock(spec: FinBlockSpec, modifier: Modifier = Mod
 private fun FinanceiroCategoryTabs(blocks: List<FinBlockSpec>, modifier: Modifier = Modifier) {
     var selected by remember { mutableStateOf(0) }
     val safeSelected = selected.coerceIn(0, blocks.size - 1)
-    Column(modifier = modifier) {
-        com.bragro.mobile.ui.domain.AbasEncaixadas(blocks.map { it.title }, safeSelected, avisos = blocks.map { it.badgeCount }, onSelect = { selected = it })
-        Spacer(modifier = Modifier.height(4.dp))
-        val active = blocks[safeSelected]
-        if (active.vertical) {
-            // Sem Card "por fora" -- pedido do usuário ("retire as bordas
-            // das categorias que tiverem um bloco dentro do outro").
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-            ) { active.content() }
-        } else {
-            // EqualWidthBlockRow (ModuleIconRow.kt) -- mesmo ajuste de
-            // FinanceiroCategoryBlock acima.
-            EqualWidthBlockRow { active.content() }
-        }
-    }
+    // v467 (mockup v496 aprovado) -- um bloco por linha na metade; a lista abre ao lado.
+    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier, avisos = blocks.map { it.badgeCount }) { i -> blocks[i].content() }
 }
 
 // shareFinanceiroResumo (ícone Compartilhar em txt) removido -- pedido do

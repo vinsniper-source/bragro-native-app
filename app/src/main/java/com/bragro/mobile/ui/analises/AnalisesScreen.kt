@@ -392,22 +392,8 @@ private fun AnalisesCategoryBlock(spec: AnalisesBlockSpec, modifier: Modifier = 
 private fun AnalisesCategoryTabs(blocks: List<AnalisesBlockSpec>, modifier: Modifier = Modifier) {
     var selected by remember { mutableStateOf(0) }
     val safeSelected = selected.coerceIn(0, blocks.size - 1)
-    Column(modifier = modifier) {
-        com.bragro.mobile.ui.domain.AbasEncaixadas(blocks.map { it.title }, safeSelected, onSelect = { selected = it })
-        Spacer(modifier = Modifier.height(4.dp))
-        val active = blocks[safeSelected]
-        if (active.vertical) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) { active.content() }
-        } else {
-            // EqualWidthBlockRow (ui/domain/ModuleIconRow.kt) -- mesmo
-            // ajuste de AnalisesCategoryBlock acima.
-            EqualWidthBlockRow { active.content() }
-        }
-    }
+    // v467 (mockup v496 aprovado) -- um bloco por linha na metade; a lista abre ao lado.
+    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier) { i -> blocks[i].content() }
 }
 
 @Composable

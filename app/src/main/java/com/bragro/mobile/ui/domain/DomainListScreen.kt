@@ -2240,24 +2240,8 @@ fun ModuleCategoryTabs(blocks: List<ModuleBlockSpec>, modifier: Modifier = Modif
     // Composable é reaproveitada ao trocar de módulo (ex.: Cobranças <->
     // NFS-e), então o número de blocos pode variar entre recomposições.
     val safeSelected = selected.coerceIn(0, blocks.size - 1)
-    Column(modifier = modifier) {
-        com.bragro.mobile.ui.domain.AbasEncaixadas(blocks.map { it.title }, safeSelected, avisos = blocks.map { it.badgeCount }, onSelect = { selected = it })
-        Spacer(modifier = Modifier.height(4.dp))
-        val active = blocks[safeSelected]
-        if (active.vertical) {
-            // Mesmo ajuste do ModuleCategoryBlock acima -- sem Card externo.
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) { active.content() }
-        } else {
-            // EqualWidthBlockRow (ModuleIconRow.kt) -- mesmo ajuste de
-            // ModuleCategoryBlock acima.
-            // v458 (mockup v460 aprovado) -- nomes de volta embaixo dos ícones em todas as barras.
-            EqualWidthBlockRow { active.content(); active.footer?.invoke() }
-        }
-    }
+    // v467 (mockup v496 aprovado) -- um bloco por linha na metade; a lista abre ao lado.
+    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier, avisos = blocks.map { it.badgeCount }) { i -> blocks[i].content(); blocks[i].footer?.invoke() }
 }
 
 // "Editado por" + data/hora (pedido do usuário) -- sem `private` porque

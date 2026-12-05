@@ -390,14 +390,8 @@ private data class LivroCaixaBlockSpec(val title: String, val content: @Composab
 private fun LivroCaixaCategoryTabs(blocks: List<LivroCaixaBlockSpec>, modifier: Modifier = Modifier) {
     var selected by remember { mutableStateOf(0) }
     val safeSelected = selected.coerceIn(0, blocks.size - 1)
-    Column(modifier = modifier) {
-        com.bragro.mobile.ui.domain.AbasEncaixadas(blocks.map { it.title }, safeSelected, onSelect = { selected = it })
-        Spacer(modifier = Modifier.height(4.dp))
-        // EqualWidthBlockRow (ui/domain/ModuleIconRow.kt) -- achado de
-        // auditoria: células de mesma largura, borda vertical entre elas,
-        // numa linha só (ellipsis se não couber), em vez do FlowRow antigo.
-        EqualWidthBlockRow { blocks[safeSelected].content() }
-    }
+    // v467 (mockup v496 aprovado) -- um bloco por linha na metade; a lista abre ao lado.
+    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier) { i -> blocks[i].content() }
 }
 
 @Composable
