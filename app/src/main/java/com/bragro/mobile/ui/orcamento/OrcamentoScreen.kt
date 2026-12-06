@@ -813,7 +813,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                     }
                 }
             }
-            item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
+            item { androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp)) } // v469 -- sem a borda fina
             // Bloco 2: itens.
             // v219 (mockup aprovado) -- foto do comprovante e Copiar item na linha do título.
             item {

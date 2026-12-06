@@ -402,7 +402,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
         val temDados = d?.situacaoConsolidada != null
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Painel de monitoramento (mesmo da plataforma), antes de Ações.

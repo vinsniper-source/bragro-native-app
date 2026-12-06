@@ -195,7 +195,7 @@ fun SimuladorScreen(onBack: () -> Unit, viewModel: SimuladorViewModel = viewMode
         var resultadoAberto by remember { mutableStateOf(true) }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {

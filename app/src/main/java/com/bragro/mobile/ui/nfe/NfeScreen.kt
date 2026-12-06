@@ -567,7 +567,7 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                 val ultimaNota = invoices.firstOrNull()
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(12.dp),
+                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item(key = "painel") {

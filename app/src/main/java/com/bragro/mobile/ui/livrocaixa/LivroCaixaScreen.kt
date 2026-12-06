@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Description
@@ -632,7 +633,8 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
     var tableView by remember { mutableStateOf(false) }
     val tableHScroll = remember { androidx.compose.foundation.ScrollState(0) }
     var produtorRuralOpen by remember { mutableStateOf(false) } // v468 (mockup v497, item 9) -- oculto; abre pela lista Dados
-    var anoAberto by remember { mutableStateOf(false) } // v468 -- Ano (calendário) oculto; abre pela lista Dados
+    var anoAberto by remember { mutableStateOf(false) }
+    var contaAberta by remember { mutableStateOf(false) } // v469 (mockup v498, item 9) // v468 -- Ano (calendário) oculto; abre pela lista Dados
     androidx.compose.runtime.LaunchedEffect(produtorRuralOpen) {
         if (produtorRuralOpen && produtorRural == null) viewModel.loadProdutorRural()
     }
@@ -724,6 +726,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                     // Produtor Rural / IRPF -- pedido do usuário ("implemente
                     // tudo que falta ainda para o app native da
                     // plataforma"): atalho pro card que faltava por completo.
+                    LabeledIconButton(icon = Icons.Outlined.AccountBalance, label = banco?.let { "Conta: $it" } ?: "Conta", onClick = { contaAberta = !contaAberta; if (contaAberta) filtrosOpen = true })
                     LabeledIconButton(icon = Icons.Outlined.CalendarMonth, label = "Ano $ano", onClick = { anoAberto = !anoAberto; if (anoAberto) filtrosOpen = true })
                     LabeledIconButton(
                         icon = Icons.Outlined.Badge,
@@ -766,7 +769,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // v275 (mockup v330) -- um campo por linha.
                         if (anoAberto) AnoDropdown(ano) { viewModel.setAno(it) }
-                        BancoDropdown(banco, data?.contas?.map { it.banco }.orEmpty()) { viewModel.setBanco(it) }
+                        if (contaAberta) BancoDropdown(banco, data?.contas?.map { it.banco }.orEmpty()) { viewModel.setBanco(it) } // v469 -- Conta oculta; abre pela lista Dados
                         // Imóvel + saldo inicial -- pedido do usuário
                         // ("implemente tudo que falta ainda para o app
                         // native da plataforma"): já existiam na tela web.

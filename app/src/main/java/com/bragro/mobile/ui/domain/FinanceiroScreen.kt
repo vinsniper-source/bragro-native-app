@@ -598,7 +598,7 @@ fun FinanceiroScreen(
                     )
                 }
             }
-            BlocoComFaixa("Ações", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+            BlocoComFaixa("Ações", modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp)) {
                 FinanceiroCategoryTabs(
                     listOf(dadosBlock, operacoesBlock, arquivosBlock),
                     modifier = Modifier.fillMaxWidth(),
@@ -640,7 +640,7 @@ fun FinanceiroScreen(
                     val fRows = fluxoRows
                     if (fRows != null) {
                         LazyColumn(
-                            contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 80.dp),
+                            contentPadding = PaddingValues(28.dp, 4.dp, 28.dp, 80.dp) /* v469 -- margens padrão */,
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             // v36 -- registros sempre ocultos até tocar em Registros.
@@ -662,7 +662,7 @@ fun FinanceiroScreen(
                     } else {
                         val cols = effectiveColumns
                         LazyColumn(
-                            contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 80.dp),
+                            contentPadding = PaddingValues(28.dp, 4.dp, 28.dp, 80.dp) /* v469 -- margens padrão */,
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             // Gráficos/Calculadoras/Recalcular Vencimentos só

@@ -530,7 +530,7 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
         val temRegistros = data != null && data.porFazenda.isNotEmpty()
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // v458 (mockup v460 aprovado) -- o botão do pacote saiu; virou o ícone "Contador" em Arquivos.

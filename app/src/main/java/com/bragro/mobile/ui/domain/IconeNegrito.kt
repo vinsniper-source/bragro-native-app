@@ -189,7 +189,8 @@ fun VistoCheck(
     val cor = if (checked) androidx.compose.material3.MaterialTheme.colorScheme.primary
         else androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
     val icone: @Composable () -> Unit = {
-        Icon(androidx.compose.material.icons.Icons.Outlined.Check, contentDescription = if (checked) "Marcado" else "Desmarcado", tint = cor, modifier = Modifier.size(22.dp))
+        // v469 (mockup v498, item 10) -- ✓ em negrito para destacar.
+        IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Check, contentDescription = if (checked) "Marcado" else "Desmarcado", tint = cor, size = 22.dp)
     }
     if (onCheckedChange != null) {
         androidx.compose.material3.IconButton(onClick = { onCheckedChange(!checked) }, enabled = enabled, modifier = modifier) { icone() }

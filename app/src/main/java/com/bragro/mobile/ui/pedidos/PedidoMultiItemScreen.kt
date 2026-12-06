@@ -492,7 +492,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
@@ -621,7 +621,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                     }
                 }
             }
-            item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
+            item { androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp)) } // v469 -- sem a borda fina
             item { Text("Itens do pedido *", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
             items(viewModel.linhas.size) { i ->
                 PedidoLinhaCard(

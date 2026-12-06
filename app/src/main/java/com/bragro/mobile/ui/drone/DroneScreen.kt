@@ -287,7 +287,7 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
         val porTipo = records.groupingBy { it.tipoCaptura }.eachCount()
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 80.dp),
+            contentPadding = PaddingValues(28.dp, 4.dp, 28.dp, 80.dp) /* v469 -- margens padrão */,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             run {

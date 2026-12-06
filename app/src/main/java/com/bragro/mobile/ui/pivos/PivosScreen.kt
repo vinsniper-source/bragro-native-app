@@ -353,7 +353,10 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
 
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Pivôs de Irrigação", color = MaterialTheme.colorScheme.onSurface)
+                        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("Pivôs de Irrigação", color = MaterialTheme.colorScheme.onSurface)
+                            com.bragro.mobile.ui.theme.DicaInfo("Cadastre e lance manualmente.") // v469 (mockup v498, item 13)
+                        }
                     }
                 
                     }
@@ -375,12 +378,13 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
         Box(Modifier.fillMaxSize().padding(padding).nestedScroll(puxar.nestedScrollConnection)) {
         androidx.compose.material3.pulltorefresh.PullToRefreshContainer(state = puxar, modifier = Modifier.align(Alignment.TopCenter).zIndex(1f))
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp), // v469 -- margens padrão
             contentPadding = PaddingValues(top = 8.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp), // v469 -- mais espaço entre os blocos
         ) {
             item(key = "subtitulo") {
-                Text("Cadastre e lance manualmente.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // v469 (mockup v498, item 13) -- a frase foi para o ⓘ do título; só o espaço.
+                Spacer(modifier = Modifier.height(2.dp))
             }
             item(key = "acoes") {
                     // v14: abas Dados / Operações / Arquivos, iguais aos outros módulos.

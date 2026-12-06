@@ -509,7 +509,7 @@ fun RomaneioQuickScreen(onBack: () -> Unit, viewModel: RomaneioQuickViewModel = 
             Box(Modifier.fillMaxWidth().weight(1f)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp), // v219 -- margens nas janelas
+            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), // v469 -- margens padrão
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {

@@ -852,7 +852,7 @@ fun BarrasHorizontais(itens: List<Pair<String, Double>>, formatar: (Double) -> S
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         itens.forEach { (nome, v) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(nome, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(110.dp))
+                Text(exibirTexto(nome, true), fontSize = 11.5.sp, maxLines = 2, lineHeight = 14.sp, modifier = Modifier.width(120.dp)) // v469 (mockup v498, item 8) -- sem caixa alta e sem "…"
                 Box(Modifier.weight(1f).height(12.dp)) {
                     val fr = (kotlin.math.abs(v) / max).coerceIn(0.02, 1.0).toFloat()
                     Box(Modifier.fillMaxWidth(fr).height(12.dp).clip(RoundedCornerShape(3.dp)).background(if (v < 0) corAtencao() else primary))
@@ -900,7 +900,7 @@ fun AcoesEmAbas(
 ) {
     // v468 (mockup v497, item 1) -- abas viram os blocos (um por linha na metade; lista ao lado).
     BlocoComFaixa("Ações") {
-        BarraCategoriasLista(titulos, avisos = avisos) { aba ->
+        BarraCategoriasLista(titulos, avisos = avisos, avisoLaranja = true) { aba ->
             when (aba) {
                 0 -> dados()
                 1 -> operacoes()

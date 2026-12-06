@@ -802,7 +802,7 @@ fun DomainListScreen(
         }
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(12.dp, padding.calculateTopPadding() + 4.dp, 12.dp, 80.dp),
+            contentPadding = PaddingValues(28.dp, padding.calculateTopPadding() + 4.dp, 28.dp, 80.dp) /* v469 -- margens padrão */,
             // Sem isso os blocos (Gráficos, Calculadoras, Recalcular Área,
             // Período, cards de registro) ficavam grudados um no outro --
             // pedido do usuário ("em todos módulos gráficos vem primeiro

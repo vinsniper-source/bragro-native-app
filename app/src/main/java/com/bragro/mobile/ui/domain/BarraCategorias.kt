@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 val LocalModoLista = compositionLocalOf { false }
 val LocalFecharLista = compositionLocalOf<() -> Unit> { {} }
 
-private val ALTURA_BLOCO = 44.dp
+private val ALTURA_BLOCO = 38.dp // v469 (mockup v498, item 4) -- blocos mais baixos
 private val ESPACO_BLOCO = 8.dp
 
 private fun iconeCategoria(titulo: String): ImageVector = when (titulo.lowercase()) {
@@ -68,6 +68,8 @@ fun BarraCategoriasLista(
     titulos: List<String>,
     modifier: Modifier = Modifier,
     avisos: List<Int> = emptyList(),
+    /** v469 (mockup v498, item 5) -- true: aviso de pendência (laranja); false: informação (verde). */
+    avisoLaranja: Boolean = false,
     conteudo: @Composable (Int) -> Unit,
 ) {
     var aberta by remember { mutableStateOf<Int?>(null) }
@@ -83,24 +85,26 @@ fun BarraCategoriasLista(
         ) {
             titulos.forEachIndexed { i, t ->
                 val on = aberta == i
-                val cor = if (on) verde else texto
+                val n = avisos.getOrNull(i) ?: 0
+                // v469 (mockup v498, item 5) -- com aviso, o bloco inteiro fica na cor do aviso.
+                val corAviso = if (n > 0) (if (avisoLaranja) corAtencao() else verde) else null
+                val cor = corAviso ?: if (on) verde else texto
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(ALTURA_BLOCO)
                         .clip(forma)
                         .background(fundo)
-                        .border(1.dp, if (on) verde else borda, forma)
+                        .border(1.dp, corAviso ?: if (on) verde else borda, forma)
                         .clickable { aberta = if (on) null else i },
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(iconeCategoria(t), contentDescription = null, tint = cor, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(t, color = cor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(t, color = cor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // contador ao lado do nome, só o número (sem bolinha)
-                    val n = avisos.getOrNull(i) ?: 0
-                    if (n > 0) Text(" $n", color = verde, fontWeight = FontWeight.ExtraBold)
+                    if (n > 0) Text(" $n", color = cor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold)
                 }
             }
         }

@@ -322,8 +322,7 @@ private fun BarrasHorizontais(
         categories.forEachIndexed { i, cat ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    exibirTexto(cat, true), style = estilo, color = corNome, maxLines = 1, // v468 -- sem CAIXA ALTA
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    exibirTexto(cat, true), style = estilo, color = corNome, maxLines = 2, // v469 -- sem CAIXA ALTA e sem "…"
                     textAlign = androidx.compose.ui.text.style.TextAlign.End,
                     modifier = Modifier.width(nomeW).padding(end = 6.dp),
                 )
