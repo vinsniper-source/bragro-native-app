@@ -153,7 +153,7 @@ fun ModuleIconButton(
     // Faturamento) é respeitado só quando inativo.
     // v40/v41 -- ícone sempre neutro; o sinal de ligado é o rótulo apagado.
     // v467 (mockup v496) -- dentro da lista da barra de categorias: linha ícone + nome.
-    if (LocalModoLista.current) { ItemLista(item.icon, item.label, item.badgeCount, onClick); return }
+    if (LocalModoLista.current) { ItemLista(item.icon, item.label, item.badgeCount, active = item.active, onClick = onClick); return }
     val fg = contentColor ?: MODULE_ICON_FG
     var balaoMi by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(
@@ -237,7 +237,7 @@ fun LabeledIconButton(
         }
     }
     // v467 (mockup v496) -- dentro da lista da barra de categorias: linha ícone + nome.
-    if (LocalModoLista.current) { ItemLista(icon, label, badgeCount, onClick); return }
+    if (LocalModoLista.current) { ItemLista(icon, label, badgeCount, active = active, onClick = onClick); return }
     // v22 -- todo botão de Ações muda de cor ao ser tocado e só volta no
     // segundo toque. Botões de ação única (Imprimir, PDF, Excel, Atualizar,
     // Nuvem...) ficam marcados depois do toque; o segundo toque só desmarca,

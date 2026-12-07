@@ -78,51 +78,53 @@ fun BarraCategoriasLista(
     val borda = MaterialTheme.colorScheme.outlineVariant
     val fundo = MaterialTheme.colorScheme.surface
     val forma = RoundedCornerShape(8.dp)
-    Box(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth(0.5f).padding(end = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(ESPACO_BLOCO),
-        ) {
+    // v470 (mockup v500 aprovado) -- os blocos numa linha só, com a mesma largura; a lista abre
+    // logo abaixo do bloco tocado, com a largura dele. Com aviso, só a borda e o número mudam de cor.
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ESPACO_BLOCO)) {
             titulos.forEachIndexed { i, t ->
                 val on = aberta == i
                 val n = avisos.getOrNull(i) ?: 0
-                // v469 (mockup v498, item 5) -- com aviso, o bloco inteiro fica na cor do aviso.
                 val corAviso = if (n > 0) (if (avisoLaranja) corAtencao() else verde) else null
-                val cor = corAviso ?: if (on) verde else texto
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .weight(1f)
                         .height(ALTURA_BLOCO)
                         .clip(forma)
                         .background(fundo)
                         .border(1.dp, corAviso ?: if (on) verde else borda, forma)
-                        .clickable { aberta = if (on) null else i },
+                        .clickable { aberta = if (on) null else i }
+                        .padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(iconeCategoria(t), contentDescription = null, tint = cor, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(t, color = cor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    // contador ao lado do nome, só o número (sem bolinha)
-                    if (n > 0) Text(" $n", color = cor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold)
+                    Icon(iconeCategoria(t), contentDescription = null, tint = texto, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(t, color = texto, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // contador ao lado do nome, só o número (sem bolinha), na cor do aviso
+                    if (n > 0) Text(" $n", color = corAviso ?: verde, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
         val i = aberta
         if (i != null && i in titulos.indices) {
-            Column(modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(0.5f).padding(start = 4.dp)) {
-                Spacer(Modifier.height((ALTURA_BLOCO + ESPACO_BLOCO) * i))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(6.dp, RoundedCornerShape(10.dp))
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(fundo)
-                        .border(1.dp, borda, RoundedCornerShape(10.dp))
-                        .padding(4.dp),
-                ) {
-                    CompositionLocalProvider(LocalModoLista provides true, LocalFecharLista provides { aberta = null }) {
-                        conteudo(i)
+            Spacer(Modifier.height(6.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ESPACO_BLOCO)) {
+                titulos.indices.forEach { j ->
+                    Box(Modifier.weight(1f)) {
+                        if (j == i) Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shadow(6.dp, RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(fundo)
+                                .border(1.dp, borda, RoundedCornerShape(10.dp))
+                                .padding(2.dp),
+                        ) {
+                            CompositionLocalProvider(LocalModoLista provides true, LocalFecharLista provides { aberta = null }) {
+                                conteudo(i)
+                            }
+                        }
                     }
                 }
             }
@@ -132,19 +134,30 @@ fun BarraCategoriasLista(
 
 /** Linha da lista (ícone + nome) usada pelos botões quando estão dentro de [BarraCategoriasLista]. */
 @Composable
-fun ItemLista(icon: ImageVector, label: String, badge: Int = 0, onClick: () -> Unit) {
+fun ItemLista(icon: ImageVector, label: String, badge: Int = 0, active: Boolean = false, onClick: () -> Unit) {
     val fechar = LocalFecharLista.current
+    // v470 (mockup v499, item 2) -- item escolhido fica verde; tocar de novo volta à cor do texto.
+    var marcado by androidx.compose.runtime.saveable.rememberSaveable(label) { mutableStateOf(false) }
+    val ligado = active || marcado
+    val cor = if (ligado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(6.dp))
-            .clickable { fechar(); onClick() }
-            .padding(horizontal = 10.dp, vertical = 9.dp),
+            .clickable {
+                fechar()
+                when {
+                    active -> onClick() // estado controlado pela tela (ex.: Registros aberto/fechado)
+                    marcado -> marcado = false
+                    else -> { marcado = true; onClick() }
+                }
+            }
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(10.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Icon(icon, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = cor, style = MaterialTheme.typography.bodySmall, fontWeight = if (ligado) FontWeight.SemiBold else null, maxLines = 2, modifier = Modifier.weight(1f))
         if (badge > 0) Text("$badge", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)
     }
 }

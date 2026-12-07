@@ -468,7 +468,7 @@ fun RomaneioQuickScreen(onBack: () -> Unit, viewModel: RomaneioQuickViewModel = 
                         Spacer(modifier = Modifier.height(16.dp))
                         // v285 (mockup v359 item 11) -- a frase virou ⓘ ao lado do título.
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text("Romaneio rápido", color = MaterialTheme.colorScheme.onSurface)
+                            Text("Romaneio rápido", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp)) // v470 (mockup v499, item 3) -- numa linha só
                             com.bragro.mobile.ui.theme.DicaInfo("Data e cálculos saem sozinhos.")
                         }
                     }
@@ -509,7 +509,7 @@ fun RomaneioQuickScreen(onBack: () -> Unit, viewModel: RomaneioQuickViewModel = 
             Box(Modifier.fillMaxWidth().weight(1f)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), // v469 -- margens padrão
+            contentPadding = PaddingValues(horizontal = 36.dp, vertical = 12.dp), // v470 -- margens maiores
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {

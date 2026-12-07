@@ -498,7 +498,7 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
     val ndviTalhoes by viewModel.ndvi
     val camadasNdvi by viewModel.camadasNdvi
     val mostrarNdvi by viewModel.mostrarNdvi
-    var contaSateliteAberta by remember { mutableStateOf(false) }
+    val contaSateliteAberta = true // v470 (mockup v500, item 1) -- a conta própria já abre direto (sem o ⚡ no topo)
     var tab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Talhões", "Máquinas", "Fazendas/KML")
     var pendingPolygons by remember { mutableStateOf<List<ParsedPolygon>>(emptyList()) }
@@ -641,11 +641,7 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                     "NDVI",
                     onFechar = { prestadoraAberta = 0 },
                     dica = "Mapa: satélite Esri. NDVI: Sentinel-2 (10 m, a cada ~5 dias)." + (if (data?.boundaries.isNullOrEmpty()) "\nNenhum talhão cadastrado ainda." else ""),
-                ) {
-                    androidx.compose.material3.IconButton(onClick = { contaSateliteAberta = !contaSateliteAberta }) {
-                        Icon(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, contentDescription = "Conta própria de satélite", tint = if (contaSateliteAberta) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                    }
-                }
+                )
             } },
             text = {
                 androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalJanelaIntegracao provides com.bragro.mobile.ui.domain.JanelaIntegracao(if (prestadoraAberta == 1) "Prestadora" else null, if (prestadoraAberta == 1) ({ prestadoraAberta = 0 }) else null)) {
@@ -681,7 +677,7 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                                 }
                             },
                         )
-                        if (contaSateliteAberta) androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        if (contaSateliteAberta) androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp)) // v470 -- sem a borda fina
                         if (contaSateliteAberta) ProviderIntegrationCard(
                         providers = listOf("Sentinel Hub", "Planet", "EOS Data Analytics", "Outro"),
                         titulo = "Conta própria de satélite",

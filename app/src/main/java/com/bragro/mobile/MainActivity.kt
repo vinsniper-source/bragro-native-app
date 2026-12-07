@@ -9,6 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.background
 import androidx.compose.material3.Surface
@@ -121,16 +123,25 @@ class MainActivity : ComponentActivity() {
                     // deixar a faixa em cima); o campo tocado rola para ficar à vista.
                     // v426 -- fundo do app atrás da barra de status (sempre visível) e o
                     // conteúdo começa logo abaixo dela; nenhuma área fica com outra cor.
+                    // v470 (mockup v499, item 6) -- sem reservar a faixa da barra de status: quando o
+                    // teclado a traz de volta, ela aparece por cima como uma faixa branca TRANSPARENTE
+                    // (o título continua visível por trás) em vez da faixa sólida que cobria o título.
                     androidx.compose.foundation.layout.Box(
                         Modifier.fillMaxSize()
                             .background(fundoJanela)
-                            .statusBarsPadding()
                             .imePadding(),
                     ) {
                         BRAgroNavHost()
                         if (com.bragro.mobile.ui.seguranca.AppLock.travado.value) {
                             com.bragro.mobile.ui.seguranca.TelaBloqueio(pedirSenhaAntiga = { pedirSenhaDoSistema() })
                         }
+                        androidx.compose.foundation.layout.Box(
+                            Modifier
+                                .align(androidx.compose.ui.Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .windowInsetsTopHeight(androidx.compose.foundation.layout.WindowInsets.statusBars)
+                                .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f)),
+                        )
                     }
                 }
             }

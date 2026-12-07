@@ -477,7 +477,7 @@ fun DomainListScreen(
     // limpa); `true` mostra todos de novo, cada card começando no resumo.
     // Começa fechado -- pedido do usuário ("ao clicar no módulo a tela
     // deverá estar vazia").
-    var allExpanded by remember(domainId) { mutableStateOf(false) }
+    var allExpanded by remember(domainId) { mutableStateOf(true) } // v470 (mockup v499, item 2) -- Registros já vem aberto
     // Alterna vista Coluna (cards, padrão) / Tabela (grade real, colunas
     // fixas, rolagem horizontal) -- pedido do usuário (achado de auditoria:
     // "insira tambem o icone e rótulo tabela intercalando com coluna, no
@@ -582,12 +582,15 @@ fun DomainListScreen(
 
     val lancamentosBtn: @Composable () -> Unit = {
         Box(contentAlignment = Alignment.Center) {
+            // v470 -- na lista da barra, não fecha ao tocar (o menu de tipos abre ao lado).
+            androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalFecharLista provides {}) {
             LabeledIconButton(
                 icon = com.bragro.mobile.ui.domain.IconesVazados.ViewList,
                 label = tipoLanc ?: "Registros",
                 active = allExpanded,
                 onClick = { if (allExpanded) { allExpanded = false; cardOverrides.clear() } else lancMenu = true },
             )
+            }
             com.bragro.mobile.ui.theme.MenuSuspenso(expanded = lancMenu, onDismissRequest = { lancMenu = false }) {
                 fun ultima(lista: List<Map<String, String?>>): String {
                     val k = dateCol?.key ?: return ""
@@ -691,7 +694,8 @@ fun DomainListScreen(
                                 }
                                 "safra" -> atalho(Icons.Outlined.Landscape, "Custo por talhão") { showCustoTalhao = true }
                                 "romaneios" -> if (onOpenRomaneioQuick != null) {
-                                    atalho(Icons.Outlined.MonitorWeight, "Romaneio rápido (balança)", onOpenRomaneioQuick)
+                                    // v470 (mockup v499, item 5) -- só os ícones da opção escolhida (em Fretes não há balança).
+                                    if (subAtual?.id?.contains("frete") != true) atalho(Icons.Outlined.MonitorWeight, "Romaneio rápido (balança)", onOpenRomaneioQuick)
                                     atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (balança)") { showIntegracaoDialog = true }
                                 }
                                 "pragas" -> if (onOpenPragaFoto != null) {

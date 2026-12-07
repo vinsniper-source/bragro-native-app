@@ -211,7 +211,7 @@ fun FinanceiroScreen(
     // controlado card a card por `cardOverrides`, sem depender mais deste
     // estado). Começa fechado -- pedido do usuário ("ao clicar no módulo a
     // tela deverá estar vazia").
-    var allExpanded by remember { mutableStateOf(false) }
+    var allExpanded by remember { mutableStateOf(true) } // v470 -- Registros já vem aberto
     // Alterna vista Coluna (cards, padrão) / Tabela (grade real) -- mesmo
     // botão único (ícone+rótulo) do módulo genérico, ver RecordTable.kt e
     // o comentário completo em DomainListScreen.kt.

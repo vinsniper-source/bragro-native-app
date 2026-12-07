@@ -550,7 +550,9 @@ fun domainProgressCellInfo(domainId: String, key: String, record: Map<String, St
         if (orcado == null || orcado == 0.0) return null
         val realizado = num("custoRealizado") ?: 0.0
         val value = (realizado / orcado) * 100
-        return DomainProgressInfo(value, budgetBarTone(value))
+        // v470 (mockup v499, item 4) -- mostra o valor em R$ e o % do orçado (antes só o %).
+        val brl = com.bragro.mobile.ui.i18n.MoedaApp.formatar(realizado)
+        return DomainProgressInfo(value, budgetBarTone(value), label = "$brl · ${Math.round(value)}% do orçado")
     }
     if (domainId == "contratos" && key == "valorPago") {
         val total = num("valorR")
