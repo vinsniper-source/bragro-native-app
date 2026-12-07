@@ -493,7 +493,7 @@ fun FinanceiroScreen(
                 FinBlockSpec("Operações", MaterialTheme.typography.titleSmall, vertical = false, badgeCount = pendingVisibleCount) {
                     if (!isQuickView) {
                         ModuleIconButton(
-                            ModuleIconItem("calculators", Icons.Outlined.Calculate, "Calculadoras", active = expandedBlocks["calculators"] == true),
+                            ModuleIconItem("calculators", Icons.Outlined.Calculate, "Calcular", active = expandedBlocks["calculators"] == true),
                         ) { expandedBlocks["calculators"] = expandedBlocks["calculators"] != true }
                         // Icone diferente do "Atualizar" -- mesmo icone pra
                         // acoes diferentes na mesma tela confundia, pedido

@@ -73,7 +73,7 @@ private fun palavra(p: String, maiuscula: Boolean, proprio: Boolean): String {
 }
 
 private val CAMPO_PROPRIO = Regex(
-    "^(local|fazenda|fazendas|propriedade|sitio|destino|origemFazenda|entidade|entidades|fornecedor|fornecedores|cliente|clientes|responsavel|responsaveis|pessoa|pessoas|colaborador|colaboradores|funcionario|motorista|operador|tecnico|agronomo|comprador|vendedor|transportadora|emitente|destinatario|favorecido|banco|bancos|marca|marcas|fabricante|cidade|municipio|nome)",
+    "^(local|fazenda|fazendas|propriedade|sitio|destino|origemFazenda|entidade|entidades|fornecedor|fornecedores|cliente|clientes|responsavel|responsaveis|pessoa|pessoas|colaborador|colaboradores|funcionario|motorista|operador|tecnico|agronomo|comprador|vendedor|transportadora|transportador|emitente|piloto|proprietario|empresa|seguradora|destinatario|favorecido|banco|bancos|marca|marcas|fabricante|cidade|municipio|nome)",
     RegexOption.IGNORE_CASE,
 )
 

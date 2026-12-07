@@ -264,7 +264,7 @@ fun PrescricaoScreen(onBack: () -> Unit, onNovo: () -> Unit = {}, viewModel: Pre
     val exportandoId by viewModel.exportandoId
     var expandidoId by remember { mutableStateOf<String?>(null) }
     var erroExportacao by remember { mutableStateOf<String?>(null) }
-    var lancAberto by remember { mutableStateOf(false) }
+    var lancAberto by remember { mutableStateOf(true) } // v471 (mockup v502, a) -- registros já aparecem
     // Item 2 (v34): SHP e ISO-XML saem da barra e viram botões que exportam a
     // prescrição expandida na lista (toque no cabeçalho para expandir).
     val exportarExpandida: (Boolean) -> Unit = { iso ->

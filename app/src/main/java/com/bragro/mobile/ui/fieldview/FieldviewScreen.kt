@@ -507,7 +507,7 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
     // usuário. Aberto pelo botão "+" nas abas Talhões e Fazendas/KML.
     var manualDialogOpen by remember { mutableStateOf(false) }
     // v40 -- a lista de talhões só aparece depois de tocar no ícone Talhões.
-    var listaAberta by remember { mutableStateOf(false) }
+    var listaAberta by remember { mutableStateOf(true) } // v471 (mockup v502, a) -- registros já aparecem
     var prestadoraAberta by remember { mutableIntStateOf(0) }
 
     val kmlPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -1018,7 +1018,7 @@ fun MapaTalhoesEmbutido(fazendaPadraoId: String?, onFechar: () -> Unit, viewMode
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Map, label = "Mapa", active = true, onClick = {})
-            com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.UploadFile, label = "Importar KML", onClick = { kmlPicker.launch(arrayOf("*/*")) })
+            com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.UploadFile, label = "Importar", onClick = { kmlPicker.launch(arrayOf("*/*")) })
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onFechar) { Text("✕ Fechar mapa") }
         }

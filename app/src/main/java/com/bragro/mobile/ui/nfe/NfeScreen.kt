@@ -509,7 +509,7 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
     // menu "Compartilhar" já confirma visualmente que o .zip foi gerado).
     var showXmlLote by remember { mutableStateOf(false) }
     var showCertificado by remember { mutableStateOf(false) }
-    var lancAberto by remember { mutableStateOf(false) }
+    var lancAberto by remember { mutableStateOf(true) } // v471 (mockup v502, a) -- registros já aparecem
     var erroXmlLote by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     // v139 -- emissão nativa.

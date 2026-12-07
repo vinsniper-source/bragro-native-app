@@ -124,9 +124,9 @@ fun FarmSelectorButton(showLabel: Boolean = false, asPill: Boolean = false, onCh
             modifier = Modifier.fillMaxWidth().clickable { menuOpen = true }.padding(horizontal = 10.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = if (selected != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
             androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
-            Text(selected?.let { exibirTexto(it, true) } ?: "Fazenda", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Fazenda", color = if (selected != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     } else if (showLabel) {
         Column(

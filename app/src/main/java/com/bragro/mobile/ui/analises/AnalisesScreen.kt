@@ -819,7 +819,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
     // (DomainListScreen/FinanceiroScreen) e agora também no DRE. Começa
     // FECHADO -- pedido do usuário ("sempre aparecer a tela vazia, só
     // expandir quando clicar no ícone").
-    var contentExpanded by remember { mutableStateOf(false) }
+    var contentExpanded by remember { mutableStateOf(true) } // v471 (mockup v502, a) -- registros já aparecem
     var graficosOpen by remember { mutableStateOf(false) }
     // Tabela/Coluna -- mesmo botão único (achado de auditoria, pedido do
     // usuário: "coloque em todos os módulos"). Análises não tem um registro

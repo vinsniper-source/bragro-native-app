@@ -623,7 +623,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
     var extratoAberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
     val context = LocalContext.current
     var filtrosOpen by remember { mutableStateOf(true) } // v458 (mockup v460) -- filtros já abertos
-    var contentExpanded by remember { mutableStateOf(false) }
+    var contentExpanded by remember { mutableStateOf(true) } // v471 (mockup v502, a) -- registros já aparecem
     // Tabela/Coluna -- mesmo botão único (achado de auditoria, pedido do
     // usuário: "coloque em todos os módulos"). Reaproveita a mesma
     // exportação (LIVRO_CAIXA_EXPORT_COLUMNS/livroCaixaExportRecords) já
@@ -633,8 +633,8 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
     var tableView by remember { mutableStateOf(false) }
     val tableHScroll = remember { androidx.compose.foundation.ScrollState(0) }
     var produtorRuralOpen by remember { mutableStateOf(false) } // v468 (mockup v497, item 9) -- oculto; abre pela lista Dados
-    var anoAberto by remember { mutableStateOf(false) }
-    var contaAberta by remember { mutableStateOf(false) } // v469 (mockup v498, item 9) // v468 -- Ano (calendário) oculto; abre pela lista Dados
+    var anoAberto by remember { mutableStateOf(true) } // v471 (mockup v502, item 2) -- já aparece
+    var contaAberta by remember { mutableStateOf(true) } // v471 -- já aparece // v469 (mockup v498, item 9) // v468 -- Ano (calendário) oculto; abre pela lista Dados
     androidx.compose.runtime.LaunchedEffect(produtorRuralOpen) {
         if (produtorRuralOpen && produtorRural == null) viewModel.loadProdutorRural()
     }
@@ -726,11 +726,11 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                     // Produtor Rural / IRPF -- pedido do usuário ("implemente
                     // tudo que falta ainda para o app native da
                     // plataforma"): atalho pro card que faltava por completo.
-                    LabeledIconButton(icon = Icons.Outlined.AccountBalance, label = banco?.let { "Conta: $it" } ?: "Conta", onClick = { contaAberta = !contaAberta; if (contaAberta) filtrosOpen = true })
+                    LabeledIconButton(icon = Icons.Outlined.AccountBalance, label = "Conta", onClick = { contaAberta = !contaAberta; if (contaAberta) filtrosOpen = true })
                     LabeledIconButton(icon = Icons.Outlined.CalendarMonth, label = "Ano $ano", onClick = { anoAberto = !anoAberto; if (anoAberto) filtrosOpen = true })
                     LabeledIconButton(
                         icon = Icons.Outlined.Badge,
-                        label = "Produtor Rural",
+                        label = "Produtor",
                         tint = if (produtorRuralOpen) MaterialTheme.colorScheme.primary else androidx.compose.material3.LocalContentColor.current,
                         onClick = { produtorRuralOpen = !produtorRuralOpen },
                     )
@@ -766,7 +766,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
             } } }
             if (filtrosOpen) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // v471 -- espaço até os blocos
                         // v275 (mockup v330) -- um campo por linha.
                         if (anoAberto) AnoDropdown(ano) { viewModel.setAno(it) }
                         if (contaAberta) BancoDropdown(banco, data?.contas?.map { it.banco }.orEmpty()) { viewModel.setBanco(it) } // v469 -- Conta oculta; abre pela lista Dados

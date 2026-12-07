@@ -369,7 +369,13 @@ fun DomainListScreen(
     val records = remember(recordsTodos, subAtual) { subAtual?.filtro?.let { f -> recordsTodos.filter(f) } ?: recordsTodos }
     var escolhendoSub by remember { mutableStateOf(false) }
     val escolhaSub = subAtual?.escolher
-    if (escolhendoSub && escolhaSub != null) EscolherRegistroSub(escolhaSub, records, onFechar = { escolhendoSub = false }) { id ->
+    // v471 (mockup v503) -- no RH, "＋ Novo colaborador" volta para Colaboradores e abre o cadastro completo.
+    val novoNaEscolha: (() -> Unit)? = if (domainId == "rh" && escolhaSub?.titulo == "colaborador") ({
+        escolhendoSub = false
+        subsDoModulo.firstOrNull()?.let { Submodulos.atual[domainId] = it.id }
+        onNewRecord()
+    }) else null
+    if (escolhendoSub && escolhaSub != null) EscolherRegistroSub(escolhaSub, records, onFechar = { escolhendoSub = false }, onNovo = novoNaEscolha) { id ->
         escolhendoSub = false
         onEditRecord(id)
     }
@@ -586,7 +592,7 @@ fun DomainListScreen(
             androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalFecharLista provides {}) {
             LabeledIconButton(
                 icon = com.bragro.mobile.ui.domain.IconesVazados.ViewList,
-                label = tipoLanc ?: "Registros",
+                label = "Registros", // v471 (mockup v501) -- o tipo escolhido fica marcado no menu
                 active = allExpanded,
                 onClick = { if (allExpanded) { allExpanded = false; cardOverrides.clear() } else lancMenu = true },
             )
@@ -715,6 +721,14 @@ fun DomainListScreen(
                             }
                             // v444 (mockup v444b aprovado) -- ícone do submódulo com ＋: lançamento novo (já com a
                             // operação na Pecuária) ou, onde o lançamento já existe, escolher o registro.
+                            // v471 (mockup v503) -- onde o lançamento já existe (escolher o registro), lápis verde
+                            // em vez do ＋; com um registro só, abre direto o formulário dele.
+                            if (subAtual?.escolher != null) com.bragro.mobile.ui.domain.BotaoTopo(onClick = {
+                                val unico = records.singleOrNull()?.get("id")
+                                if (unico != null) onEditRecord(unico) else escolhendoSub = true
+                            }, descricao = "Preencher") {
+                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+                            } else
                             com.bragro.mobile.ui.domain.NovoModuloIcone(domainId, icone = subAtual?.icone, onClick = {
                                 val sub = subAtual
                                 when {
@@ -1009,7 +1023,7 @@ fun DomainListScreen(
                         }
                     }
                     val operacoesBlock = ModuleBlockSpec("Operações", vertical = false, badgeCount = pendingVisibleCount, footer = revisarFooter) {
-                        if (domainId == "estoque") onOpenReconciliacaoEstoque?.let { abrir -> LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconeAjustarFisicoFiscal, label = "Ajustar Físico x Fiscal", onClick = abrir) }
+                        if (domainId == "estoque") onOpenReconciliacaoEstoque?.let { abrir -> LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconeAjustarFisicoFiscal, label = "Ajustar", onClick = abrir) }
                         LabeledIconButton(
                             icon = Icons.Outlined.Refresh,
                             label = "Atualizar",
@@ -1030,7 +1044,7 @@ fun DomainListScreen(
                             LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.QrCode2, label = "Pix", onClick = { pixConfigAberto = true })
                         }
                         if (domainId == "cotacoesfornecedores") {
-                            LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.Balance, label = "Prioridade", onClick = { prioridadeAberta = true })
+                            LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.Tune, label = "Prioridade", onClick = { prioridadeAberta = true })
                         }
                         com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
                     }
@@ -1123,7 +1137,7 @@ fun DomainListScreen(
                             // usuário (gap analysis). Mesmo padrão de bloco
                             // colapsável do "Previsão" acima.
                             ModuleIconButton(
-                                ModuleIconItem("clima-spray", Icons.Outlined.Air, "Pulverização", active = expandedBlocks["clima-spray"] == true),
+                                ModuleIconItem("clima-spray", Icons.Outlined.Air, "Pulverizar", active = expandedBlocks["clima-spray"] == true),
                             ) { expandedBlocks["clima-spray"] = expandedBlocks["clima-spray"] != true }
                             ModuleIconButton(
                                 ModuleIconItem("clima-gdd", androidx.compose.material.icons.Icons.Outlined.DeviceThermostat, "Graus", active = expandedBlocks["clima-gdd"] == true),
@@ -1142,7 +1156,7 @@ fun DomainListScreen(
                     // recalcular área) -- personalização confirmada por
                     // imagem, módulo por módulo.
                     val operacoesBlock = ModuleBlockSpec("Operações", vertical = false, badgeCount = pendingVisibleCount, footer = revisarFooter) {
-                        if (domainId == "estoque") onOpenReconciliacaoEstoque?.let { abrir -> LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconeAjustarFisicoFiscal, label = "Ajustar Físico x Fiscal", onClick = abrir) }
+                        if (domainId == "estoque") onOpenReconciliacaoEstoque?.let { abrir -> LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconeAjustarFisicoFiscal, label = "Ajustar", onClick = abrir) }
                         if (domainId == "safra") {
                             ModuleIconButton(
                                 ModuleIconItem("recalcular-area", Icons.Outlined.Autorenew, "Área"),
@@ -1166,7 +1180,7 @@ fun DomainListScreen(
                         }
                         if (domainId == "safra" || domainId == "colheita") {
                             ModuleIconButton(
-                                ModuleIconItem("calculators", Icons.Outlined.Calculate, "Calculadoras", active = expandedBlocks["calculators"] == true),
+                                ModuleIconItem("calculators", Icons.Outlined.Calculate, "Calcular", active = expandedBlocks["calculators"] == true),
                             ) { expandedBlocks["calculators"] = expandedBlocks["calculators"] != true }
                         }
                         if (domainId == "frota") {
@@ -1302,7 +1316,7 @@ fun DomainListScreen(
                     ) { expandedBlocks["charts"] = expandedBlocks["charts"] != true }
                     if (showCalc) {
                         ModuleIconButton(
-                            ModuleIconItem("calculators", Icons.Outlined.Calculate, "Calculadoras", active = expandedBlocks["calculators"] == true),
+                            ModuleIconItem("calculators", Icons.Outlined.Calculate, "Calcular", active = expandedBlocks["calculators"] == true),
                         ) { expandedBlocks["calculators"] = expandedBlocks["calculators"] != true }
                     }
                     if (showClima) {
@@ -1310,7 +1324,7 @@ fun DomainListScreen(
                             ModuleIconItem("clima-weather", Icons.Outlined.WbSunny, "Previsão", active = expandedBlocks["clima-weather"] == true),
                         ) { expandedBlocks["clima-weather"] = expandedBlocks["clima-weather"] != true }
                         ModuleIconButton(
-                            ModuleIconItem("clima-spray", Icons.Outlined.Air, "Pulverização", active = expandedBlocks["clima-spray"] == true),
+                            ModuleIconItem("clima-spray", Icons.Outlined.Air, "Pulverizar", active = expandedBlocks["clima-spray"] == true),
                         ) { expandedBlocks["clima-spray"] = expandedBlocks["clima-spray"] != true }
                         ModuleIconButton(
                             ModuleIconItem("clima-gdd", androidx.compose.material.icons.Icons.Outlined.DeviceThermostat, "Graus", active = expandedBlocks["clima-gdd"] == true),
@@ -1692,7 +1706,8 @@ fun DomainListScreen(
                     // `allExpanded` do topo agora só mostra/esconde a lista
                     // inteira (ver `if (allExpanded)` que envolve este `items`).
                     val expanded = cardOverrides[recordId ?: ""] ?: false
-                    val colsToShow = if (expanded) allVisibleCols else summaryCols
+                    // v471 (mockup v502, item 7) -- no RH, nome e função no início do cartão.
+                    val colsToShow = (if (expanded) allVisibleCols else summaryCols).let { cs -> if (domainId == "rh") cs.sortedBy { c -> when (c.key) { "colaborador" -> 0; "funcao" -> 1; else -> 2 } } else cs }
                     // Card não tem onClick pra editar -- pedido do usuário
                     // ("crie individualmente em cada bloco ícone ver, editar
                     // e excluir no lado direito, na vertical"). 4 ícones

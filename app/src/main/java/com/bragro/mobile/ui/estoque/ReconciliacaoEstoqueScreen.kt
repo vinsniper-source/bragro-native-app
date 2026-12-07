@@ -130,7 +130,7 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
     var soDivergencia by remember { mutableStateOf(true) }
     var fCategoria by remember { mutableStateOf<String?>(null) }
     var catMenu by remember { mutableStateOf(false) }
-    var listaAberta by remember { mutableStateOf(false) }
+    var listaAberta by remember { mutableStateOf(true) } // v471 (mockup v502, a) -- registros já aparecem
     val imprimir: () -> Unit = {
         val headers = listOf("Item", "Categoria", "Saldo Fiscal", "Saldo Real", "Diferença")
         val rows = itens.map {
@@ -233,7 +233,7 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
             item(key = "acoes") {
                 com.bragro.mobile.ui.domain.AcoesEmAbas(
                     dados = {
-                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.Aviso, label = "Divergências", active = soDivergencia, badgeCount = divergentes.size, tint = MaterialTheme.colorScheme.onSurface, onClick = { soDivergencia = true })
+                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.Aviso, label = "Diferenças", active = soDivergencia, badgeCount = divergentes.size, tint = MaterialTheme.colorScheme.onSurface, onClick = { soDivergencia = true })
                         com.bragro.mobile.ui.domain.LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.Checklist, label = "Todos", active = !soDivergencia, onClick = { soDivergencia = false }) // v438 -- ícone próprio (antes igual ao Lista)
                         androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                             com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.FilterAlt, label = fCategoria ?: "Categoria", active = fCategoria != null, onClick = { catMenu = true })

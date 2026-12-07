@@ -55,12 +55,14 @@ object Submodulos {
         ),
         "pecuaria" to listOf(
             SubmoduloApp("rebanho", "Rebanho", Icons.Outlined.Pets, listOf("os", "data", "especie", "operacao", "identificacao", "lote", "categoria", "local", "piquete", "responsavel", "observacoes", "status", "brincoEletronicoRfid", "nomeRegistroAnimal", "grauSangue", "raca", "sexo", "dataNascimento", "idadeMeses", "identificacaoPai", "identificacaoMatrizMae", "escoreTemperamento"), novo = true, filtro = null, preset = null, escolher = null),
-            SubmoduloApp("pesagens", "Pesagens e Confinamento", Icons.Outlined.FitnessCenter, listOf("os", "data", "especie", "operacao", "identificacao", "lote", "categoria", "local", "piquete", "responsavel", "observacoes", "status", "pesoKg", "pesoAnteriorKg", "diasDesdeUltimaPesagem", "gmdKgDia", "dataEntradaConfinamento", "dietaFornecida", "consumoMateriaSecaKgDia", "custoDietaDiaR", "diasConfinamento", "conversaoAlimentarKgKg", "escoreTemperamento"), novo = true, filtro = { r -> (r["operacao"] ?: "").uppercase() in setOf("PESAGEM", "CONFINAMENTO") }, preset = mapOf("operacao" to "PESAGEM"), escolher = null),
+            SubmoduloApp("pesagens", "Peso e Confino", Icons.Outlined.FitnessCenter, listOf("os", "data", "especie", "operacao", "identificacao", "lote", "categoria", "local", "piquete", "responsavel", "observacoes", "status", "pesoKg", "pesoAnteriorKg", "diasDesdeUltimaPesagem", "gmdKgDia", "dataEntradaConfinamento", "dietaFornecida", "consumoMateriaSecaKgDia", "custoDietaDiaR", "diasConfinamento", "conversaoAlimentarKgKg", "escoreTemperamento"), novo = true, filtro = { r -> (r["operacao"] ?: "").uppercase() in setOf("PESAGEM", "CONFINAMENTO") }, preset = mapOf("operacao" to "PESAGEM"), escolher = null),
             SubmoduloApp("leite", "Leite", Icons.Outlined.LocalCafe, listOf("os", "data", "especie", "operacao", "identificacao", "lote", "categoria", "local", "piquete", "responsavel", "observacoes", "status", "turnoOrdenha", "producaoLeiteLitros", "teorGorduraPct", "teorProteinaPct", "ccsMilCel"), novo = true, filtro = { r -> (r["operacao"] ?: "").uppercase() in setOf("ORDENHA") }, preset = mapOf("operacao" to "ORDENHA"), escolher = null),
             SubmoduloApp("sanidade", "Sanidade", Icons.Outlined.Vaccines, listOf("os", "data", "especie", "operacao", "identificacao", "lote", "categoria", "local", "piquete", "responsavel", "observacoes", "status", "tipoManejoSanitario", "produtoAplicado", "doseAplicada", "viaAplicacao", "loteFabricacaoMedicamento", "validadeMedicamento", "periodoCarenciaDias", "tipoSuplementacaoRacao", "consumoMedioDiarioKg"), novo = true, filtro = { r -> (r["operacao"] ?: "").uppercase() in setOf("MANEJO SANITÁRIO") }, preset = mapOf("operacao" to "MANEJO SANITÁRIO"), escolher = null),
             SubmoduloApp("reproducao", "Reprodução", Icons.Outlined.Biotech, listOf("os", "data", "especie", "operacao", "identificacao", "lote", "categoria", "local", "piquete", "responsavel", "observacoes", "status", "statusReprodutivo", "dataCobertura", "touroSemenUtilizado", "inseminadorResponsavel", "escoreCondicaoCorporal", "tipoExameDiagnostico", "statusDiagnosticoGestacao", "dataPrevistaParto", "identificacaoPai", "identificacaoMatrizMae"), novo = true, filtro = { r -> (r["operacao"] ?: "").uppercase() in setOf("REPRODUÇÃO") }, preset = mapOf("operacao" to "REPRODUÇÃO"), escolher = null),
             SubmoduloApp("movimentacoes", "Movimentações", Icons.Outlined.Shuffle, listOf("os", "data", "especie", "operacao", "identificacao", "lote", "categoria", "local", "piquete", "responsavel", "observacoes", "status", "dataNascimento", "pesoKg", "origemMovimentacao", "entidade", "quantidadeCabecas", "valorUnitarioR", "valorTotalR", "causaMorteMotivoDescarte"), novo = true, filtro = { r -> (r["operacao"] ?: "").uppercase() in setOf("MOVIMENTAÇÃO", "NASCIMENTO") }, preset = mapOf("operacao" to "MOVIMENTAÇÃO"), escolher = null),
-            SubmoduloApp("outras", "Outras criações", Icons.Outlined.Egg, listOf("os", "data", "especie", "operacao", "identificacao", "lote", "categoria", "local", "piquete", "responsavel", "observacoes", "status", "producaoOvosUnidades", "producaoMelKg", "manejoApicola", "manejoAquicola"), novo = true, filtro = { r -> (r["operacao"] ?: "").uppercase() in setOf("COLETA DE OVOS", "COLETA DE MEL") }, preset = mapOf("operacao" to "COLETA DE OVOS"), escolher = null),
+            // v471 (mockup v502, item 4) -- "Outras criações" desmembrada: Aves (ovos) e Outras criações (mel, peixes).
+            SubmoduloApp("aves", "Aves", Icons.Outlined.Egg, listOf("os", "data", "especie", "operacao", "identificacao", "lote", "categoria", "local", "piquete", "responsavel", "observacoes", "status", "producaoOvosUnidades"), novo = true, filtro = { r -> (r["operacao"] ?: "").uppercase() == "COLETA DE OVOS" }, preset = mapOf("operacao" to "COLETA DE OVOS"), escolher = null),
+            SubmoduloApp("outras", "Outras criações", Icons.Outlined.Spa, listOf("os", "data", "especie", "operacao", "identificacao", "lote", "categoria", "local", "piquete", "responsavel", "observacoes", "status", "producaoMelKg", "manejoApicola", "manejoAquicola"), novo = true, filtro = { r -> (r["operacao"] ?: "").uppercase() == "COLETA DE MEL" }, preset = mapOf("operacao" to "COLETA DE MEL"), escolher = null),
         ),
         "romaneios" to listOf(
             SubmoduloApp("romaneios", "Romaneios", Icons.Outlined.Article, listOf("data", "responsavel", "local", "safra", "cultura", "noContrato", "compradorDestino", "noRomaneio", "transportador", "motorista", "placa", "frotaVeiculo", "pesoBrutoKg", "taraKg", "liquidoKg", "umidade", "impureza", "descontoKg", "liqComercialKg", "liquidoSc", "liquidoTon", "armazemDestino", "siloOrigem", "dataEntrega", "fotoTicketUrl", "ocrStatus"), novo = true, filtro = null, preset = null, escolher = null),
@@ -120,7 +122,7 @@ fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modi
                     val o = linha.getOrNull(i)
                     if (o == null) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); continue }
                     val ativo = marcadas?.contains(o.id) ?: (o.id == selecionada)
-                    Column(Modifier.weight(1f).clickable { onSelect(o.id) }.padding(top = 4.dp)) {
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp).clickable { onSelect(o.id) }.padding(top = 4.dp)) { // v471 (mockup v502, item 3) -- traço mais curto
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
                             if (o.icone != null) {
                                 IconeNegrito(o.icone, contentDescription = null, tint = cs.onSurface, size = 16.dp)
@@ -154,13 +156,13 @@ fun SubmodulosAbas(subs: List<SubmoduloApp>, selecionado: String, onSelect: (Str
 /** v444 (mockup v444 aprovado) -- ＋ dos submódulos em que o lançamento já existe: escolhe o
  * colaborador / romaneio / saída / bem (pendentes primeiro) e abre o formulário dele. */
 @Composable
-fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?>>, onFechar: () -> Unit, onEscolher: (String) -> Unit) {
+fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?>>, onFechar: () -> Unit, onNovo: (() -> Unit)? = null, onEscolher: (String) -> Unit) {
     var busca by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     fun vazio(v: String?) = v.isNullOrBlank() || v == "false" || v.replace(",", ".").toDoubleOrNull() == 0.0
     fun fmt(v: String?): String = when {
         v.isNullOrBlank() -> ""
         Regex("^\\d{4}-\\d{2}-\\d{2}").containsMatchIn(v) -> isoDateToBr(isoDateOnly(v))
-        else -> exibirTexto(v)
+        else -> exibirTexto(v, true) // v471 (mockup v502, e) -- nomes próprios em caixa normal
     }
     val q = busca.trim().lowercase()
     val lista = registros
@@ -172,7 +174,8 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
         title = { TituloJanela("Escolha o ${escolha.titulo}", onFechar = onFechar) /* v470 (mockup v499, item 5) -- título curto e inteiro */ },
         text = {
             Column {
-                androidx.compose.material3.OutlinedTextField(
+                // v471 (mockup v503) -- busca só com mais de 8 registros.
+                if (registros.size > 8) androidx.compose.material3.OutlinedTextField(
                     value = busca, onValueChange = { busca = it }, singleLine = true,
                     label = { Text("Buscar ${escolha.titulo}") }, modifier = Modifier.fillMaxWidth(),
                 )
@@ -191,6 +194,15 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
                     }
                 }
                 if (lista.isEmpty()) Text("Nada encontrado.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                // v471 (mockup v503) -- "＋ Novo colaborador" no fim da lista (abre o cadastro completo).
+                if (onNovo != null) Row(
+                    Modifier.fillMaxWidth().clickable { onNovo() }.padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.width(18.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+                    Text("Novo ${escolha.titulo}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                }
             }
         },
     )

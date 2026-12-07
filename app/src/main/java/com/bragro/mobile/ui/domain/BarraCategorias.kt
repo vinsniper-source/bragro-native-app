@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -152,12 +153,13 @@ fun ItemLista(icon: ImageVector, label: String, badge: Int = 0, active: Boolean 
                     else -> { marcado = true; onClick() }
                 }
             }
-            .padding(horizontal = 6.dp, vertical = 8.dp),
+            .heightIn(min = 30.dp) // v471 (mockup v502, c) -- ícone e nome na mesma altura
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
-        Text(label, color = cor, style = MaterialTheme.typography.bodySmall, fontWeight = if (ligado) FontWeight.SemiBold else null, maxLines = 2, modifier = Modifier.weight(1f))
+        Text(label, color = cor, style = MaterialTheme.typography.bodySmall.copy(lineHeight = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)), fontWeight = if (ligado) FontWeight.SemiBold else null, maxLines = 2, modifier = Modifier.weight(1f))
         if (badge > 0) Text("$badge", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)
     }
 }

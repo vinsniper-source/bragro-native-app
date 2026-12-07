@@ -195,6 +195,12 @@ class OrcamentoViewModel(app: Application) : AndroidViewModel(app) {
         })
     }
 
+    /** v471 (mockup v502, item 8) -- ＋ no título do bloco: item vazio logo abaixo (mesma fazenda). */
+    fun inserirLinha(i: Int) {
+        val f = linhas.getOrNull(i)?.fazendaId
+        linhas.add((i + 1).coerceAtMost(linhas.size), OrcamentoLinha().apply { if (f != null) fazendaId = f })
+    }
+
     fun removeLinha(i: Int) {
         if (linhas.size > 1) linhas.removeAt(i)
     }
@@ -450,11 +456,23 @@ private fun OrcamentoLinhaCard(
     farms: List<FarmEntity>,
     showRemove: Boolean,
     onRemove: () -> Unit,
+    numero: Int = 1,
+    onAdd: () -> Unit = {},
 ) {
     // Mesmo fundo dos outros campos (v9): cartão branco com borda fina, sem o
     // fundo cinza mais escuro do bloco de itens.
     com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { // v281 (mockup v342) -- 14 dp dentro do bloco
+            // v471 (mockup v502, item 8) -- título do bloco com ＋ verde e a lixeira ao lado.
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Item $numero", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconButton(onClick = onAdd, modifier = Modifier.size(36.dp)) {
+                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 24.dp)
+                }
+                if (showRemove) IconButton(onClick = onRemove, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(20.dp))
+                }
+            }
             ItemFieldBlock {
                 OutlinedTextField(
                     value = linha.item,
@@ -525,11 +543,6 @@ private fun OrcamentoLinhaCard(
                     placeholder = "Selecione",
                     onSelect = { picked -> linha.statusEntrega = picked ?: "RETIRADO" },
                 )
-            }
-            if (showRemove) {
-                IconButton(onClick = onRemove, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(18.dp))
-                }
             }
         }
     }
@@ -824,10 +837,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                         if (uploadingComprovante) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         else androidx.compose.material3.Icon(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoComprovanteUrl != null) "Trocar foto do comprovante/orçamento" else "Foto do comprovante/orçamento (lê os itens)", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
                     }
-                    // v280 (mockup v339 itens 6 e 17) -- sem câmera/⧉ repetidos: só o ＋ (adiciona item a partir do último).
-                    androidx.compose.material3.IconButton(onClick = { viewModel.copiarLinha() }) {
-                        com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp)
-                    }
+                    // v471 (mockup v502, item 8) -- o ＋ foi para o título de cada bloco de item.
                 }
             }
             items(viewModel.linhas.size) { i ->
@@ -837,6 +847,8 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                     farms = farms,
                     showRemove = viewModel.linhas.size > 1,
                     onRemove = { viewModel.removeLinha(i) },
+                    numero = i + 1,
+                    onAdd = { viewModel.inserirLinha(i) },
                 )
             }
             // v1.6.59 -- botão do final virou ✓ na linha do título.

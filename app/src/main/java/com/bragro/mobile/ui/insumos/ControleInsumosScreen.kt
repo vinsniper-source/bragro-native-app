@@ -365,7 +365,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
     var fEst by remember { mutableStateOf<String?>(null) }
     var menuAberto by remember { mutableStateOf<String?>(null) }
     var saldoAberto by remember { mutableStateOf(false) }
-    var listaAberta by remember { mutableStateOf(false) }
+    var listaAberta by remember { mutableStateOf(true) } // v471 (mockup v502, a) -- registros já aparecem
     var controleInternoAberto by remember { mutableStateOf(false) }
     var criticosAbertos by remember { mutableStateOf(false) }
 

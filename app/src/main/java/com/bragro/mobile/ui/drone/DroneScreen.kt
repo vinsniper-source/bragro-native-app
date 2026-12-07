@@ -237,7 +237,7 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
     var showPrestadora by remember { mutableStateOf(false) }
     var tipoFiltro by remember { mutableStateOf<String?>(null) }
     var tipoMenu by remember { mutableStateOf(false) }
-    var lancAberto by remember { mutableStateOf(false) }
+    var lancAberto by remember { mutableStateOf(true) } // v471 (mockup v502, a) -- registros já aparecem
     val context = LocalContext.current
 
     Scaffold(
