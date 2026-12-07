@@ -169,7 +169,7 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onFechar,
         confirmButton = {},
-        title = { TituloJanela("Escolha o ${escolha.titulo}", onFechar = onFechar) // v470 (mockup v499, item 5) -- título curto e inteiro },
+        title = { TituloJanela("Escolha o ${escolha.titulo}", onFechar = onFechar) /* v470 (mockup v499, item 5) -- título curto e inteiro */ },
         text = {
             Column {
                 androidx.compose.material3.OutlinedTextField(
