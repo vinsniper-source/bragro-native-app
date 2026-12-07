@@ -10,6 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.background
@@ -139,7 +141,7 @@ class MainActivity : ComponentActivity() {
                             Modifier
                                 .align(androidx.compose.ui.Alignment.TopCenter)
                                 .fillMaxWidth()
-                                .windowInsetsTopHeight(androidx.compose.foundation.layout.WindowInsets.statusBars)
+                                .windowInsetsTopHeight(WindowInsets.statusBars)
                                 .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f)),
                         )
                     }
