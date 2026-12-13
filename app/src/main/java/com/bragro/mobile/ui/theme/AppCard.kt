@@ -401,5 +401,11 @@ fun appDatePickerColors() = androidx.compose.material3.DatePickerDefaults.colors
 @Composable
 fun blocoCor(): Color {
     val bg = MaterialTheme.colorScheme.background
-    return if (bg.luminance() < 0.5f) androidx.compose.ui.graphics.lerp(bg, Color.White, 0.07f) else bg
+    // v474 (mockup aprovado) -- mesmo tom de bloco da plataforma: escuro #161917, claro = fundo gelo.
+    return if (bg.luminance() < 0.5f) Color(0xFF161917) else bg
 }
+
+/** v474 -- sombra dos blocos: suave no claro, nenhuma no escuro (o tom separa). */
+@Composable
+fun sombraBloco(): androidx.compose.ui.unit.Dp =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.dp else 2.dp

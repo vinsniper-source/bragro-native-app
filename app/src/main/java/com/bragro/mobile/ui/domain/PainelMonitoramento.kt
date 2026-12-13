@@ -524,7 +524,7 @@ fun PainelMonitoramento(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+            .border(0.75.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surface),
     ) {
         Row(

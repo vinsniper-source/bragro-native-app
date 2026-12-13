@@ -76,8 +76,10 @@ fun BarraCategoriasLista(
     var aberta by remember { mutableStateOf<Int?>(null) }
     val verde = MaterialTheme.colorScheme.primary
     val texto = MaterialTheme.colorScheme.onSurface
-    val borda = MaterialTheme.colorScheme.outlineVariant
-    val fundo = MaterialTheme.colorScheme.surface
+    // v474 (mockup aprovado) -- sem borda cinza; bloco no tom da plataforma com sombra suave no claro.
+    val borda = androidx.compose.ui.graphics.Color.Transparent
+    val fundo = com.bragro.mobile.ui.theme.blocoCor()
+    val sombra = com.bragro.mobile.ui.theme.sombraBloco()
     val forma = RoundedCornerShape(8.dp)
     // v470 (mockup v500 aprovado) -- os blocos numa linha só, com a mesma largura; a lista abre
     // logo abaixo do bloco tocado, com a largura dele. Com aviso, só a borda e o número mudam de cor.
@@ -91,6 +93,7 @@ fun BarraCategoriasLista(
                     modifier = Modifier
                         .weight(1f)
                         .height(ALTURA_BLOCO)
+                        .shadow(sombra, forma)
                         .clip(forma)
                         .background(fundo)
                         .border(1.dp, corAviso ?: if (on) verde else borda, forma)

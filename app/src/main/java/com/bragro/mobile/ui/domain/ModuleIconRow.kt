@@ -384,7 +384,7 @@ fun EqualWidthBlockRow(modifier: Modifier = Modifier, drawBackground: Boolean = 
             .then(if (drawBackground && !solto) Modifier.background(blockBg) else Modifier)
             // v64 -- divisoriasCurtas: sem borda própria (quem usa já tem a
             // moldura por fora) e linhas curtas centralizadas entre os itens.
-            .then(if (solto || divisoriasCurtas) Modifier else Modifier.border(1.dp, dividerColor))
+            .then(if (solto || divisoriasCurtas) Modifier else Modifier.border(1.dp, androidx.compose.ui.graphics.Color.Transparent)) // v474 -- sem borda cinza
             .drawBehind {
                 if (solto) return@drawBehind
                 val n = itemCount.intValue

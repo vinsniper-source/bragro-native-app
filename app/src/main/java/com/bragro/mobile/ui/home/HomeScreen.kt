@@ -1174,8 +1174,9 @@ fun HomeScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("Sair") },
-                                leadingIcon = { Icon(Icons.Outlined.Logout, contentDescription = null) },
+                                // v474 (mockup aprovado) -- Sair em laranja.
+                                text = { Text("Sair", color = com.bragro.mobile.ui.domain.corAtencao(), fontWeight = FontWeight.SemiBold) },
+                                leadingIcon = { Icon(Icons.Outlined.Logout, contentDescription = null, tint = com.bragro.mobile.ui.domain.corAtencao()) },
                                 onClick = { userMenuOpen = false; viewModel.logout(onLoggedOut) },
                             )
                         }
@@ -1766,7 +1767,8 @@ fun HomeScreen(
                                 androidx.compose.material3.Surface(
                                     onClick = b.onClick,
                                     shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.background,
+                                    color = com.bragro.mobile.ui.theme.blocoCor(),
+                                    shadowElevation = com.bragro.mobile.ui.theme.sombraBloco(),
                                     border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent),
                                     modifier = if (botoesSetor.size == 1) Modifier.width(170.dp) else Modifier.weight(1f),
                                 ) {
@@ -3369,7 +3371,9 @@ private fun KpiMini(kpi: Kpi, modifier: Modifier = Modifier) {
     androidx.compose.material3.Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.background,
+        // v474 (mockup aprovado) -- indicador dentro de um bloco, no tom da plataforma.
+        color = com.bragro.mobile.ui.theme.blocoCor(),
+        shadowElevation = com.bragro.mobile.ui.theme.sombraBloco(),
         border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent),
     ) {
         // v427 (mockup aprovado) -- todos os KPIs com a MESMA altura: nome (até 2 linhas)
@@ -3522,7 +3526,7 @@ private fun ClimaResumo(clima: com.bragro.mobile.data.model.WeatherData, onClick
     val cs = MaterialTheme.colorScheme
     val laranja = androidx.compose.ui.graphics.Color(0xFFD97706)
     val br = java.util.Locale("pt", "BR")
-    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
+    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = com.bragro.mobile.ui.theme.blocoCor()), elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = com.bragro.mobile.ui.theme.sombraBloco()), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
         // v285 (mockup v359b) -- Clima minimalista: título e aviso numa linha, temperatura
         // e resumo noutra, 4 dias sem ícones e pulverização.
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -3592,7 +3596,7 @@ private fun CotacoesResumo(com: com.bragro.mobile.data.model.CommodityQuotesData
     val cs = MaterialTheme.colorScheme
     val laranja = androidx.compose.ui.graphics.Color(0xFFD97706)
     val br = java.util.Locale("pt", "BR")
-    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
+    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = com.bragro.mobile.ui.theme.blocoCor()), elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = com.bragro.mobile.ui.theme.sombraBloco()), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // v292 (mockup v385) -- padrão da plataforma: ícone + título, fonte à direita, dados uma linha abaixo.
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {

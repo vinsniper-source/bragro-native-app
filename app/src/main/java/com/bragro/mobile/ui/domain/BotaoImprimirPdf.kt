@@ -53,7 +53,7 @@ fun PrintPdfSegmentedButton(
             .then(if (preencher) Modifier.fillMaxWidth() else Modifier)
             .height(IntrinsicSize.Min)
             .clip(forma)
-            .border(1.dp, borda, forma),
+            .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, forma),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Segmento(IconesVazados.Print, "Imprimir", rotulos, compacto, preencher, onPrint)

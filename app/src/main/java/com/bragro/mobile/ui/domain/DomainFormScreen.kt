@@ -2269,7 +2269,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
             com.bragro.mobile.ui.domain.OpcoesPadrao(listOfNotNull(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma em todas"), if (n > 1) com.bragro.mobile.ui.domain.OpcaoPadrao("parcela", "Por parcela") else null, com.bragro.mobile.ui.domain.OpcaoPadrao("varias", "Várias fazendas")), fazModo) { fazModo = it }
         }
         if (varias) {
-            Column(Modifier.fillMaxWidth().border(1.dp, borda, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Fazendas do rateio", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     com.bragro.mobile.ui.theme.DicaInfo("Já vêm todas as fazendas ativas; tire as que não entram. O % é calculado sozinho pela área (ha) do cadastro.")
@@ -2301,7 +2301,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
             }
         }
         linhas.forEachIndexed { i, (v, l, a) ->
-            Column(Modifier.fillMaxWidth().border(1.dp, borda, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}/$n", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
                     if (n > 1) {
