@@ -244,6 +244,7 @@ private fun EntrarPainelApp(onBack: () -> Unit, onLiberado: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewModel) {
     LaunchedEffect(Unit) { viewModel.carregar() }
