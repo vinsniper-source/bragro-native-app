@@ -227,7 +227,7 @@ fun ProviderIntegrationCard(
                     // token digitado salva (o servidor testa ao salvar); sem
                     // token, testa a credencial já salva.
                     val digitado = provedor.isNotBlank() && apiKey.isNotBlank()
-                    OutlinedButton(
+                    OutlinedButton(border = null, 
                         modifier = Modifier.weight(1f),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                         enabled = busy == null && (digitado || conectado),
@@ -248,7 +248,7 @@ fun ProviderIntegrationCard(
                     }
                 }
                 if (conectado) {
-                    OutlinedButton(enabled = busy == null, onClick = onDisconnect) {
+                    OutlinedButton(border = null, enabled = busy == null, onClick = onDisconnect) {
                         if (busy == IntegrationBusy.DESCONECTANDO) CircularProgressIndicator(modifier = Modifier.height(18.dp)) else Text("Desconectar")
                     }
                 }
@@ -299,7 +299,7 @@ fun ProviderIntegrationCard(
                 // botão interno duplicava o do diálogo ("tem dois botões
                 // fechar", pedido do usuário).
                 if (showCloseButton) {
-                    OutlinedButton(onClick = { open = false }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(border = null, onClick = { open = false }, modifier = Modifier.fillMaxWidth()) {
                         Text("Fechar")
                     }
                 }

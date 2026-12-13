@@ -614,11 +614,11 @@ private fun AssinaturaCard(org: JsonObject?, stripeAtivo: Boolean, onCheckout: (
         if (stripeAtivo) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
                 listOf("STARTER", "PRO", "ENTERPRISE").forEach { plano ->
-                    OutlinedButton(onClick = { onCheckout(plano) }) { Text("Assinar $plano") }
+                    OutlinedButton(border = null, onClick = { onCheckout(plano) }) { Text("Assinar $plano") }
                 }
             }
             if (hasStripeCustomer) {
-                androidx.compose.material3.OutlinedButton(onClick = onPortal, modifier = Modifier.padding(top = 8.dp)) { Text("Gerenciar assinatura") }
+                androidx.compose.material3.OutlinedButton(border = null, onClick = onPortal, modifier = Modifier.padding(top = 8.dp)) { Text("Gerenciar assinatura") }
             }
             Text(
                 "Abre a página de pagamento no navegador.",

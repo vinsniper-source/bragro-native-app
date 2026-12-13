@@ -161,7 +161,7 @@ fun RastreioLoteBloco(romaneioId: String) {
                 Text("⬅ Semente: " + listOfNotNull(s.s("item"), s.s("variedade")?.let { "cultivar $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
             }
             Text("➡ Comprador: ${destino?.s("comprador") ?: "—"}" + (destino?.s("contrato")?.let { " · contrato $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(
+            OutlinedButton(border = null, 
                 enabled = !gerando,
                 onClick = {
                     gerando = true
@@ -184,7 +184,7 @@ fun PacoteContadorBotao(safra: String?) {
     var gerando by remember { mutableStateOf(false) }
     var erro by remember { mutableStateOf<String?>(null) }
     Column {
-        OutlinedButton(
+        OutlinedButton(border = null, 
             enabled = !gerando,
             onClick = {
                 gerando = true

@@ -548,7 +548,9 @@ private fun EquipeCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(fullName ?: email, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                        Text("$email · ${role.lowercase().replace("_", " ")}", style = MaterialTheme.typography.labelSmall) // v275 -- minúsculas
+                        // v473 (igual à plataforma v484) -- nome do papel personalizado ("papel:<nome>").
+                        val papelNome = modulos.firstOrNull { it.startsWith("papel:") }?.removePrefix("papel:")?.takeIf { it.isNotBlank() }
+                        Text("$email · ${papelNome ?: role.lowercase().replace("_", " ")}", style = MaterialTheme.typography.labelSmall) // v275 -- minúsculas
                     }
                     // Bug real encontrado 2026-08-17: este switch nao tinha a
                     // mesma trava do site (seguranca-client.tsx:
@@ -596,7 +598,7 @@ private fun EquipeCard(
                             }
                             if (role != "OWNER") {
                                 Spacer(Modifier.width(8.dp))
-                                androidx.compose.material3.OutlinedButton(onClick = { senhaPara = id to email }, enabled = !busy) { Text("Definir nova senha") }
+                                androidx.compose.material3.OutlinedButton(border = null, onClick = { senhaPara = id to email }, enabled = !busy) { Text("Definir nova senha") }
                             }
                         }
                     }
@@ -648,7 +650,7 @@ private fun EquipeCard(
                         enabled = !busy && inviteEmail.contains("@") && (inviteModo != "senha" || inviteSenha.length >= 8),
                     ) { Text(if (inviteModo == "senha") "Criar acesso" else "Enviar convite") }
                     Spacer(Modifier.width(8.dp))
-                    androidx.compose.material3.OutlinedButton(onClick = { showInviteForm = false }) { Text("Cancelar") }
+                    androidx.compose.material3.OutlinedButton(border = null, onClick = { showInviteForm = false }) { Text("Cancelar") }
                 }
             }
         }

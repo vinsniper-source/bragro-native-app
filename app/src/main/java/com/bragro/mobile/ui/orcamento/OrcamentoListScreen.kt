@@ -652,7 +652,7 @@ val headers = listOf("Data", "Nº Orçamento", "Requisição", "Autorizado por",
                 }
                 erro != null && orcamentos.isEmpty() -> {
                     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        OutlinedButton(onClick = { viewModel.carregar() }) { Text("Tentar novamente") }
+                        OutlinedButton(border = null, onClick = { viewModel.carregar() }) { Text("Tentar novamente") }
                     }
                 }
                 filtered.isEmpty() -> {

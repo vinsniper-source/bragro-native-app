@@ -299,7 +299,7 @@ internal fun EmitirNfeAppDialog(
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (pending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                OutlinedButton(onClick = { onSalvar(montar(), false) }, enabled = !pending) { Text("Salvar rascunho") }
+                OutlinedButton(border = null, onClick = { onSalvar(montar(), false) }, enabled = !pending) { Text("Salvar rascunho") }
                 Button(onClick = { onSalvar(montar(), true) }, enabled = !pending) { Text("Emitir") }
             }
         },
@@ -340,10 +340,10 @@ internal fun AcoesNotaNativaDialog(
                     }
                 }
                 if (acao == null) {
-                    OutlinedButton(onClick = onDanfe, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text(if (nfce) "DANFE NFC-e (PDF)" else "DANFE (PDF)") }
-                    OutlinedButton(onClick = onXml, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text("XML") }
-                    if (!cancelada && !nfce) OutlinedButton(onClick = { acao = "cce"; texto = "" }, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text("Carta de correção") }
-                    if (!cancelada) OutlinedButton(onClick = { acao = "cancelar"; texto = "" }, enabled = !pending, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(border = null, onClick = onDanfe, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text(if (nfce) "DANFE NFC-e (PDF)" else "DANFE (PDF)") }
+                    OutlinedButton(border = null, onClick = onXml, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text("XML") }
+                    if (!cancelada && !nfce) OutlinedButton(border = null, onClick = { acao = "cce"; texto = "" }, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text("Carta de correção") }
+                    if (!cancelada) OutlinedButton(border = null, onClick = { acao = "cancelar"; texto = "" }, enabled = !pending, modifier = Modifier.fillMaxWidth()) {
                         Text("Cancelar nota", color = MaterialTheme.colorScheme.tertiary)
                     }
                     if (pending) CircularProgressIndicator(Modifier.size(20.dp).align(Alignment.CenterHorizontally), strokeWidth = 2.dp)

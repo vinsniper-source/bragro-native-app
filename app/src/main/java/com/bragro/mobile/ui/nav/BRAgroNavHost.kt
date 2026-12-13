@@ -523,8 +523,11 @@ fun BRAgroNavHost() {
                     // sem passar pelo menu de novo.
                     linkedDomains = if (domainId == "cobrancas" || domainId == "nfse") {
                         listOf("cobrancas" to "Cobranças", "nfse" to "NFS-e")
+                    } else if (domainId == "pecuaria" || domainId == "pastagem") {
+                        // v473 (mockup aprovado) -- abas Pecuária | Pastagem com o traço verde, como na plataforma.
+                        listOf("pecuaria" to "Pecuária", "pastagem" to "Pastagem")
                     } else null,
-                    onSwitchDomain = if (domainId == "cobrancas" || domainId == "nfse") {
+                    onSwitchDomain = if (domainId == "cobrancas" || domainId == "nfse" || domainId == "pecuaria" || domainId == "pastagem") {
                         { target ->
                             navController.navigate(Routes.domainList(target)) {
                                 popUpTo(Routes.HOME)

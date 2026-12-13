@@ -555,7 +555,7 @@ fun BalaoNomeIcone(texto: String, visivel: Boolean, onFechar: () -> Unit) {
             modifier = Modifier
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.background)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                 .padding(horizontal = 10.dp, vertical = 6.dp),
         ) {
             Text(

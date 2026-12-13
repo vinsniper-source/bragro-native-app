@@ -328,7 +328,7 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
                                 if (!hint.isNullOrBlank()) {
                                     Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                OutlinedButton(
+                                OutlinedButton(border = null, 
                                     onClick = { filePicker.launch("*/*") },
                                     enabled = !busy && domainId.isNotBlank(),
                                     modifier = Modifier.fillMaxWidth(),
@@ -400,7 +400,7 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
                                 ) {
                                     Text("Importar ${a.totalRows} linha(s)")
                                 }
-                                OutlinedButton(
+                                OutlinedButton(border = null, 
                                     onClick = { viewModel.backToChoose() },
                                     enabled = !busy,
                                     modifier = Modifier.fillMaxWidth(),

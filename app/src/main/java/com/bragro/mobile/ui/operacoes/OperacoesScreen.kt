@@ -335,7 +335,7 @@ private fun FiltroLista(label: String, valor: String, opcoes: List<Pair<String, 
 private fun KpiBox(label: String, valor: String, sub: String? = null, cor: androidx.compose.ui.graphics.Color? = null, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+            .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(8.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)

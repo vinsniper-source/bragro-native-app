@@ -701,7 +701,7 @@ private fun DesligarDialog(
                 Text("Lâmina aplicada nesta irrigação (mm)", style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("5", "10", "15", "20").forEach { v ->
-                        OutlinedButton(onClick = { lamina = v }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) {
+                        OutlinedButton(border = null, onClick = { lamina = v }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) {
                             Text("$v mm", style = MaterialTheme.typography.labelSmall)
                         }
                     }

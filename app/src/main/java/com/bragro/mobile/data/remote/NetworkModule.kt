@@ -30,6 +30,8 @@ object NetworkModule {
                     chain.request().newBuilder()
                         .header("X-App-Build", BuildConfig.VERSION_CODE.toString())
                         .header("X-App-Versao", BuildConfig.VERSION_NAME)
+                        // v473 -- RH: dados sensíveis liberados pela senha (10 min).
+                        .apply { com.bragro.mobile.data.RhLiberacao.tokenValido()?.let { header("X-Bragro-Rh", it) } }
                         .build()
                 )
             }

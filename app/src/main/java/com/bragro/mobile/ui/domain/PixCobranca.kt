@@ -217,7 +217,7 @@ fun PixCobrancaDialog(cobrancaId: String, onDismiss: () -> Unit) {
                         cm?.setPrimaryClip(ClipData.newPlainText("Pix", p.codigo))
                         Toast.makeText(context, "Código Pix copiado", Toast.LENGTH_SHORT).show()
                     }) { Text("Copiar código") }
-                    OutlinedButton(onClick = {
+                    OutlinedButton(border = null, onClick = {
                         val texto = "Pix ${brl(p.valor ?: 0.0)} — ${p.descricao.orEmpty()}" +
                             (dataBr(p.vencimento)?.let { " (vence $it)" } ?: "") +
                             "\n\nPix copia e cola:\n${p.codigo}"

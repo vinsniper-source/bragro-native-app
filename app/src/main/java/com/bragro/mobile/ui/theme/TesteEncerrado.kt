@@ -83,11 +83,11 @@ fun TesteEncerradoTela() {
                 }
             }
             if (c.email != null) {
-                OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${c.email}"))) } }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(border = null, onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${c.email}"))) } }, modifier = Modifier.fillMaxWidth()) {
                     Text(c.email)
                 }
             }
-            OutlinedButton(
+            OutlinedButton(border = null, 
                 onClick = {
                     scope.launch {
                         runCatching { com.bragro.mobile.data.repo.AuthRepository(context).logout() }

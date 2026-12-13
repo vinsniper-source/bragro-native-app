@@ -1161,7 +1161,7 @@ private fun BoundariesMap(
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .height(300.dp)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+            .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
     ) {
     AndroidView(
         modifier = Modifier.matchParentSize().clipToBounds(),
@@ -1376,7 +1376,7 @@ private fun BoundariesMap(
                         .size(36.dp)
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                         .background(if (ativo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                        .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                         .combinedClickable(
                             onClick = onClick,
                             onLongClick = { android.widget.Toast.makeText(contexto, descricao, android.widget.Toast.LENGTH_SHORT).show() },

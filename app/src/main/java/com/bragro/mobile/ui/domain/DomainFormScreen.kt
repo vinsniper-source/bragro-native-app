@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import android.app.Application
@@ -938,7 +939,7 @@ fun DomainFormScreen(
                         val nExtrasTopo = MULTI_ITEM_FORM[domainId]?.let { m -> viewModel.itensExtras.count { !it[m.chaveItem].isNullOrBlank() } } ?: 0
                         IconButton(onClick = { if (!saving) viewModel.save(domainId, recordId, onSaved) }) {
                             if (saving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Check, contentDescription = if (recordId == null && nExtrasTopo > 0) "Salvar (${nExtrasTopo + 1} itens)" else "Salvar", tint = MaterialTheme.colorScheme.primary, size = 26.dp)
+                            else com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Save, contentDescription = if (recordId == null && nExtrasTopo > 0) "Salvar (${nExtrasTopo + 1} itens)" else "Salvar", tint = MaterialTheme.colorScheme.primary, size = 26.dp)
                         }
                     }
                     Column {

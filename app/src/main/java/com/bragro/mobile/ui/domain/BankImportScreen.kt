@@ -279,7 +279,7 @@ fun BankImportScreen(onBack: () -> Unit, viewModel: BankImportViewModel = viewMo
                             modifier = Modifier.fillMaxWidth(),
                             colors = appFieldColors(),
                         )
-                        OutlinedButton(
+                        OutlinedButton(border = null, 
                             onClick = { filePicker.launch("*/*") },
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),

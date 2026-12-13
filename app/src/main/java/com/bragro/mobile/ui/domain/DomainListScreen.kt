@@ -715,6 +715,8 @@ fun DomainListScreen(
                                     }
                                 }
                                 "pecuaria" -> atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (balança/RFID Bluetooth)") { showIntegracaoDialog = true }
+                                // v473 (mockup aprovado) -- RH: 👁 pede a senha para mostrar os dados sensíveis.
+                                "rh" -> com.bragro.mobile.ui.domain.CadeadoRhApp(onMudou = { viewModel.refresh(domainId) })
                                 "colheita" -> if (onOpenColheitaQr != null) atalho(com.bragro.mobile.ui.domain.IconesVazados.QrCode, "QR Code de Rastreabilidade", onOpenColheitaQr)
                                 // v468 (mockup v497, item 6) -- Estoque sem ⚡ e sem Físico x Fiscal no topo
                                 // (o ⚡ é dos Silos; o Físico x Fiscal foi para a lista de Operações).
@@ -941,6 +943,8 @@ fun DomainListScreen(
             // indicador filtra a lista e rola até os registros.
             val painelBase = calcularPainelModulo(domainId, cfg.label, cfg.columns, recordsFaz, pendentesConferencia = problemasConf.size)
                 ?.let { p -> if (globalFarmField != null && globalFarmSelected != null) p.copy(subtitulo = "⌂ ${FarmSelection.rotuloCurto()} · ${p.subtitulo}") else p }
+            // v473 (mockup aprovado) -- Pecuária: bloco Pastos e currais no topo.
+            if (domainId == "pecuaria") item(key = "pastos") { com.bragro.mobile.ui.domain.PastosCurraisBloco() }
             if (painelBase != null) {
                 item(key = "painel") {
                     val extra = barraFiltroAtivo(records, kpiFiltroAtivo)
@@ -1222,7 +1226,7 @@ fun DomainListScreen(
                     // Arquivos viraram a mesma barra oval alternando
                     // categorias usada no grupo de blocos genérico acima.
                     ModuleCategoryTabs(listOf(dadosBlock, operacoesBlock, arquivosBlock), modifier = Modifier.fillMaxWidth())
-                } else if (linkedDomains != null) {
+                } else if (linkedDomains != null && (domainId == "cobrancas" || domainId == "nfse")) {
                     // Cobranças/NFS-e: linha 2 do módulo em blocos Dados/
                     // Operações/Arquivos (Faturamento+Nuvem+Imprimir já
                     // ficam na linha 1, ver item "linked-domain-switch"
@@ -2016,7 +2020,7 @@ fun DomainListScreen(
                                                         if (dica) "calculado" else "AUTO",
                                                         fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-                                                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))
+                                                            .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(4.dp))
                                                             .clickable { dica = !dica }.padding(horizontal = 3.dp),
                                                     )
                                                 }

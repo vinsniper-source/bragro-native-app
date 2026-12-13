@@ -635,7 +635,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                 )
             }
             item {
-                OutlinedButton(onClick = { viewModel.addLinha() }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(border = null, onClick = { viewModel.addLinha() }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                     Text("Adicionar item")
                 }

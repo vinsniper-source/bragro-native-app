@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -62,7 +63,10 @@ fun SalvarIcone(onClick: () -> Unit, enabled: Boolean = true, loading: Boolean =
     androidx.compose.material3.IconButton(onClick = onClick, enabled = enabled && !loading) {
         if (loading) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         else IconeNegrito(
-            androidx.compose.material.icons.Icons.Outlined.Check,
+            // v473 (mockup aprovado, igual à plataforma v502) -- salvar = disquete;
+            // o ✓ fica só para confirmar/aplicar/enviar.
+            if (Regex("^(confirmar|aplicar|transferir|enviar|ok|concluir|emitir|publicar)", RegexOption.IGNORE_CASE).containsMatchIn(descricao))
+                androidx.compose.material.icons.Icons.Outlined.Check else androidx.compose.material.icons.Icons.Outlined.Save,
             contentDescription = descricao,
             // v272 (site v315, itens 7 e 10) -- sempre no verde da plataforma.
             tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,

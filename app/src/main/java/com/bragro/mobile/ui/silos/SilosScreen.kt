@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.silos
 
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Box
@@ -652,7 +653,7 @@ private fun SiloCard(
             // v399 (mockup aprovado) -- botões de % menores, com mais espaço acima.
             Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 8.dp, end = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(25f to "25%", 50f to "50%", 75f to "75%", 100f to "Cheio").forEach { (v, label) ->
-                    OutlinedButton(onClick = { pct = v }, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp), modifier = Modifier.weight(1f).height(28.dp)) {
+                    OutlinedButton(border = null, onClick = { pct = v }, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp), modifier = Modifier.weight(1f).height(28.dp)) {
                         Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp))
                     }
                 }
@@ -673,7 +674,7 @@ private fun SiloCard(
                         }
                     }
                 }
-                icone(Icons.Outlined.Check, if (estimado && !dirty) "Confirmar" else "Salvar", cs.primary, habilitado = !busy && (dirty || silo.leituraAtrasada || estimado)) { onSalvarRapido(pct.toDouble()) }
+                icone(if (estimado && !dirty) Icons.Outlined.Check else androidx.compose.material.icons.Icons.Outlined.Save, if (estimado && !dirty) "Confirmar" else "Salvar", cs.primary, habilitado = !busy && (dirty || silo.leituraAtrasada || estimado)) { onSalvarRapido(pct.toDouble()) }
                 icone(Icons.Outlined.Thermostat, "Lançar leitura", cs.onSurface, acao = onLeitura)
                 icone(Icons.Outlined.History, "Histórico", cs.onSurface, acao = onHistorico)
                 icone(Icons.Outlined.Edit, "Editar", cs.onSurface, acao = onEdit)

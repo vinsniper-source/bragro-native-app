@@ -344,7 +344,7 @@ private fun CampoPercentual(
             // dentro do botão (o "+" ASCII normalmente aparece, mas ficava
             // estranho um botão com símbolo e outro sem). Ícones Material
             // são vetores, nunca dependem de glifo de fonte.
-            OutlinedButton(
+            OutlinedButton(border = null, 
                 onClick = { onChange((value - 5).coerceIn(min, max)) },
                 modifier = Modifier.size(40.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
@@ -355,7 +355,7 @@ private fun CampoPercentual(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )
-            OutlinedButton(
+            OutlinedButton(border = null, 
                 onClick = { onChange((value + 5).coerceIn(min, max)) },
                 modifier = Modifier.size(40.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),

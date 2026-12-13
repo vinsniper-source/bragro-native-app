@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.basededados
 
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Storage
 import android.app.Application
@@ -757,7 +758,7 @@ private fun FarmsCard(
                             com.bragro.mobile.ui.domain.exibirTexto(t), style = MaterialTheme.typography.labelSmall, maxLines = 1,
                             modifier = Modifier.padding(start = 4.dp)
                                 /* v273 -- sem fundo colorido */
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.extraSmall)
+                                .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, MaterialTheme.shapes.extraSmall)
                                 .padding(horizontal = 6.dp, vertical = 1.dp),
                         )
                         androidx.compose.foundation.layout.FlowRow(
@@ -961,7 +962,7 @@ private fun FarmsCard(
                             },
                             enabled = !busy,
                         ) {
-                            Icon(Icons.Outlined.Check, contentDescription = "Salvar área")
+                            Icon(androidx.compose.material.icons.Icons.Outlined.Save, contentDescription = "Salvar área")
                         }
                     }
                     }
@@ -1068,7 +1069,7 @@ private fun FarmsCard(
                 enabled = !busy,
             ) { Text("Adicionar") }
             Spacer(Modifier.width(8.dp))
-            OutlinedButton(onClick = onSync, enabled = !busy) { Text("Sincronizar locais") }
+            OutlinedButton(border = null, onClick = onSync, enabled = !busy) { Text("Sincronizar locais") }
         }
         if (busy) CircularProgressIndicator(modifier = Modifier.padding(top = 8.dp))
     }
@@ -1352,7 +1353,7 @@ private fun FazendasCadastro(farms: kotlinx.serialization.json.JsonArray?, busy:
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Editar fazenda", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f))
                         IconButton(onClick = { if (enviar(formEdicao!!, id, nome)) { editandoId = null; formEdicao = null } }, enabled = !busy) {
-                            Icon(Icons.Outlined.Check, contentDescription = "Salvar", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                            Icon(androidx.compose.material.icons.Icons.Outlined.Save, contentDescription = "Salvar", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         }
                         IconButton(onClick = { editandoId = null; formEdicao = null }) {
                             Icon(Icons.Outlined.Close, contentDescription = "Cancelar", modifier = Modifier.size(20.dp))
@@ -1406,7 +1407,7 @@ private fun FazendasCadastro(farms: kotlinx.serialization.json.JsonArray?, busy:
                 enabled = !busy,
             ) {
                 if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Outlined.Check, contentDescription = "Cadastrar fazenda", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                else Icon(androidx.compose.material.icons.Icons.Outlined.Save, contentDescription = "Cadastrar fazenda", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
         }
         novas.forEachIndexed { i, form ->

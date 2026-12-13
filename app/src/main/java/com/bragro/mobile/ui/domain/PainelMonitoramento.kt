@@ -568,7 +568,7 @@ fun BarraTile(b: PainelBarra, modifier: Modifier = Modifier) {
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(kpiVerdeFundo())
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+            .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(10.dp))
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {

@@ -344,7 +344,7 @@ fun PrescricaoNovoScreen(onBack: () -> Unit, viewModel: PrescricaoNovoViewModel 
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { viewModel.reset() }) { Text("Lançar outra") }
-                    OutlinedButton(onClick = onBack) { Text("Voltar à lista") }
+                    OutlinedButton(border = null, onClick = onBack) { Text("Voltar à lista") }
                 }
             }
             return@Scaffold

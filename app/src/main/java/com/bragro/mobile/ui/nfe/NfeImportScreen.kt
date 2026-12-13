@@ -317,7 +317,7 @@ fun NfeImportScreen(onBack: () -> Unit, viewModel: NfeImportViewModel = viewMode
                 )
             }
             item {
-                OutlinedButton(onClick = { filePicker.launch("*/*") }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(border = null, onClick = { filePicker.launch("*/*") }, modifier = Modifier.fillMaxWidth()) {
                     Text(fileName ?: "Selecionar arquivo XML")
                 }
             }

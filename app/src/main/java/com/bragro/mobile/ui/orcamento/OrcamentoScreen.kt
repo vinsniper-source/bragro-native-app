@@ -714,7 +714,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                 // de verdade (OrcamentoListScreen.kt, aberta antes deste
                 // form pelo FAB "+"), este botão devolve pra ela em vez de
                 // depender só da seta Voltar do topo.
-                OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(border = null, onClick = onBack, modifier = Modifier.fillMaxWidth()) {
                     Text("Voltar para a lista")
                 }
             }

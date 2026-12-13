@@ -215,7 +215,7 @@ fun ConferenciaCard(
             androidx.compose.foundation.layout.Column(M.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
                 androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text(titulo(id), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 12.5.sp, modifier = M.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    androidx.compose.material3.OutlinedButton(onClick = { onAbrir(id) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 0.dp), modifier = M.height(30.dp)) { Text("Abrir", fontSize = 11.5.sp) }
+                    androidx.compose.material3.OutlinedButton(border = null, onClick = { onAbrir(id) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 0.dp), modifier = M.height(30.dp)) { Text("Abrir", fontSize = 11.5.sp) }
                 }
                 ps.forEach { p ->
                     Text(

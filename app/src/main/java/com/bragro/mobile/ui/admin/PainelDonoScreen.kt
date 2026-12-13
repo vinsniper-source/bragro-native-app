@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.admin
 
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.Login
 import kotlinx.serialization.json.doubleOrNull
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
@@ -175,6 +177,75 @@ private fun Numero(rotulo: String, valor: String, modifier: Modifier) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PainelDonoScreen(onBack: () -> Unit, viewModel: PainelDonoViewModel = viewModel()) {
+    // v473 (mockup aprovado, igual à plataforma v486/v505) -- pede a senha do
+    // dono para entrar; vale por 2 horas enquanto o app estiver aberto.
+    var liberado by remember { mutableStateOf(PainelLiberacao.valido()) }
+    if (!liberado) {
+        EntrarPainelApp(onBack = onBack, onLiberado = { liberado = true })
+        return
+    }
+    PainelDonoConteudo(onBack, viewModel)
+}
+
+private object PainelLiberacao {
+    @Volatile var ate: Long = 0L
+    fun valido() = System.currentTimeMillis() < ate
+}
+
+@Composable
+private fun EntrarPainelApp(onBack: () -> Unit, onLiberado: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val repo = remember { com.bragro.mobile.data.repo.ExtrasRepository(context) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var senha by remember { mutableStateOf("") }
+    var erro by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    fun entrar() {
+        if (senha.isBlank() || busy) return
+        busy = true
+        scope.launch {
+            repo.run("painel_entrar", senha = senha)
+                .onSuccess { r ->
+                    val o = r as? kotlinx.serialization.json.JsonObject
+                    val ok = (o?.get("ok") as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
+                    if (ok) {
+                        val ms = (o?.get("validadeMs") as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: 7_200_000L
+                        PainelLiberacao.ate = System.currentTimeMillis() + ms
+                        onLiberado()
+                    } else erro = (o?.get("erro") as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "Senha incorreta."
+                }
+                .onFailure { erro = it.message ?: "Não foi possível conferir a senha." }
+            busy = false
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center) {
+        com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Painel do dono", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.IconButton(onClick = onBack) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.ChevronLeft, contentDescription = "Voltar", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    androidx.compose.material3.IconButton(onClick = { entrar() }, enabled = !busy && senha.isNotBlank()) {
+                        if (busy) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Login, contentDescription = "Entrar", tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                Text("Confirme sua senha para entrar.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                androidx.compose.material3.OutlinedTextField(
+                    value = senha, onValueChange = { senha = it }, singleLine = true, label = { Text("Senha") },
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                erro?.let { Text(it, color = com.bragro.mobile.ui.domain.corAtencao()) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewModel) {
     LaunchedEffect(Unit) { viewModel.carregar() }
     val d by viewModel.dados
     val carregando by viewModel.carregando
@@ -365,7 +436,7 @@ fun PainelDonoScreen(onBack: () -> Unit, viewModel: PainelDonoViewModel = viewMo
                     ) { Text("Gerar link") }
                     if (link != null) {
                         Text(link!!, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
-                        androidx.compose.material3.OutlinedButton(
+                        androidx.compose.material3.OutlinedButton(border = null, 
                             onClick = {
                                 val envio = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                                     type = "text/plain"
@@ -397,8 +468,8 @@ fun PainelDonoScreen(onBack: () -> Unit, viewModel: PainelDonoViewModel = viewMo
                         if (orgId != null && o["emTeste"]?.jsonPrimitive?.booleanOrNull == true) {
                             val ocupado by viewModel.ocupado
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                                androidx.compose.material3.OutlinedButton(onClick = { viewModel.prorrogar(orgId, 7) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+7 dias") }
-                                androidx.compose.material3.OutlinedButton(onClick = { viewModel.prorrogar(orgId, 15) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+15 dias") }
+                                androidx.compose.material3.OutlinedButton(border = null, onClick = { viewModel.prorrogar(orgId, 7) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+7 dias") }
+                                androidx.compose.material3.OutlinedButton(border = null, onClick = { viewModel.prorrogar(orgId, 15) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+15 dias") }
                                 androidx.compose.material3.IconButton(onClick = { viewModel.ativar(orgId) }, enabled = ocupado == null) {
                                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Check, contentDescription = "Ativar plano", tint = MaterialTheme.colorScheme.primary)
                                 }

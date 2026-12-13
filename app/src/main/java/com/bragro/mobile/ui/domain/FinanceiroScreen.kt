@@ -1091,7 +1091,7 @@ private fun FinanceiroGestaoDropdownButton(view: FinanceiroView, onSelect: (Fina
     var expanded by remember { mutableStateOf(false) }
     val ativo = view in FINANCEIRO_VIEW_GESTAO
     Box(modifier = modifier) {
-        androidx.compose.material3.OutlinedButton(
+        androidx.compose.material3.OutlinedButton(border = null, 
             onClick = { expanded = true },
             shape = androidx.compose.ui.graphics.RectangleShape,
             modifier = Modifier.fillMaxWidth(),

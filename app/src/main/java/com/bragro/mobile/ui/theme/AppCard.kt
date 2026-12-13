@@ -54,10 +54,8 @@ import com.bragro.mobile.ui.domain.cantoBorda
  */
 @Composable
 fun cardBorderColor(): androidx.compose.ui.graphics.Color {
-    val primary = MaterialTheme.colorScheme.primary
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    // Borda cinza neutra, igual à plataforma (--border).
-    return if (isDark) Color(0xFF383838) else Color(0xFFD4D4D4)
+    // v503 (mockup aprovado) -- sem borda em todo o app, igual à plataforma.
+    return Color.Transparent
 }
 
 /** Borda fina (0,5dp) verde adaptável claro/escuro -- volta a pedido do
@@ -80,8 +78,10 @@ fun thinGreenBorder(): BorderStroke = BorderStroke(1.dp, cardBorderColor())
  * origem. */
 @Composable
 private fun greenShadow(shape: Shape): Modifier {
-    // Modelo único (pedido do usuário): borda finíssima, SEM sombra.
-    return Modifier
+    // v503 (mockup aprovado) -- sem borda: no claro o bloco se separa por uma
+    // sombra suave (igual à plataforma); no escuro, pelo tom (ver blocoCor()).
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (dark) Modifier else Modifier.shadow(3.dp, shape, ambientColor = Color(0x22142819), spotColor = Color(0x22142819))
 }
 
 /** Bloco/campo padrão do app (referência: card "Acesso automático via
@@ -153,7 +153,7 @@ fun Card(
     // Card dentro de Card (bloco interno) = tom mais escuro, pra campos e
     // blocos de dentro se destacarem (padrão claro/escuro aprovado).
     val inside = LocalInsideCard.current
-    val resolved = colors ?: if (inside) CardDefaults.cardColors(containerColor = formBlockColor()) else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background) // v287 -- fundo da tela
+    val resolved = colors ?: if (inside) CardDefaults.cardColors(containerColor = formBlockColor()) else CardDefaults.cardColors(containerColor = blocoCor()) // v503 -- fundo da tela; no escuro um tom acima
     val cantoHost = androidx.compose.runtime.remember { com.bragro.mobile.ui.domain.CantoHost() }
     androidx.compose.material3.Card(
         modifier = greenShadow(shape).then(modifier).cantoBorda(cantoHost),
@@ -184,7 +184,7 @@ fun Card(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val inside = LocalInsideCard.current
-    val resolved = colors ?: if (inside) CardDefaults.cardColors(containerColor = formBlockColor()) else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background) // v287 -- fundo da tela
+    val resolved = colors ?: if (inside) CardDefaults.cardColors(containerColor = formBlockColor()) else CardDefaults.cardColors(containerColor = blocoCor()) // v503 -- fundo da tela; no escuro um tom acima
     val cantoHost = androidx.compose.runtime.remember { com.bragro.mobile.ui.domain.CantoHost() }
     androidx.compose.material3.Card(
         onClick = onClick,
@@ -394,3 +394,12 @@ fun appDatePickerColors() = androidx.compose.material3.DatePickerDefaults.colors
     currentYearContentColor = MaterialTheme.colorScheme.primary,
 )
 
+
+
+/** v503 -- cor do bloco: no claro igual ao fundo (separa pela sombra); no
+ *  escuro um tom acima do fundo, como os blocos da plataforma. */
+@Composable
+fun blocoCor(): Color {
+    val bg = MaterialTheme.colorScheme.background
+    return if (bg.luminance() < 0.5f) androidx.compose.ui.graphics.lerp(bg, Color.White, 0.07f) else bg
+}

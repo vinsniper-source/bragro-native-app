@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.home
 
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import com.bragro.mobile.ui.domain.IconeNegrito
@@ -1336,7 +1337,7 @@ fun HomeScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 com.bragro.mobile.ui.domain.IconeNegrito(
-                                    if (reorganizando) Icons.Outlined.Check else Icons.Outlined.DragIndicator,
+                                    if (reorganizando) androidx.compose.material.icons.Icons.Outlined.Save else Icons.Outlined.DragIndicator,
                                     contentDescription = if (reorganizando) "Salvar" else "Reorganizar",
                                     tint = if (reorganizando) MaterialTheme.colorScheme.primary else androidx.compose.material3.LocalContentColor.current,
                                     size = 24.dp,
@@ -1609,7 +1610,7 @@ fun HomeScreen(
                         var confirmarExemplo by remember { mutableStateOf(false) }
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                                .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(8.dp))
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -1766,7 +1767,7 @@ fun HomeScreen(
                                     onClick = b.onClick,
                                     shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
                                     color = MaterialTheme.colorScheme.background,
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent),
                                     modifier = if (botoesSetor.size == 1) Modifier.width(170.dp) else Modifier.weight(1f),
                                 ) {
                                     Row(
@@ -2334,8 +2335,8 @@ private fun ConflitoResolver(item: PendingSyncEntity, viewModel: HomeViewModel) 
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-            androidx.compose.material3.OutlinedButton(enabled = !ocupado, onClick = { ocupado = true; viewModel.manterMeuNoConflito(item.id) }) { Text("Manter o meu") }
-            androidx.compose.material3.OutlinedButton(enabled = !ocupado, onClick = { ocupado = true; viewModel.usarDoServidorNoConflito(item) }) { Text("Usar o do servidor") }
+            androidx.compose.material3.OutlinedButton(border = null, enabled = !ocupado, onClick = { ocupado = true; viewModel.manterMeuNoConflito(item.id) }) { Text("Manter o meu") }
+            androidx.compose.material3.OutlinedButton(border = null, enabled = !ocupado, onClick = { ocupado = true; viewModel.usarDoServidorNoConflito(item) }) { Text("Usar o do servidor") }
         }
     }
 }
@@ -2387,6 +2388,7 @@ private fun BulletinBoardCard(notices: List<NoticeData>, canManage: Boolean, all
                 // v438 (mockup aprovado) -- ✕ no canto superior direito, ao lado do título.
                 if (onFechar != null) { Spacer(Modifier.width(10.dp)); FecharJanelaCompacto(onFechar) } // v439
             }
+            if (!expanded) Text(if (notices.isEmpty()) "Nenhum aviso." else "${notices.size} ${if (notices.size == 1) "aviso" else "avisos"} · último: ${notices.first().titulo}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             if (expanded) {
                 if (notices.isEmpty()) {
                     Text("Nenhum aviso publicado.", style = MaterialTheme.typography.bodySmall)
@@ -2685,7 +2687,7 @@ private fun BarraAjuste(itens: List<Triple<androidx.compose.ui.graphics.vector.I
     Row(
         Modifier
             .background(MaterialTheme.colorScheme.background, RoundedCornerShape(10.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+            .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(10.dp))
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -2694,7 +2696,7 @@ private fun BarraAjuste(itens: List<Triple<androidx.compose.ui.graphics.vector.I
             val tirar = nome == "Tirar"
             Box(
                 Modifier.size(32.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                    .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(8.dp))
                     .pointerInput(nome) {
                         detectTapGestures(onPress = {
                             val job = escopo.launch {
@@ -2885,6 +2887,8 @@ private fun AlertsCard(alerts: List<AlertData>, onOpenDomain: (String) -> Unit, 
                 }
                 if (onFechar != null) { Spacer(Modifier.width(10.dp)); FecharJanelaCompacto(onFechar) } // v439
             }
+            // v473 (mockup aprovado, igual à plataforma v493/v494) -- recolhido mostra só o resumo.
+            if (!expanded) Text(if (alerts.isEmpty()) "Tudo em dia." else alerts.groupBy { it.tipo }.entries.joinToString(" · ") { (t, l) -> "${t.replaceFirstChar { c -> c.uppercase() }} ${l.size}" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             if (expanded) {
                 if (alerts.isEmpty()) {
                     Text("Nenhum alerta no momento. Tudo em dia.", style = MaterialTheme.typography.bodySmall)
@@ -2961,6 +2965,7 @@ private fun ActivityMonitorCard(events: List<ActivityEventData>, onOpenDomain: (
                 }
                 if (onFechar != null) { Spacer(Modifier.width(10.dp)); FecharJanelaCompacto(onFechar) } // v439
             }
+            if (!expanded) Text(if (events.isEmpty()) "Sem atividade ainda." else "${events.size} ${if (events.size == 1) "lançamento" else "lançamentos"} · último: ${events.first().tableLabel}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             if (expanded) {
                 if (events.isEmpty()) {
                     Text("Aguardando atividade da equipe...", style = MaterialTheme.typography.bodySmall)
@@ -3365,7 +3370,7 @@ private fun KpiMini(kpi: Kpi, modifier: Modifier = Modifier) {
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.background,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent),
     ) {
         // v427 (mockup aprovado) -- todos os KPIs com a MESMA altura: nome (até 2 linhas)
         // em cima, com o ícone em negrito, e o número embaixo à direita, numa linha própria.
@@ -3517,7 +3522,7 @@ private fun ClimaResumo(clima: com.bragro.mobile.data.model.WeatherData, onClick
     val cs = MaterialTheme.colorScheme
     val laranja = androidx.compose.ui.graphics.Color(0xFFD97706)
     val br = java.util.Locale("pt", "BR")
-    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { // v275 (mockup v330) -- bloco recolhido com borda
+    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
         // v285 (mockup v359b) -- Clima minimalista: título e aviso numa linha, temperatura
         // e resumo noutra, 4 dias sem ícones e pulverização.
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -3587,7 +3592,7 @@ private fun CotacoesResumo(com: com.bragro.mobile.data.model.CommodityQuotesData
     val cs = MaterialTheme.colorScheme
     val laranja = androidx.compose.ui.graphics.Color(0xFFD97706)
     val br = java.util.Locale("pt", "BR")
-    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { // v275 (mockup v330) -- bloco recolhido com borda
+    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // v292 (mockup v385) -- padrão da plataforma: ícone + título, fonte à direita, dados uma linha abaixo.
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {

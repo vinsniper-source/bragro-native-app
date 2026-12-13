@@ -1,0 +1,231 @@
+package com.bragro.mobile.ui.domain
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.bragro.mobile.data.repo.ExtrasRepository
+import com.bragro.mobile.ui.i18n.Text
+import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/* v473 (mockup aprovado, igual à plataforma v495/v496) -- Pecuária: bloco
+ * "Pastos e currais" (cabeças por piquete, custos, manejos a vencer, peso
+ * médio e prenhez) e o cadastro de piquetes e currais, que abre sozinho na
+ * primeira entrada sem nenhum cadastrado (dá para pular). */
+
+private fun JsonObject.txt(k: String) = this[k]?.jsonPrimitive?.contentOrNull
+private fun JsonObject.num(k: String) = this[k]?.jsonPrimitive?.doubleOrNull
+private fun br(v: Double, casas: Int = 0) = java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { maximumFractionDigits = casas; minimumFractionDigits = 0 }.format(v)
+private fun reais(v: Double) = java.text.NumberFormat.getCurrencyInstance(java.util.Locale("pt", "BR")).format(v)
+private const val PREF = "bragro_prefs"
+private const val PULADO = "piquetes_pulado"
+
+@Composable
+fun PastosCurraisBloco() {
+    val context = LocalContext.current
+    val repo = remember { ExtrasRepository(context) }
+    var dados by remember { mutableStateOf<JsonObject?>(null) }
+    var cadastroAberto by remember { mutableStateOf(false) }
+    var recarga by remember { mutableStateOf(0) }
+    LaunchedEffect(recarga) {
+        repo.run("pastos").onSuccess { r ->
+            val d = r?.jsonObject
+            dados = d
+            val pulado = context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean(PULADO, false)
+            if (recarga == 0 && (d?.num("cadastrados") ?: 0.0) == 0.0 && !pulado) cadastroAberto = true
+        }
+    }
+    val d = dados
+    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Pastos e currais", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                IconButton(onClick = { cadastroAberto = true }) {
+                    IconeNegrito(Icons.Outlined.Edit, contentDescription = "Cadastro de piquetes e currais", tint = MaterialTheme.colorScheme.primary, size = 20.dp)
+                }
+            }
+            if (d == null) {
+                Text("Carregando…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                val pastos = d["pastos"]?.jsonArray.orEmpty()
+                if (pastos.isEmpty()) Text("Nenhum piquete ou curral cadastrado.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                pastos.take(8).forEach { el ->
+                    val p = el.jsonObject
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(p.txt("nome") ?: "—", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            p.txt("detalhe")?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        }
+                        Text("${br(p.num("cabecas") ?: 0.0)} cab.", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                val custos = d["custos"]?.jsonArray.orEmpty().map { it.jsonObject }
+                val totalCusto = custos.sumOf { it.num("valor") ?: 0.0 }
+                if (totalCusto > 0) {
+                    Text("Custos · ${reais(totalCusto)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp))) {
+                        custos.forEachIndexed { i, c ->
+                            val v = (c.num("valor") ?: 0.0)
+                            if (v > 0) Box(Modifier.weight((v / totalCusto).toFloat()).fillMaxHeight().background(MaterialTheme.colorScheme.primary.copy(alpha = 1f - i * 0.22f)))
+                        }
+                    }
+                    Text(custos.filter { (it.num("valor") ?: 0.0) > 0 }.joinToString(" · ") { "${it.txt("rotulo")} ${reais(it.num("valor") ?: 0.0)}" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val manejos = d["manejos"]?.jsonArray.orEmpty()
+                Text("Manejos nos próximos 30 dias: ${manejos.size}", style = MaterialTheme.typography.labelMedium)
+                manejos.take(3).forEach { m -> Text("• ${m.jsonObject.txt("texto") ?: ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Indicador("Peso médio", d.num("pesoMedio")?.let { "${br(it)} kg" } ?: "—", Modifier.weight(1f))
+                    Indicador("Prenhez", "${br(d.num("prenhes") ?: 0.0)} cab.", Modifier.weight(1f))
+                }
+            }
+        }
+    }
+    if (cadastroAberto) PiquetesDialog(onFechar = { mudou ->
+        cadastroAberto = false
+        if (mudou) recarga++ else context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean(PULADO, true).apply()
+    })
+}
+
+@Composable
+private fun Indicador(rotulo: String, valor: String, modifier: Modifier) {
+    com.bragro.mobile.ui.theme.Card(modifier = modifier) {
+        Column(Modifier.padding(10.dp)) {
+            Text(rotulo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+private class PiqueteEdit(nome: String = "", tipo: String = "PIQUETE", areaHa: String = "", capacidade: String = "", forrageira: String = "", val original: String? = null) {
+    var nome by mutableStateOf(nome)
+    var tipo by mutableStateOf(tipo)
+    var areaHa by mutableStateOf(areaHa)
+    var capacidade by mutableStateOf(capacidade)
+    var forrageira by mutableStateOf(forrageira)
+}
+
+@Composable
+fun PiquetesDialog(onFechar: (mudou: Boolean) -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { ExtrasRepository(context) }
+    val scope = rememberCoroutineScope()
+    val itens = remember { mutableStateListOf<PiqueteEdit>() }
+    var carregado by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var erro by remember { mutableStateOf<String?>(null) }
+    var mudou by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        repo.run("piquetes_listar").onSuccess { r ->
+            r?.jsonObject?.get("itens")?.jsonArray.orEmpty().forEach { el ->
+                val o = el.jsonObject
+                val dd = o["dados"]?.jsonObject
+                fun n(k: String) = dd?.get(k)?.jsonPrimitive?.doubleOrNull?.let { br(it, 2) } ?: ""
+                itens.add(PiqueteEdit(o.txt("label") ?: "", dd?.txt("tipo") ?: "PIQUETE", n("areaHa"), n("capacidade"), dd?.txt("forrageira") ?: "", original = o.txt("value")))
+            }
+            if (itens.isEmpty()) itens.add(PiqueteEdit())
+            carregado = true
+        }.onFailure { erro = it.message; carregado = true }
+    }
+    fun salvar() {
+        if (busy) return
+        busy = true
+        scope.launch {
+            val lista = itens.filter { it.nome.isNotBlank() }.map {
+                mapOf("nome" to it.nome, "tipo" to it.tipo, "areaHa" to it.areaHa, "capacidade" to it.capacidade, "fazenda" to "", "forrageira" to it.forrageira, "local" to "")
+            }
+            repo.run("piquetes_salvar", itens = lista)
+                .onSuccess { onFechar(true) }
+                .onFailure { erro = it.message ?: "Não foi possível salvar." }
+            busy = false
+        }
+    }
+    AlertDialog(
+        onDismissRequest = { onFechar(mudou) },
+        modifier = Modifier.fillMaxWidth(0.94f),
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        title = {
+            TituloJanela("Piquetes e currais", onFechar = { onFechar(mudou) }, dica = "Cada piquete ou curral vira opção nos lançamentos da Pecuária.") {
+                IconButton(onClick = { itens.add(PiqueteEdit()) }) { IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar", tint = MaterialTheme.colorScheme.primary, size = 22.dp) }
+                IconButton(onClick = { salvar() }, enabled = !busy) { IconeNegrito(Icons.Outlined.Save, contentDescription = "Salvar", tint = MaterialTheme.colorScheme.primary, size = 22.dp) }
+            }
+        },
+        text = {
+            Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (!carregado) Text("Carregando…", style = MaterialTheme.typography.bodySmall)
+                erro?.let { Text(it, color = corAtencao(), style = MaterialTheme.typography.bodySmall) }
+                itens.forEachIndexed { i, p ->
+                    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    listOf("PIQUETE" to "Piquete", "CURRAL" to "Curral").forEach { (v, l) ->
+                                        Text(l, fontWeight = if (p.tipo == v) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (p.tipo == v) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(vertical = 4.dp).clickable { p.tipo = v })
+                                    }
+                                }
+                                IconButton(onClick = {
+                                    val orig = p.original
+                                    itens.removeAt(i)
+                                    if (orig != null) scope.launch { repo.run("piquetes_excluir", value = orig).onSuccess { mudou = true } }
+                                }) { IconeNegrito(Icons.Outlined.Delete, contentDescription = "Excluir", tint = corAtencao(), size = 20.dp) }
+                            }
+                            OutlinedTextField(value = p.nome, onValueChange = { p.nome = it }, singleLine = true, label = { Text("Nome") }, modifier = Modifier.fillMaxWidth())
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(value = p.areaHa, onValueChange = { p.areaHa = it }, singleLine = true, label = { Text("Área (ha)") }, modifier = Modifier.weight(1f))
+                                OutlinedTextField(value = p.capacidade, onValueChange = { p.capacidade = it }, singleLine = true, label = { Text("Capacidade (cab.)") }, modifier = Modifier.weight(1f))
+                            }
+                            if (p.tipo == "PIQUETE") OutlinedTextField(value = p.forrageira, onValueChange = { p.forrageira = it }, singleLine = true, label = { Text("Forrageira") }, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+        },
+        confirmButton = {},
+    )
+}

@@ -557,7 +557,7 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                 Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(erro ?: "", style = MaterialTheme.typography.bodyMedium)
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(onClick = { viewModel.carregar() }) { Text("Tentar novamente") }
+                    OutlinedButton(border = null, onClick = { viewModel.carregar() }) { Text("Tentar novamente") }
                 }
             } else {
                 val totalValor = invoices.sumOf { it.valorTotal }

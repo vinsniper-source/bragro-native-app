@@ -101,11 +101,11 @@ class NotificacoesWorker(context: Context, params: WorkerParameters) : Coroutine
         private const val ID_RESUMO = 7700
 
         fun enqueuePeriodic(context: Context) {
-            val request = PeriodicWorkRequestBuilder<NotificacoesWorker>(15, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<NotificacoesWorker>(30, TimeUnit.MINUTES) // v473 -- a cada 30 min (menos tráfego no Supabase)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork(UNIQUE_WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+                .enqueueUniquePeriodicWork(UNIQUE_WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
 
         fun criarCanal(context: Context) {
