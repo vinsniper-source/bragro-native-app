@@ -106,7 +106,6 @@ fun CertificadoDigitalCard(modifier: Modifier = Modifier, abertoExterno: android
                 Text("Certificado digital (NF-e / NFS-e)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 if (aberto) com.bragro.mobile.ui.domain.SalvarIcone(onClick = salvarCert, loading = salvando)
                 if (abertoExterno == null) androidx.compose.material3.IconButton(onClick = { aberto = !aberto }) {
-                    androidx.compose.material3.Icon(if (aberto) androidx.compose.material.icons.Icons.Outlined.ExpandLess else androidx.compose.material.icons.Icons.Outlined.Edit, contentDescription = if (aberto) "Recolher" else "Editar")
                 }
             }
             if (aberto) {
@@ -164,7 +163,6 @@ fun CertificadoIconeJanela() {
             title = {
                 com.bragro.mobile.ui.domain.TituloJanela("Certificado", onFechar = { aberto = false }) {
                     androidx.compose.material3.IconButton(onClick = { certAberto.value = !certAberto.value }) {
-                        androidx.compose.material3.Icon(if (certAberto.value) androidx.compose.material.icons.Icons.Outlined.ExpandLess else androidx.compose.material.icons.Icons.Outlined.Edit, contentDescription = if (certAberto.value) "Recolher" else "Editar")
                     }
                 }
             },

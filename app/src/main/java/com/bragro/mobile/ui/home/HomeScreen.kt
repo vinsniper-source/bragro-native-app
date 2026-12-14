@@ -3841,7 +3841,7 @@ private fun AlertaInmetAviso(alertas: List<com.bragro.mobile.data.model.AlertaIn
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Text("ver ›", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = laranja)
+        Text("ver", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = laranja)
     }
     if (aberto) {
         AlertDialog(
@@ -4556,7 +4556,7 @@ private fun DestaquesCard(data: HomeData, updatedAtMillis: Long?, modifier: Modi
                 Row { Text("Talhão mais caro: "); Text("${c.maisCaro.talhao} · ${fmt.format(c.maisCaro.porHa)}", fontWeight = FontWeight.Bold, color = com.bragro.mobile.ui.domain.corAtencao()) }
                 Row { Text("Talhão mais barato: "); Text("${c.maisBarato.talhao} · ${fmt.format(c.maisBarato.porHa)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
                 c.equilibrioScHa?.let { Row { Text("Ponto de equilíbrio: "); Text("${"%.1f".format(java.util.Locale("pt", "BR"), it)} sc/ha", fontWeight = FontWeight.Bold) } }
-                Text("Ver custo por talhão ›", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { verCusto = true }.padding(vertical = 4.dp))
+                Text("Ver custo por talhão", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { verCusto = true }.padding(vertical = 4.dp))
                 if (verCusto) com.bragro.mobile.ui.domain.CustoTalhaoDialog(onDismiss = { verCusto = false })
             }
             // Data/hora da última busca ao vivo -- pedido do usuário

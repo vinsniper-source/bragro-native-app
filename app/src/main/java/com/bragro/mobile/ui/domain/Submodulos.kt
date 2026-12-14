@@ -110,34 +110,40 @@ object Submodulos {
 data class OpcaoPadrao(val id: String, val label: String, val icone: ImageVector? = null)
 
 @Composable
-fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modifier = Modifier, marcadas: Set<String>? = null, onSelect: (String) -> Unit) {
+fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modifier = Modifier, marcadas: Set<String>? = null, laranja: Set<String> = emptySet(), onSelect: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    // v460 (mockups v466–v468 aprovados) -- ícone + nome centralizados no traço; traço e
-    // divisória verdes; mais espaço entre uma linha e outra.
-    val verdeClaro = cs.primary.copy(alpha = 0.45f)
-    // v468 (mockup v497, itens 5/11/12) -- mais espaço entre as linhas de opções e acima/abaixo delas.
-    Column(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    // v480 (mockup aprovado) -- cada opção vira um BLOCO de botão (sem traço embaixo):
+    // escolhida em verde apagado (laranja nas de [laranja], ex.: + Juros), as outras no
+    // cinza dos campos; a barrinha vertical continua separando as duas da linha.
+    val divisoria = cs.primary.copy(alpha = 0.35f)
+    val forma = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+    Column(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         opcoes.chunked(2).forEach { linha ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 for (i in 0 until 2) {
-                    if (i == 1) Box(Modifier.padding(horizontal = 6.dp).width(1.dp).height(18.dp).background(verdeClaro))
+                    if (i == 1) Box(Modifier.padding(horizontal = 6.dp).width(1.5.dp).height(22.dp).background(divisoria))
                     val o = linha.getOrNull(i)
                     if (o == null) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); continue }
                     val ativo = marcadas?.contains(o.id) ?: (o.id == selecionada)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp).clickable { onSelect(o.id) }.padding(top = 4.dp)) { // v471 (mockup v502, item 3) -- traço mais curto
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                            if (o.icone != null) {
-                                IconeNegrito(o.icone, contentDescription = null, tint = cs.onSurface, size = 16.dp)
-                                androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp))
-                            }
-                            Text(
-                                o.label, color = cs.onSurface, maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                    val (corTexto, fundo) = when {
+                        ativo && o.id in laranja -> com.bragro.mobile.ui.theme.corTomCampo(2)
+                        ativo -> com.bragro.mobile.ui.theme.corTomCampo(0)
+                        else -> cs.onSurface to com.bragro.mobile.ui.theme.fundoCampo(false)
+                    }
+                    Row(
+                        Modifier.weight(1f).clip(forma).background(fundo, forma).clickable { onSelect(o.id) }.padding(horizontal = 8.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+                    ) {
+                        if (o.icone != null) {
+                            IconeNegrito(o.icone, contentDescription = null, tint = corTexto, size = 16.dp)
+                            androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp))
                         }
-                        Box(Modifier.fillMaxWidth().height(if (ativo) 2.dp else 1.dp).background(if (ativo) cs.primary else verdeClaro))
+                        Text(
+                            o.label, color = corTexto, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            fontWeight = if (ativo) FontWeight.Bold else FontWeight.Normal,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                 }
             }

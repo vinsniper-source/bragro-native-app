@@ -1109,7 +1109,6 @@ private fun FinanceiroGestaoDropdownButton(view: FinanceiroView, onSelect: (Fina
                 overflow = TextOverflow.Clip,
                 modifier = Modifier.weight(1f),
             )
-            Icon(Icons.Outlined.ExpandMore, contentDescription = null, modifier = Modifier.size(18.dp))
         }
         // Fundo verde (mesma cor do botão quando a conta/visão está
         // selecionada) -- pedido do usuário ("coloque a cor do fundo da

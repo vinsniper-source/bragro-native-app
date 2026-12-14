@@ -1319,7 +1319,6 @@ fun DomainFormScreen(
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp,
                             modifier = Modifier,
                         )
-                        Text("›", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
@@ -2267,7 +2266,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
         Text(if (n > 1) "Parcelas ($n)" else "À vista", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         if (!contrato) rotulo("Juros / desconto", "Escolha + Juros (soma) ou − Desconto (abate) e digite só o valor. Vale para a operação inteira e é dividido entre as parcelas.")
         // v458 (mockup v460/v461 aprovado) -- opções no padrão (2 por linha) e o valor na linha de baixo.
-        if (!contrato) com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desconto")), if (sinal == -1) "d" else "j") { sinal = if (it == "d") -1 else 1 }
+        if (!contrato) com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desconto")), if (sinal == -1) "d" else "j", laranja = setOf("j")) { sinal = if (it == "d") -1 else 1 }
         if (!contrato) CampoReais(jurosTxt, { jurosTxt = it }, Modifier.fillMaxWidth(), rotuloAcess = "Valor do juros ou desconto", sinal = if (sinal == -1) -1 else 1)
         if (viewModel.opBanco()) {
             Row(verticalAlignment = Alignment.CenterVertically) {

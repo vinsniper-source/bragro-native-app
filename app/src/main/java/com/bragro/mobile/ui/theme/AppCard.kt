@@ -98,12 +98,13 @@ private fun greenShadow(shape: Shape): Modifier {
 fun haloBloco(shape: Shape): Modifier {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val base = if (dark) Color.Black else Color(0xFF142819)
-    val passo = if (dark) 0.055f else 0.011f
-    val anel = if (dark) Color.White.copy(alpha = 0.03f) else base.copy(alpha = 0.035f)
+    // v480 (mockup aprovado) -- sombra mais fraca e mais recuada: só ~4 dp, bem clarinha.
+    val passo = if (dark) 0.12f else 0.02f
+    val anel = if (dark) Color.White.copy(alpha = 0.035f) else base.copy(alpha = 0.04f)
     return Modifier.drawBehind {
-        val camadas = 8
+        val camadas = 3
         for (i in camadas downTo 1) {
-            val d = i * 1.25f * density
+            val d = i * 1.33f * density
             translate(-d, -d) {
                 val o = shape.createOutline(androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d), layoutDirection, this)
                 drawOutline(o, base.copy(alpha = passo))

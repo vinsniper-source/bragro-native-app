@@ -2904,7 +2904,7 @@ private fun HistoricoLancamento(domainId: String, recordId: String) {
     }
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Text(
-            "🕘 Histórico " + if (aberto) "‹" else "›",
+            "🕘 Histórico", // v480 -- sem setinha
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,

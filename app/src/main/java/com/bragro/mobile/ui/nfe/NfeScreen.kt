@@ -658,7 +658,6 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
             title = {
                 com.bragro.mobile.ui.domain.TituloJanela("Certificado", onFechar = { showCertificado = false }) {
                     androidx.compose.material3.IconButton(onClick = { certAberto.value = !certAberto.value }) {
-                        androidx.compose.material3.Icon(if (certAberto.value) androidx.compose.material.icons.Icons.Outlined.ExpandLess else androidx.compose.material.icons.Icons.Outlined.Edit, contentDescription = if (certAberto.value) "Recolher" else "Editar")
                     }
                 }
             },
