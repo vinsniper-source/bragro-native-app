@@ -1,5 +1,9 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.Warehouse
+
+import androidx.compose.material.icons.outlined.Home
+
 import androidx.compose.ui.focus.onFocusChanged
 import android.app.Application
 import androidx.compose.foundation.background
@@ -460,9 +464,8 @@ fun FinanceiroItensInlineSection(
         }
         if (locais.isNotEmpty()) {
             // v458 (mockup v460 aprovado) -- opções no padrão, dividindo a largura.
-            // v482 (mockup aprovado) -- "Fazenda dos itens" (não confunde com a Fazenda das parcelas), 14 sp, 12 dp até os botões.
-            Text("Fazenda dos itens", style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
-            com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma em todos"), com.bragro.mobile.ui.domain.OpcaoPadrao("item", "Por item")), if (viewModel.porItem) "item" else "mesma") { viewModel.porItem = it == "item" }
+            // v483 (mockup aprovado) -- sem título: a informação fica dentro dos botões (um embaixo do outro, mesma largura).
+            com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma fazenda em todos os itens", androidx.compose.material.icons.Icons.Outlined.Home), com.bragro.mobile.ui.domain.OpcaoPadrao("item", "Fazenda por item", androidx.compose.material.icons.Icons.Outlined.Warehouse)), if (viewModel.porItem) "item" else "mesma", empilhar = true) { viewModel.porItem = it == "item" }
         }
         viewModel.linhas.forEachIndexed { i, linha ->
             Column(

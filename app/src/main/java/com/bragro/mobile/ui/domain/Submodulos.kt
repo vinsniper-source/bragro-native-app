@@ -110,7 +110,7 @@ object Submodulos {
 data class OpcaoPadrao(val id: String, val label: String, val icone: ImageVector? = null)
 
 @Composable
-fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modifier = Modifier, marcadas: Set<String>? = null, laranja: Set<String> = emptySet(), onSelect: (String) -> Unit) {
+fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modifier = Modifier, marcadas: Set<String>? = null, laranja: Set<String> = emptySet(), empilhar: Boolean = false, onSelect: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
     // v480 (mockup aprovado) -- cada opção vira um BLOCO de botão (sem traço embaixo):
     // escolhida em verde apagado (laranja nas de [laranja], ex.: + Juros), as outras no
@@ -118,9 +118,11 @@ fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modi
     val divisoria = cs.primary.copy(alpha = 0.35f)
     val forma = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     Column(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        opcoes.chunked(2).forEach { linha ->
+        // v483 (mockup aprovado) -- empilhar: uma opção por linha, todas da mesma largura (celular).
+        val porLinha = if (empilhar) 1 else 2
+        opcoes.chunked(porLinha).forEach { linha ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                for (i in 0 until 2) {
+                for (i in 0 until porLinha) {
                     if (i == 1) Box(Modifier.padding(horizontal = 6.dp).width(1.5.dp).height(22.dp).background(divisoria))
                     val o = linha.getOrNull(i)
                     if (o == null) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); continue }
