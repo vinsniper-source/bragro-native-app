@@ -56,7 +56,7 @@ val LocalNaoFecharLista = compositionLocalOf { false }
 val LocalListaLaranja = compositionLocalOf { false }
 
 private val ALTURA_BLOCO = 38.dp // v469 (mockup v498, item 4) -- blocos mais baixos
-private val ESPACO_BLOCO = 8.dp
+private val ESPACO_BLOCO = 12.dp // v481 (mockup aprovado) -- 12 dp entre os blocos de categorias
 
 private fun iconeCategoria(titulo: String): ImageVector = when (titulo.lowercase()) {
     "dados" -> Icons.Outlined.Storage

@@ -98,16 +98,24 @@ private fun greenShadow(shape: Shape): Modifier {
 fun haloBloco(shape: Shape): Modifier {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val base = if (dark) Color.Black else Color(0xFF142819)
-    // v480 (mockup aprovado) -- sombra mais fraca e mais recuada: só ~4 dp, bem clarinha.
-    val passo = if (dark) 0.12f else 0.02f
-    val anel = if (dark) Color.White.copy(alpha = 0.035f) else base.copy(alpha = 0.04f)
+    // v481 (mockup aprovado) -- sombra só no bloco de FORA, bem leve (~3 dp); bloco dentro
+    // de bloco fica só com um fio fino na borda, sem sombra (não soma sombra com sombra).
+    val dentro = LocalInsideCard.current
+    val passo = if (dark) 0.14f else 0.022f
+    val anel = when {
+        dentro && dark -> Color.White.copy(alpha = 0.07f)
+        dentro -> base.copy(alpha = 0.08f)
+        dark -> Color.White.copy(alpha = 0.035f)
+        else -> base.copy(alpha = 0.05f)
+    }
     return Modifier.drawBehind {
-        val camadas = 3
-        for (i in camadas downTo 1) {
-            val d = i * 1.33f * density
-            translate(-d, -d) {
-                val o = shape.createOutline(androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d), layoutDirection, this)
-                drawOutline(o, base.copy(alpha = passo))
+        if (!dentro) {
+            for (i in 2 downTo 1) {
+                val d = i * 1.5f * density
+                translate(-d, -d) {
+                    val o = shape.createOutline(androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d), layoutDirection, this)
+                    drawOutline(o, base.copy(alpha = passo))
+                }
             }
         }
         drawOutline(shape.createOutline(size, layoutDirection, this), anel, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))

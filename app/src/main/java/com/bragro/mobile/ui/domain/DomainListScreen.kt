@@ -831,7 +831,7 @@ fun DomainListScreen(
             // Período, cards de registro) ficavam grudados um no outro --
             // pedido do usuário ("em todos módulos gráficos vem primeiro
             // coloque um espaço entre os blocos").
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp) /* v481 -- 12 dp entre os blocos */,
         ) {
             // Alternador Cobranças/NFS-e -- fica ACIMA até de Gráficos de
             // propósito (é navegação de tela, não conteúdo do módulo). Virou

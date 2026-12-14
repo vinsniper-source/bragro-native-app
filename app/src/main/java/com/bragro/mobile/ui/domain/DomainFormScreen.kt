@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import android.app.Application
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
@@ -1159,6 +1160,12 @@ fun DomainFormScreen(
                         androidx.compose.foundation.layout.Spacer(Modifier.padding(top = ESPACO_CAMPOS))
                         return@forEach
                     }
+                    // v481 (mockup aprovado) -- editar parcela do Financeiro: juros ou desconto com + | −.
+                    if (recordId != null && domainId == "financeiro" && col.key == "ajuste") {
+                        JurosParcelaEdicao(viewModel)
+                        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = ESPACO_CAMPOS))
+                        return@forEach
+                    }
                     // v143 -- "nome ______" na mesma linha (checkbox fica como está).
                     if (col.type == "checkbox") {
                         FormField(col = col, options = viewModel.optionsFor(col, lookups), viewModel = viewModel, isMissing = col.key in missingFields)
@@ -2179,11 +2186,26 @@ private fun ehFazendaApp(l: String) = ParcelasCalc.ehFazenda(l)
 private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<String>, comItens: Boolean = false, totalItens: Double? = null, fazendasItens: Map<String, Double> = emptyMap()) {
     val (meses, n) = periodoParcelas(viewModel.fields["periodo"].orEmpty())
     val semJuros = viewModel.opBanco() && viewModel.jurosSeparado
-    var sinal by remember { mutableStateOf(1) }
+    // v481 -- começa no sinal do que já estava salvo (desconto continua desconto).
+    var sinal by remember { mutableStateOf(if (numeroBr(viewModel.fields["ajuste"]) < 0) -1 else 1) }
     var jurosTxt by remember { mutableStateOf(numeroBr(viewModel.fields["ajuste"]).let { if (it == 0.0) "" else java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }.format(kotlin.math.abs(it)) }) }
     var modo by remember { mutableStateOf("igual") }
-    val jurosP = remember { mutableStateMapOf<Int, String>() } // v420 -- juros (+) / desconto (−) de cada parcela (Valores do contrato)
-    val jurosTotal = if (modo == "contrato" && n > 1) r2((0 until n).sumOf { numeroBr(jurosP[it]) }) else r2(sinal * kotlin.math.abs(numeroBr(jurosTxt)))
+    // v481 (mockup aprovado) -- juros/desconto de CADA parcela: valor (sem sinal) e o sinal
+    // de cada uma (+ juros / − desconto). O valor do topo + Igual/Proporcional só preenche
+    // as parcelas (atalho); depois qualquer parcela pode ser ajustada à mão.
+    val jurosP = remember { mutableStateMapOf<Int, String>() }
+    val sinalP = remember { mutableStateMapOf<Int, Int>() }
+    val fmt2 = remember { java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 } }
+    androidx.compose.runtime.LaunchedEffect(jurosTxt, sinal, modo, n) {
+        if (n > 1 && modo != "contrato") {
+            distribuirAjusteApp(r2(sinal * kotlin.math.abs(numeroBr(jurosTxt))), n, modo).forEachIndexed { i, v ->
+                jurosP[i] = if (v == 0.0) "" else fmt2.format(kotlin.math.abs(v))
+                sinalP[i] = if (v < 0) -1 else 1
+            }
+        }
+    }
+    fun ajusteDa(i: Int) = r2((sinalP[i] ?: 1) * kotlin.math.abs(numeroBr(jurosP[i])))
+    val jurosTotal = if (n > 1) r2((0 until n).sumOf { ajusteDa(it) }) else r2(sinal * kotlin.math.abs(numeroBr(jurosTxt)))
     androidx.compose.runtime.SideEffect { viewModel.fields["ajuste"] = if (jurosTotal == 0.0) "" else String.format(java.util.Locale.US, "%.2f", jurosTotal) }
     val bruto = totalItens ?: numeroBr(viewModel.fields["bruto"])
     val ajusteParcelas = if (semJuros) 0.0 else jurosTotal
@@ -2211,7 +2233,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
     val valoresTxt = remember { mutableStateMapOf<Int, String>() }
     val valorPadrao = r2(bruto / n)
     val valores = (0 until n).map { i -> if (contrato && valoresTxt[i] != null) numeroBr(valoresTxt[i]) else valorPadrao }
-    val ajustes = if (contrato) (0 until n).map { i -> if (semJuros) 0.0 else r2(numeroBr(jurosP[i])) } else distribuirAjusteApp(ajusteParcelas, n, modo)
+    val ajustes = if (n > 1) (0 until n).map { i -> if (semJuros) 0.0 else ajusteDa(i) } else distribuirAjusteApp(ajusteParcelas, n, modo)
     val difContrato = if (contrato) ParcelasCalc.diferencaContrato(bruto, valores) else 0.0
     val vencCalc = ParcelasCalc.vencimentos(base, meses, n)
     val linhas = (0 until n).map { i ->
@@ -2263,8 +2285,16 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
     androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
     // v476 (mockup aprovado, igual à plataforma v510) -- títulos e opções centralizados.
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (n > 1) "Parcelas ($n)" else "À vista", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        if (!contrato) rotulo("Juros / desconto", "Escolha + Juros (soma) ou − Desconto (abate) e digite só o valor. Vale para a operação inteira e é dividido entre as parcelas.")
+        // v481 (mockup aprovado) -- sem o rótulo "Juros / desconto": o ⓘ fica na frente do título
+        // e explica o à vista, o parcelamento e o juros/desconto.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (n > 1) "Parcelas ($n)" else "À vista", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            com.bragro.mobile.ui.theme.DicaInfo(
+                (if (n > 1) "Parcelas ($n): o Período escolhido divide a operação em $n parcelas. " else "À vista = pagamento numa parcela só (o Período está vazio ou \"À vista\"). Para parcelar, escolha o Período (ex.: Mensal 3x) e aqui vira \"Parcelas (3)\". ") +
+                    "+ Juros soma e − Desconto abate: digite só o valor." +
+                    (if (n > 1) " Igual ou Proporcional espalham esse valor pelas parcelas; depois dá para mudar o juros ou o desconto de qualquer parcela, cada uma com o seu valor." else ""),
+            )
+        }
         // v458 (mockup v460/v461 aprovado) -- opções no padrão (2 por linha) e o valor na linha de baixo.
         if (!contrato) com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desconto")), if (sinal == -1) "d" else "j", laranja = setOf("j")) { sinal = if (it == "d") -1 else 1 }
         if (!contrato) CampoReais(jurosTxt, { jurosTxt = it }, Modifier.fillMaxWidth(), rotuloAcess = "Valor do juros ou desconto", sinal = if (sinal == -1) -1 else 1)
@@ -2338,11 +2368,15 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                         Text("Valor", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(56.dp))
                         CampoReais(valoresTxt[i] ?: java.text.NumberFormat.getNumberInstance(br).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }.format(valorPadrao), { valoresTxt[i] = it }, Modifier.weight(1f), rotuloAcess = "Valor da parcela ${i + 1}")
                     }
-                    Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Juros", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(56.dp))
-                        CampoReais(jurosP[i] ?: "", { jurosP[i] = it }, Modifier.weight(1f), negativo = true, rotuloAcess = "Juros (+) ou desconto (−) da parcela ${i + 1}")
+                }
+                // v481 (mockup aprovado) -- juros ou desconto DESTA parcela: + | − e o valor.
+                if (n > 1 && !semJuros) {
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SinalMini(sinalP[i] ?: 1) { sinalP[i] = it }
+                        Spacer(Modifier.width(8.dp))
+                        CampoReais(jurosP[i] ?: "", { jurosP[i] = it }, Modifier.weight(1f), rotuloAcess = "Juros ou desconto da parcela ${i + 1}", sinal = if ((sinalP[i] ?: 1) < 0) -1 else 1)
                     }
-                } else if (a != 0.0) Text("${brl(valores[i])} ${if (a > 0) "+" else "−"} ${brl(kotlin.math.abs(a))}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 if (mostrarFaz && varias && i > 0) {
                     Text("↳ mesma divisão (${fazPrevia.values.joinToString(" · ") { pct(it) }})", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (mostrarFaz) {
@@ -2399,6 +2433,64 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
         }
         if (semJuros && jurosTotal != 0.0) {
             Text("+ lançamento à parte em Juros e encargos: ${brl(jurosTotal)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** v481 (mockup aprovado) -- "+ | −" pequeno de cada parcela (laranja = juros, verde = desconto),
+ * com a barrinha vertical entre os dois blocos. */
+@Composable
+private fun SinalMini(sinal: Int, onChange: (Int) -> Unit) {
+    val forma = RoundedCornerShape(7.dp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        listOf(1, -1).forEachIndexed { k, s ->
+            if (k == 1) Box(Modifier.padding(horizontal = 5.dp).width(1.5.dp).height(20.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)))
+            val ativo = sinal == s
+            val (cor, fundo) = when {
+                ativo && s > 0 -> com.bragro.mobile.ui.theme.corTomCampo(2)
+                ativo -> com.bragro.mobile.ui.theme.corTomCampo(0)
+                else -> MaterialTheme.colorScheme.onSurface to com.bragro.mobile.ui.theme.fundoCampo(false)
+            }
+            Box(
+                Modifier.width(40.dp).height(34.dp).clip(forma).background(fundo, forma).clickable { onChange(s) },
+                contentAlignment = Alignment.Center,
+            ) { Text(if (s > 0) "+" else "−", color = cor, fontWeight = FontWeight.Bold) }
+        }
+    }
+}
+
+/** v481 (mockup aprovado) -- editar uma parcela já lançada: o juros ou desconto dela volta
+ * com o sinal e o valor salvos e pode ser trocado; parcela já paga fica travada. */
+@Composable
+private fun JurosParcelaEdicao(viewModel: DomainFormViewModel) {
+    val campoBaixa = campoBaixaApp(viewModel.fields["operacao"].orEmpty())
+    val pago = remember { !viewModel.fields[campoBaixa].isNullOrBlank() }
+    val inicial = remember { numeroBr(viewModel.fields["ajuste"]) }
+    val fmt2 = remember { java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 } }
+    var sinal by remember { mutableStateOf(if (inicial < 0) -1 else 1) }
+    var txt by remember { mutableStateOf(if (inicial == 0.0) "" else fmt2.format(kotlin.math.abs(inicial))) }
+    fun gravar() {
+        val v = r2(sinal * kotlin.math.abs(numeroBr(txt)))
+        viewModel.fields["ajuste"] = if (v == 0.0) "" else String.format(java.util.Locale.US, "%.2f", v)
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Esta parcela", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            com.bragro.mobile.ui.theme.DicaInfo("+ Juros soma e − Desconto abate no valor desta parcela. Parcela já paga fica travada para não mudar o que já saiu do caixa.")
+            Spacer(Modifier.weight(1f))
+            val salvo = if (inicial == 0.0) "sem juros" else "salvo: ${if (inicial > 0) "+" else "−"}${fmt2.format(kotlin.math.abs(inicial))}"
+            Text(if (pago) "$salvo · pago" else salvo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (pago) {
+            val (cor, fundo) = if (inicial == 0.0) MaterialTheme.colorScheme.onSurfaceVariant to com.bragro.mobile.ui.theme.fundoCampo(false) else com.bragro.mobile.ui.theme.corTomCampo(if (inicial > 0) 2 else 0)
+            Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).background(fundo.copy(alpha = fundo.alpha * 0.6f), RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (inicial < 0) "− R$" else if (inicial > 0) "+ R$" else "R$", color = cor, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text(fmt2.format(kotlin.math.abs(inicial)), color = cor)
+            }
+        } else {
+            com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desconto")), if (sinal == -1) "d" else "j", laranja = setOf("j")) { sinal = if (it == "d") -1 else 1; gravar() }
+            CampoReais(txt, { txt = it; gravar() }, Modifier.fillMaxWidth(), rotuloAcess = "Juros ou desconto desta parcela", sinal = if (sinal == -1) -1 else 1)
         }
     }
 }

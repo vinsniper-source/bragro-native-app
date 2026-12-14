@@ -1269,7 +1269,7 @@ fun CartaoFasesSafra(dados: FasesDaFazenda, onEdit: (String) -> Unit, onDelete: 
     var aberta by androidx.compose.runtime.saveable.rememberSaveable(dados.chave) { mutableStateOf<String?>(null) }
     // v478 (mockups 10 e 12) -- cada fase é um bloco (mesma cor e halo), recolhido, sem setinha (toque abre);
     // 10 dp entre as fases e 12 dp entre as O.S.
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         dados.fases.forEach { f ->
             val estaAberta = aberta == f.fase
             com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
