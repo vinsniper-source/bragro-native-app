@@ -674,7 +674,7 @@ private fun SiloCard(
                         }
                     }
                 }
-                icone(if (estimado && !dirty) Icons.Outlined.Check else androidx.compose.material.icons.Icons.Outlined.Save, if (estimado && !dirty) "Confirmar" else "Salvar", cs.primary, habilitado = !busy && (dirty || silo.leituraAtrasada || estimado)) { onSalvarRapido(pct.toDouble()) }
+                icone(if (estimado && !dirty) Icons.Outlined.Check else com.bragro.mobile.ui.domain.IconesVazados.Salvar, if (estimado && !dirty) "Confirmar" else "Salvar", cs.primary, habilitado = !busy && (dirty || silo.leituraAtrasada || estimado)) { onSalvarRapido(pct.toDouble()) }
                 icone(Icons.Outlined.Thermostat, "Lançar leitura", cs.onSurface, acao = onLeitura)
                 icone(Icons.Outlined.History, "Histórico", cs.onSurface, acao = onHistorico)
                 icone(Icons.Outlined.Edit, "Editar", cs.onSurface, acao = onEdit)

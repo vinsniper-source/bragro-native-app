@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.background
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
@@ -257,31 +258,27 @@ val LocalValorEsquerda = compositionLocalOf { false }
 
 @Composable
 fun CampoAutoLinha(nome: String, valor: String) {
-    // v207 (mockup aprovado) -- automático: linha pontilhada verde; vazio fica vazio.
-    val linha = MaterialTheme.colorScheme.primary
+    // v476 (mockup aprovado, igual à plataforma v510) -- campo automático vira um
+    // bloco no verde apagado (o dos itens selecionados), valor à esquerda e AUTO
+    // na ponta; não dá para digitar.
     val cs = MaterialTheme.colorScheme
-    // v175 -- nome em cima; a linha termina antes da coluna dos ícones.
+    val verde = cs.primary
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(nome, fontSize = 11.5.sp, color = cs.primary) // v273 (mockup v328) -- campo automático: nome em verde
+        Text(nome, fontSize = 11.5.sp, color = verde)
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 28.dp)
-                .drawBehind {
-                    val y = size.height - 1.dp.toPx()
-                    drawLine(linha, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx())))
-                }
-                .padding(start = 2.dp, end = 14.dp, top = 4.dp, bottom = 1.dp),
-            verticalAlignment = Alignment.Bottom,
+                .heightIn(min = 30.dp)
+                .background(verde.copy(alpha = 0.15f), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // v152 (mockup aprovado) -- sem AUTO: vazio mostra só um traço
-            // verde no centro; preenchido mostra o valor.
-            if (valor.isBlank() || valor == "—") {
-                Text("", fontSize = 15.sp, modifier = Modifier.weight(1f))
-            } else {
-                Text(valor, fontSize = 15.sp, color = cs.onSurface, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f)) // v272 -- uma linha só
-            }
+            Text(
+                if (valor.isBlank()) "—" else valor,
+                fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = verde,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            Text("AUTO", fontSize = 9.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = verde.copy(alpha = 0.75f), letterSpacing = 0.6.sp)
         }
     }
 }

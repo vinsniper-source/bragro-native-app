@@ -190,7 +190,7 @@ fun PiquetesDialog(onFechar: (mudou: Boolean) -> Unit) {
         title = {
             TituloJanela("Piquetes e currais", onFechar = { onFechar(mudou) }, dica = "Cada piquete ou curral vira opção nos lançamentos da Pecuária.") {
                 IconButton(onClick = { itens.add(PiqueteEdit()) }) { IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar", tint = MaterialTheme.colorScheme.primary, size = 22.dp) }
-                IconButton(onClick = { salvar() }, enabled = !busy) { IconeNegrito(Icons.Outlined.Save, contentDescription = "Salvar", tint = MaterialTheme.colorScheme.primary, size = 22.dp) }
+                IconButton(onClick = { salvar() }, enabled = !busy) { IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.Salvar, contentDescription = "Salvar", tint = MaterialTheme.colorScheme.primary, size = 22.dp) }
             }
         },
         text = {

@@ -99,6 +99,23 @@ object IconesVazados {
         )
     }
 
+    // v477 (mockup aprovado) -- disquete só de contorno (igual ao da plataforma) e corrente.
+    val Salvar: ImageVector by lazy {
+        iconeTraco(
+            "Salvar",
+            "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z",
+            "M17 21v-8H7v8",
+            "M7 3v5h8",
+        )
+    }
+    val Link: ImageVector by lazy {
+        iconeTraco(
+            "Link",
+            "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71",
+            "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
+        )
+    }
+
     val Print: ImageVector by lazy {
         iconeTraco(
             "Print",

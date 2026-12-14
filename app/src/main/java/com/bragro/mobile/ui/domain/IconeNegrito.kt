@@ -66,7 +66,7 @@ fun SalvarIcone(onClick: () -> Unit, enabled: Boolean = true, loading: Boolean =
             // v473 (mockup aprovado, igual à plataforma v502) -- salvar = disquete;
             // o ✓ fica só para confirmar/aplicar/enviar.
             if (Regex("^(confirmar|aplicar|transferir|enviar|ok|concluir|emitir|publicar)", RegexOption.IGNORE_CASE).containsMatchIn(descricao))
-                androidx.compose.material.icons.Icons.Outlined.Check else androidx.compose.material.icons.Icons.Outlined.Save,
+                androidx.compose.material.icons.Icons.Outlined.Check else com.bragro.mobile.ui.domain.IconesVazados.Salvar,
             contentDescription = descricao,
             // v272 (site v315, itens 7 e 10) -- sempre no verde da plataforma.
             tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,

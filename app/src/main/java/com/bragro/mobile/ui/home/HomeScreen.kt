@@ -1338,7 +1338,7 @@ fun HomeScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 com.bragro.mobile.ui.domain.IconeNegrito(
-                                    if (reorganizando) androidx.compose.material.icons.Icons.Outlined.Save else Icons.Outlined.DragIndicator,
+                                    if (reorganizando) com.bragro.mobile.ui.domain.IconesVazados.Salvar else Icons.Outlined.DragIndicator,
                                     contentDescription = if (reorganizando) "Salvar" else "Reorganizar",
                                     tint = if (reorganizando) MaterialTheme.colorScheme.primary else androidx.compose.material3.LocalContentColor.current,
                                     size = 24.dp,

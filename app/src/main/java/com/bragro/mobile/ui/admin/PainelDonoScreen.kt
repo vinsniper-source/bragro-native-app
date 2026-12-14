@@ -420,21 +420,24 @@ private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewMode
             val clientes = dados["clientes"]?.jsonArray ?: kotlinx.serialization.json.JsonArray(emptyList())
             // v452 (mockup aprovado, A) -- Novo teste: link personalizado com os dias escolhidos.
             item {
-                Bloco("Novo teste") {
-                    var cliente by remember { mutableStateOf("") }
-                    var dias by remember { mutableStateOf("30") }
-                    var validade by remember { mutableStateOf("7") }
+                var cliente by remember { mutableStateOf("") }
+                var dias by remember { mutableStateOf("30") }
+                var validade by remember { mutableStateOf("7") }
+                // v477 (mockup aprovado) -- "Gerar link" vira a corrente verde vazada à direita do título.
+                Bloco("Novo teste", direita = {
+                    androidx.compose.material3.IconButton(
+                        onClick = { viewModel.novoTeste(cliente.trim(), dias.toIntOrNull() ?: 30, validade.toIntOrNull() ?: 7) },
+                        enabled = cliente.isNotBlank(),
+                    ) {
+                        androidx.compose.material3.Icon(com.bragro.mobile.ui.domain.IconesVazados.Link, contentDescription = "Gerar link", tint = if (cliente.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                    }
+                }) {
                     val link by viewModel.linkTeste
                     val ctx = androidx.compose.ui.platform.LocalContext.current
                     com.bragro.mobile.ui.theme.LinhaTextField(value = cliente, onValueChange = { cliente = it }, label = { Text("Cliente") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     // v458 -- um campo por linha.
                     com.bragro.mobile.ui.theme.LinhaTextField(value = dias, onValueChange = { dias = it.filter(Char::isDigit).take(3) }, label = { Text("Dias de teste") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     com.bragro.mobile.ui.theme.LinhaTextField(value = validade, onValueChange = { validade = it.filter(Char::isDigit).take(2) }, label = { Text("Link vale (dias)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    androidx.compose.material3.Button(
-                        onClick = { viewModel.novoTeste(cliente.trim(), dias.toIntOrNull() ?: 30, validade.toIntOrNull() ?: 7) },
-                        enabled = cliente.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    ) { Text("Gerar link") }
                     if (link != null) {
                         Text(link!!, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                         androidx.compose.material3.OutlinedButton(border = null, 

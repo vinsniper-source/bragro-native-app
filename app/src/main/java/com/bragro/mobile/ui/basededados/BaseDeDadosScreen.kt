@@ -962,7 +962,7 @@ private fun FarmsCard(
                             },
                             enabled = !busy,
                         ) {
-                            Icon(androidx.compose.material.icons.Icons.Outlined.Save, contentDescription = "Salvar área")
+                            Icon(com.bragro.mobile.ui.domain.IconesVazados.Salvar, contentDescription = "Salvar área")
                         }
                     }
                     }
@@ -1353,7 +1353,7 @@ private fun FazendasCadastro(farms: kotlinx.serialization.json.JsonArray?, busy:
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Editar fazenda", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f))
                         IconButton(onClick = { if (enviar(formEdicao!!, id, nome)) { editandoId = null; formEdicao = null } }, enabled = !busy) {
-                            Icon(androidx.compose.material.icons.Icons.Outlined.Save, contentDescription = "Salvar", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                            Icon(com.bragro.mobile.ui.domain.IconesVazados.Salvar, contentDescription = "Salvar", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         }
                         IconButton(onClick = { editandoId = null; formEdicao = null }) {
                             Icon(Icons.Outlined.Close, contentDescription = "Cancelar", modifier = Modifier.size(20.dp))
@@ -1407,7 +1407,7 @@ private fun FazendasCadastro(farms: kotlinx.serialization.json.JsonArray?, busy:
                 enabled = !busy,
             ) {
                 if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Icon(androidx.compose.material.icons.Icons.Outlined.Save, contentDescription = "Cadastrar fazenda", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                else Icon(com.bragro.mobile.ui.domain.IconesVazados.Salvar, contentDescription = "Cadastrar fazenda", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
         }
         novas.forEachIndexed { i, form ->

@@ -460,7 +460,7 @@ fun FinanceiroItensInlineSection(
         }
         if (locais.isNotEmpty()) {
             // v458 (mockup v460 aprovado) -- opções no padrão, dividindo a largura.
-            Text("Fazenda", style = MaterialTheme.typography.labelMedium)
+            Text("Fazenda", style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) // v476 -- centralizado
             com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma em todos"), com.bragro.mobile.ui.domain.OpcaoPadrao("item", "Por item")), if (viewModel.porItem) "item" else "mesma") { viewModel.porItem = it == "item" }
         }
         viewModel.linhas.forEachIndexed { i, linha ->

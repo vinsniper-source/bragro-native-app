@@ -939,7 +939,7 @@ fun DomainFormScreen(
                         val nExtrasTopo = MULTI_ITEM_FORM[domainId]?.let { m -> viewModel.itensExtras.count { !it[m.chaveItem].isNullOrBlank() } } ?: 0
                         IconButton(onClick = { if (!saving) viewModel.save(domainId, recordId, onSaved) }) {
                             if (saving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Save, contentDescription = if (recordId == null && nExtrasTopo > 0) "Salvar (${nExtrasTopo + 1} itens)" else "Salvar", tint = MaterialTheme.colorScheme.primary, size = 26.dp)
+                            else com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.Salvar, contentDescription = if (recordId == null && nExtrasTopo > 0) "Salvar (${nExtrasTopo + 1} itens)" else "Salvar", tint = MaterialTheme.colorScheme.primary, size = 26.dp)
                         }
                     }
                     Column {
@@ -2247,7 +2247,8 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
     // Dentro do bloco "Itens e parcelas": sem caixa própria, uma linha fina separando.
     // v469 (mockup v498, itens 2/7) -- sem a borda fina; mais espaço entre o total e os títulos.
     androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    // v476 (mockup aprovado, igual à plataforma v510) -- títulos e opções centralizados.
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (n > 1) "Parcelas ($n)" else "À vista", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         if (!contrato) rotulo("Juros / desconto", "Escolha + Juros (soma) ou − Desconto (abate) e digite só o valor. Vale para a operação inteira e é dividido entre as parcelas.")
         // v458 (mockup v460/v461 aprovado) -- opções no padrão (2 por linha) e o valor na linha de baixo.
