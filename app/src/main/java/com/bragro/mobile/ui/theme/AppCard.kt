@@ -81,7 +81,7 @@ private fun greenShadow(shape: Shape): Modifier {
     // v503 (mockup aprovado) -- sem borda: no claro o bloco se separa por uma
     // sombra suave (igual à plataforma); no escuro, pelo tom (ver blocoCor()).
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Modifier else Modifier.shadow(3.dp, shape, ambientColor = Color(0x22142819), spotColor = Color(0x22142819))
+    return if (dark) Modifier else Modifier.shadow(2.dp, shape) // v474 -- mesma sombra dos indicadores (Surface 2 dp)
 }
 
 /** Bloco/campo padrão do app (referência: card "Acesso automático via

@@ -235,12 +235,8 @@ fun CanvasCirclesRow(
     // hex fixo. Cantos assimetricos (36/8/36/8) quebram a grade retangular
     // do resto da Início de proposito (pedido: "nao comunicar visualmente
     // com o restante da pagina").
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = corTextoCanvas),
-        border = BorderStroke(1.dp, if (LocalCanvasSemBorda.current) Color.Transparent else MaterialTheme.colorScheme.outlineVariant), // v279 (mockup v338) -- borda no canvas das fazendas
-    ) {
+    // v474 (mockup aprovado) -- sem caixa/sombra própria: o conteúdo fica no tom do bloco de fora.
+    CartaoPlano(contentColor = corTextoCanvas) {
         Column(Modifier.padding(vertical = 8.dp)) {
         if (fazendas.isEmpty()) {
             Text(
@@ -555,12 +551,7 @@ private fun esriSatelliteUrl(lat: Double, lon: Double, delta: Double = 0.006): S
 fun CanvasDetailCard(fazenda: CanvasFazendaCardData) {
     // v272 (site v320, mockup v320b) -- custo sem caixa: barra fina e o valor
     // de cada categoria na legenda.
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(1.dp, if (LocalCanvasSemBorda.current) Color.Transparent else MaterialTheme.colorScheme.outlineVariant), // v275 (mockup v330) -- barra de custo com borda
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
+    CartaoPlano {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -682,3 +673,14 @@ private val ESTAGIO_SUGESTAO: Map<String, Sugestao> = mapOf(
 /** R$ 00.000,00 -- v17. */
 private fun fmtBrlCanvas(v: Double): String =
     com.bragro.mobile.ui.i18n.MoedaApp.formatar(v).replace('\u00A0', ' ')
+
+
+/** v474 (mockup aprovado) -- "cartão" sem fundo, borda nem sombra: só agrupa o
+ *  conteúdo dentro do bloco de fora (evita a caixa clara com sombra dupla). */
+@Composable
+private fun CartaoPlano(contentColor: Color = Color.Unspecified, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val cor = if (contentColor == Color.Unspecified) androidx.compose.material3.LocalContentColor.current else contentColor
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides cor) {
+        androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxWidth(), content = content)
+    }
+}
