@@ -1264,14 +1264,15 @@ private fun PeriodoDropdown(
     // superior-esquerdo em vez de centralizado dentro da célula de
     // EqualWidthBlockRow.
     Box(contentAlignment = Alignment.Center) {
-        LabeledIconButton(
+        // v478 (mockup 11) -- a lista da barra fica aberta para o menu aparecer.
+        androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalNaoFecharLista provides true) { LabeledIconButton(
             icon = Icons.Outlined.CalendarMonth,
             label = "Período",
             active = hasFilter,
             // Sem tint proprio -- herda onSurface (preto/branco), pedido do
             // usuario ("tire o fundo verde de todos os blocos individuais").
             onClick = { expanded = true },
-        )
+        ) }
         com.bragro.mobile.ui.theme.MenuSuspenso(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("Todos os períodos") }, onClick = { onPeriodo(null); expanded = false })
             HorizontalDivider()
@@ -1333,14 +1334,15 @@ private fun BancoDropdown(banco: String?, options: List<LookupEntity>, onSelect:
 
     // contentAlignment = Center -- mesmo fix de PeriodoDropdown acima.
     Box(contentAlignment = Alignment.Center) {
-        LabeledIconButton(
+        // v478 (mockup 11) -- a lista da barra fica aberta para o menu aparecer.
+        androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalNaoFecharLista provides true) { LabeledIconButton(
             icon = com.bragro.mobile.ui.domain.IconesVazados.FilterAlt,
             label = "Filtros",
             active = hasFilter,
             // Sem tint proprio -- herda onSurface (preto/branco), pedido do
             // usuario ("tire o fundo verde de todos os blocos individuais").
             onClick = { expanded = true },
-        )
+        ) }
         com.bragro.mobile.ui.theme.MenuSuspenso(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("Todos os bancos") }, onClick = { onSelect(null); expanded = false })
             HorizontalDivider()

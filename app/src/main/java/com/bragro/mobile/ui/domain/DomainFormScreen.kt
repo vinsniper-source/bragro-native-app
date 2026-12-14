@@ -922,13 +922,13 @@ fun DomainFormScreen(
                                 val climaHojeBusy by viewModel.climaHojeBusy
                                 IconButton(onClick = { if (!climaHojeBusy) viewModel.preencherClimaHoje() }) {
                                     if (climaHojeBusy) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                    else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.WaterDrop, contentDescription = "Preencher com clima de hoje", tint = MaterialTheme.colorScheme.onSurface, size = 24.dp)
+                                    else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.WaterDrop, contentDescription = "Preencher com clima de hoje", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                                 }
                             }
                             // v280 (mockup v339 itens 11-20) -- câmera na linha do título.
                             if (domainId in OCR_FOTO_DOMAINS) OcrFotoButton(somenteIcone = true) { url -> viewModel.aplicarOcrFoto(url) }
                             IconButton(onClick = { if (lastRecord != null) viewModel.copyFromLastRecord() }) {
-                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar último lançamento", tint = if (lastRecord != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), size = 24.dp)
+                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar último lançamento", tint = if (lastRecord != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), size = 22.dp)
                             }
                         }
                     }
@@ -984,14 +984,14 @@ fun DomainFormScreen(
                     val climaHojeBusy by viewModel.climaHojeBusy
                     IconButton(onClick = { if (!climaHojeBusy) viewModel.preencherClimaHoje() }, modifier = Modifier.size(32.dp)) {
                         if (climaHojeBusy) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.WaterDrop, contentDescription = "Preencher com clima de hoje", tint = MaterialTheme.colorScheme.onSurface, size = 24.dp)
+                        else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.WaterDrop, contentDescription = "Preencher com clima de hoje", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                     }
                 }
                 if (domainId in OCR_FOTO_DOMAINS) {
                     OcrFotoButton(somenteIcone = true) { url -> viewModel.aplicarOcrFoto(url) }
                 }
                 if (domainId !in MULTI_ITEM_FORM) IconButton(onClick = { if (lastRecord != null) viewModel.copyFromLastRecord() }, modifier = Modifier.size(40.dp)) {
-                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar último registro", tint = if (lastRecord != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), size = 24.dp)
+                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar último registro", tint = if (lastRecord != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), size = 22.dp)
                 }
             }
             val temAcoesTopo = recordId == null && (domainId == "clima" || domainId in OCR_FOTO_DOMAINS || domainId !in MULTI_ITEM_FORM)
@@ -1136,12 +1136,12 @@ fun DomainFormScreen(
                             val climaHojeBusy by viewModel.climaHojeBusy
                             IconButton(onClick = { if (!climaHojeBusy) viewModel.preencherClimaHoje() }, modifier = Modifier.size(32.dp)) {
                                 if (climaHojeBusy) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.WaterDrop, contentDescription = "Preencher com clima de hoje", tint = MaterialTheme.colorScheme.onSurface, size = 24.dp)
+                                else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.WaterDrop, contentDescription = "Preencher com clima de hoje", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                             }
                         }
                         // v196 -- sem copiar último registro nos módulos com vários itens (já há o copiar item).
                         if (domainId !in MULTI_ITEM_FORM) IconButton(onClick = { if (lastRecord != null) viewModel.copyFromLastRecord() }, modifier = Modifier.size(32.dp)) {
-                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar último registro", tint = if (lastRecord != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), size = 24.dp)
+                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar último registro", tint = if (lastRecord != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), size = 22.dp)
                         }
                     }
                 }
@@ -1202,7 +1202,7 @@ fun DomainFormScreen(
                                         Text("Item 1", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                         // v460 (mockup v469 aprovado) -- ＋ verde ao lado do título (novo item logo abaixo).
                                         if (multi != null) IconButton(onClick = { viewModel.inserirItemExtra(0) }, modifier = Modifier.size(36.dp)) {
-                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 24.dp)
+                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                                         }
                                     }
                                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
@@ -1221,7 +1221,7 @@ fun DomainFormScreen(
                             if (multi != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Text("Item 1", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                 IconButton(onClick = { viewModel.inserirItemExtra(0) }, modifier = Modifier.size(36.dp)) {
-                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 24.dp)
+                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                                         }
                             }
                             camposDaSecao()
@@ -1452,22 +1452,31 @@ internal fun fecharReais(t: String): String = finalizeMoneyMask(t)
 /** v422 -- campo de dinheiro dos blocos internos: "R$" na frente, milhar enquanto digita
  * e ",00" ao sair do campo (mesma máscara dos campos do formulário). */
 @Composable
-internal fun CampoReais(valor: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, negativo: Boolean = false, rotuloAcess: String = "Valor em reais") {
-    val borda = MaterialTheme.colorScheme.outlineVariant
+internal fun CampoReais(valor: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, negativo: Boolean = false, rotuloAcess: String = "Valor em reais", sinal: Int = 0) {
+    // v478 (mockup 9) -- campo em bloco preenchido; com sinal: −1 = desconto ("−" e valor em verde),
+    // +1 = juros ("+" e valor em laranja). Ao sair do campo completa ",00" sozinho.
+    var foco by remember { mutableStateOf(false) }
+    val (corSinal, fundoSinal) = when (sinal) {
+        -1 -> com.bragro.mobile.ui.theme.corTomCampo(0)
+        1 -> com.bragro.mobile.ui.theme.corTomCampo(2)
+        else -> MaterialTheme.colorScheme.onSurface to com.bragro.mobile.ui.theme.fundoCampo(foco)
+    }
     androidx.compose.foundation.text.BasicTextField(
         value = valor,
         onValueChange = { t -> onChange(formatMoneyMask(if (negativo) t else t.replace("-", ""))) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = androidx.compose.ui.text.style.TextAlign.End),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = corSinal, fontWeight = if (sinal != 0) FontWeight.SemiBold else null, textAlign = androidx.compose.ui.text.style.TextAlign.End),
         modifier = modifier
             .semantics { contentDescription = rotuloAcess }
-            .onFocusChanged { if (!it.isFocused && valor.isNotEmpty()) onChange(finalizeMoneyMask(valor)) }
-            .drawBehindLinha(borda)
-            .padding(vertical = 4.dp),
+            .onFocusChanged { foco = it.isFocused; if (!it.isFocused && valor.isNotEmpty()) onChange(finalizeMoneyMask(valor)) }
+            .heightIn(min = 38.dp)
+            .background(fundoSinal, RoundedCornerShape(6.dp))
+            .padding(horizontal = 10.dp, vertical = 7.dp),
         decorationBox = { inner ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("R$ ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (sinal != 0) Text(if (sinal < 0) "− " else "+ ", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = corSinal)
+                Text("R$ ", style = MaterialTheme.typography.labelSmall, color = if (sinal != 0) corSinal else MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     if (valor.isEmpty()) Text("0,00", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                     inner()
@@ -1558,7 +1567,13 @@ private fun ComputedFieldDisplay(col: ColumnConfig, raw: String, optionLabels: M
     Column(modifier = Modifier.fillMaxWidth()) {
         // v281 (mockup v343 item K) -- automáticos sem maiúsculas (ex.: "REPOR" -> "Repor").
         val valorAuto = computedDisplayValue(col, raw, optionLabels).let { v -> if (v.any { it.isLetter() } && v == v.uppercase()) com.bragro.mobile.ui.domain.exibirTexto(v) else v }
-        com.bragro.mobile.ui.theme.CampoAutoLinha(com.bragro.mobile.ui.i18n.Idioma.tr(col.label).replace(Regex("\\s*\\(R\\$\\)"), ""), valorAuto)
+        // v478 (mockup 4) -- status (e os "dias para") pintados de verde, amarelo ou laranja.
+        val tom = when {
+            Regex("status|^acaoRh$", RegexOption.IGNORE_CASE).containsMatchIn(col.key) -> when (statusTone(raw)) { Tone.WARN -> 1; Tone.BAD -> 2; else -> 0 }
+            col.key.startsWith("diasP") -> raw.replace(",", ".").toDoubleOrNull()?.let { d -> if (d < 0) 2 else if (d <= 30) 1 else 0 } ?: 0
+            else -> 0
+        }
+        com.bragro.mobile.ui.theme.CampoAutoLinha(com.bragro.mobile.ui.i18n.Idioma.tr(col.label).replace(Regex("\\s*\\(R\\$\\)"), ""), valorAuto, tom)
         // Dica útil da prévia (ex.: "saldo anterior R$ 9.680,00").
         if (!dica.isNullOrBlank()) {
             Text(dica, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
@@ -2012,10 +2027,10 @@ private fun ItensExtrasSection(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text("Item ${i + 2}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         IconButton(onClick = { viewModel.inserirItemExtra(i + 1) }, modifier = Modifier.size(36.dp)) {
-                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 24.dp)
+                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                                         }
                         IconButton(onClick = { viewModel.removeItemExtra(i) }, modifier = Modifier.size(36.dp)) {
-                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 24.dp)
+                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 22.dp)
                         }
                     }
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
@@ -2253,7 +2268,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
         if (!contrato) rotulo("Juros / desconto", "Escolha + Juros (soma) ou − Desconto (abate) e digite só o valor. Vale para a operação inteira e é dividido entre as parcelas.")
         // v458 (mockup v460/v461 aprovado) -- opções no padrão (2 por linha) e o valor na linha de baixo.
         if (!contrato) com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desconto")), if (sinal == -1) "d" else "j") { sinal = if (it == "d") -1 else 1 }
-        if (!contrato) CampoReais(jurosTxt, { jurosTxt = it }, Modifier.fillMaxWidth(), rotuloAcess = "Valor do juros ou desconto")
+        if (!contrato) CampoReais(jurosTxt, { jurosTxt = it }, Modifier.fillMaxWidth(), rotuloAcess = "Valor do juros ou desconto", sinal = if (sinal == -1) -1 else 1)
         if (viewModel.opBanco()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 VistoCheck(checked = viewModel.jurosSeparado, onCheckedChange = { viewModel.jurosSeparado = it })

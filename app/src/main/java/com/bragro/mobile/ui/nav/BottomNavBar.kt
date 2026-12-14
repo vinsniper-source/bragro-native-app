@@ -395,8 +395,8 @@ private val OWNER_BOTTOM_TABS = listOf(
     BottomTab(
         "pecuaria", "Pecuária", com.bragro.mobile.ui.domain.IconePecuaria,
         items = listOf(
+            // v478 (mockup 3) -- abre direto: Pastagem já está dentro de Pecuária (abas e bloco Pastos).
             SectorTarget.Domain("pecuaria", "Pecuária"),
-            SectorTarget.Domain("pastagem", "Pastagem"),
         ),
     ),
 )
@@ -730,7 +730,7 @@ fun BRAgroBottomBar(
                             this@NavigationBar.NavigationBarItem(
                                 selected = selected,
                                 onClick = rt.onClick,
-                                icon = { com.bragro.mobile.ui.domain.IconeNegrito(rt.icon, contentDescription = rt.label, tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp) } /* v281 -- negrito */,
+                                icon = { com.bragro.mobile.ui.domain.IconeNegrito(rt.icon, contentDescription = rt.label, tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp) } /* v281 -- negrito */,
                                 label = null, // v275 (mockup v330) -- só ícone
                                 colors = BottomNavColors,
                             )
@@ -762,7 +762,7 @@ fun BRAgroBottomBar(
                                 openTabId = if (openTabId == tab.id) null else tab.id
                                 expandedCategory = null
                             },
-                            icon = { com.bragro.mobile.ui.domain.IconeNegrito(tab.icon, contentDescription = tab.label, tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp) } /* v281 -- negrito */,
+                            icon = { com.bragro.mobile.ui.domain.IconeNegrito(tab.icon, contentDescription = tab.label, tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp) } /* v281 -- negrito */,
                             // maxLines/softWrap + labelSmall: rótulos como
                             // "Financeiro" quebravam em 2 linhas ou saíam cortados
                             // com o tamanho padrão -- pedido do usuário ("realoque

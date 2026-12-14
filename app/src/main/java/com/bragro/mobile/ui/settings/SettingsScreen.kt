@@ -29,6 +29,9 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.PhoneIphone
+import androidx.compose.material.icons.outlined.MenuBook
 import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material3.Checkbox
@@ -225,13 +228,18 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
             // padrão das outras seções desta tela.
             // v417 (mockup aprovado) -- Ajuda: abre o guia da plataforma (precisa estar logado no navegador).
             item(key = "ajuda") {
+                var guiaAberto by remember { mutableStateOf(false) }
                 androidx.compose.foundation.layout.Row(
-                    modifier = Modifier.fillMaxWidth().clickable { openInCustomTab(context, com.bragro.mobile.BuildConfig.API_BASE_URL.trimEnd('/') + "/ajuda") }.padding(horizontal = 4.dp, vertical = 10.dp),
+                    // v478 (mockup 2) -- ícone de livro; o guia abre dentro do app (sem novo login no navegador).
+                    modifier = Modifier.fillMaxWidth().clickable { guiaAberto = true }.padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    Text("Ajuda", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text("Guia de uso ›", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Ajuda · Guia de uso", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { guiaAberto = true }) {
+                        Icon(Icons.Outlined.MenuBook, contentDescription = "Guia de uso", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                    }
                 }
+                if (guiaAberto) GuiaUsoDialog(onFechar = { guiaAberto = false })
             }
             // v450 (mockup aprovado, 1A) -- Modo campo: alto contraste e toques grandes.
             item(key = "modo-campo") {
@@ -250,8 +258,29 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
             // v452 (mockup v453 aprovado, item 4) -- alertas no celular por usuário.
             item(key = "alertas-celular") { com.bragro.mobile.ui.domain.AlertasCelularBloco() }
             item(key = "seguranca-app") { SegurancaAppCard() }
-            item(key = "app-android") { AppMobileAndroidCard(data?.get("appRelease")?.jsonObject) }
-            item(key = "app-ios") { AppMobileIosCard() }
+            // v478 (mockup 2) -- um bloco só "Aplicativo mobile" com dois ícones (Android e iPhone/iPad).
+            item(key = "app-mobile") {
+                var qual by remember { mutableStateOf<String?>(null) }
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("Aplicativo mobile", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { qual = if (qual == "android") null else "android" }) {
+                                Icon(Icons.Outlined.Android, contentDescription = "Android", tint = if (qual == "android") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+                            }
+                            IconButton(onClick = { qual = if (qual == "ios") null else "ios" }) {
+                                Icon(Icons.Outlined.PhoneIphone, contentDescription = "iPhone/iPad", tint = if (qual == "ios") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+                            }
+                        }
+                        androidx.compose.runtime.CompositionLocalProvider(LocalSemMoldura provides true) {
+                            when (qual) {
+                                "android" -> AppMobileAndroidCard(data?.get("appRelease")?.jsonObject)
+                                "ios" -> AppMobileIosCard()
+                            }
+                        }
+                    }
+                }
+            }
             item(key = "org") { OrgCard(org, saving) { name, tolerancia, onDone -> viewModel.saveOrg(name, tolerancia, onDone) } }
             item(key = "assinatura") {
                 AssinaturaCard(
@@ -277,7 +306,18 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
 }
 
 @Composable
+private val LocalSemMoldura = androidx.compose.runtime.compositionLocalOf { false }
+
+@Composable
 private fun CollapsibleCard(title: String, icon: (@Composable () -> Unit)? = null, initiallyOpen: Boolean = false, acoes: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+    // v478 (mockup 2) -- dentro do bloco "Aplicativo mobile": só o conteúdo, sem bloco próprio.
+    if (LocalSemMoldura.current) {
+        Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+            if (acoes != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { acoes() }
+            content()
+        }
+        return
+    }
     var open by remember { mutableStateOf(initiallyOpen) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {

@@ -46,8 +46,10 @@ fun BlocoGrafico(
     var aberto by rememberSaveable(titulo) { mutableStateOf(false) }
     com.bragro.mobile.ui.theme.Card(modifier = modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp, bottom = 10.dp, end = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (onPrint != null || onPdf != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            // v478 (mockup 14) -- título e ícones na MESMA linha (bloco único, sem faixa vazia em cima).
+            run {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(titulo, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
                     // v281 (mockup v343) -- imprimir e PDF sem borda em volta, em negrito.
                     if (onPrint != null) IconButton(onClick = onPrint, modifier = Modifier.size(36.dp)) {
                         com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.Print, contentDescription = "Imprimir gráfico", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp)
@@ -57,7 +59,7 @@ fun BlocoGrafico(
                     }
                 }
             }
-            if (aberto) content() else Text(titulo, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+            if (aberto) content()
         }
         com.bragro.mobile.ui.domain.CantoL(aberto, onClick = { aberto = !aberto })
     }

@@ -1,6 +1,8 @@
 package com.bragro.mobile.ui.domain
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,7 +51,7 @@ object Submodulos {
     val MAPA: Map<String, List<SubmoduloApp>> = mapOf(
         "rh" to listOf(
             SubmoduloApp("colaboradores", "Colaboradores", Icons.Outlined.ContactPage, listOf("colaborador", "nascimento", "idade", "cpf", "funcao", "status", "admissao", "salario", "telefone", "emergencia", "endereco", "email", "banco", "agConta", "pix"), novo = true, filtro = null, preset = null, escolher = null),
-            SubmoduloApp("vencimentos", "Vencimentos", Icons.Outlined.Timelapse, listOf("colaborador", "funcao", "admissao", "tempoCasaAnos", "inicioAquisitivo", "vencFerias", "diasPFerias", "statusFerias", "vencAso", "statusAso", "diasPAso", "catCnh", "vencCnh", "cnhStatus", "diasPCnh", "acaoRh"), novo = false, filtro = null, preset = null, escolher = EscolhaSub("colaborador", "colaborador", "funcao", null)),
+            SubmoduloApp("vencimentos", "Vencimentos", Icons.Outlined.CalendarMonth /* v478 -- calendário com + elevado */, listOf("colaborador", "funcao", "admissao", "tempoCasaAnos", "inicioAquisitivo", "vencFerias", "diasPFerias", "statusFerias", "vencAso", "statusAso", "diasPAso", "catCnh", "vencCnh", "cnhStatus", "diasPCnh", "acaoRh"), novo = false, filtro = null, preset = null, escolher = EscolhaSub("colaborador", "colaborador", "funcao", null)),
             SubmoduloApp("folha", "Folha", Icons.Outlined.ReceiptLong, listOf("colaborador", "funcao", "salario", "hExtras", "adicionalNoturno", "insalubridade", "periculosidade", "adicTempoServico", "plr", "gratificacao", "auxilioFuneral", "salarioFamilia", "ajudaDeCustoDiarias", "remunTotal", "inss", "irrf", "pensaoAlimenticia", "contribSindicalAssist", "danosMultas", "adiantamento", "descontoBeneficios", "liquidoAPagar"), novo = false, filtro = null, preset = null, escolher = EscolhaSub("colaborador", "colaborador", "funcao", null)),
             SubmoduloApp("beneficios", "Benefícios", Icons.Outlined.CardGiftcard, listOf("colaborador", "funcao", "valeAlimentacao", "planoDeSaude", "planoOdontologico", "seguroDeVida", "valeTransporte", "abastecimento", "gympass", "fgts"), novo = false, filtro = null, preset = null, escolher = EscolhaSub("colaborador", "colaborador", "funcao", null)),
         ),
@@ -182,15 +184,32 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
                 androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
                     items(lista.size) { i ->
                         val r = lista[i]
+                        // v478 (mockup 7) -- para não confundir colaboradores parecidos: iniciais, nome,
+                        // função e data de admissão. O registro escolhido é o MESMO do cadastro
+                        // (mesmo id), então Vencimentos, Folha e Benefícios ficam presos ao colaborador.
+                        val nome = fmt(r[escolha.campo]).ifBlank { "—" }
+                        val iniciais = nome.split(" ").filter { it.isNotBlank() && it.first().isLetter() }.let { p -> (p.firstOrNull()?.take(1).orEmpty() + (if (p.size > 1) p.last().take(1) else "")).uppercase() }
                         Row(
-                            Modifier.fillMaxWidth().clickable { r["id"]?.let(onEscolher) }.padding(vertical = 10.dp),
+                            Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable { r["id"]?.let(onEscolher) }.padding(vertical = 8.dp, horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(fmt(r[escolha.campo]).ifBlank { "—" }, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium, maxLines = 1)
-                            val extra = listOfNotNull(escolha.sec?.let { fmt(r[it]) }?.takeIf { it.isNotBlank() }, if (escolha.pendente != null && vazio(r[escolha.pendente])) "pendente" else null).joinToString(" · ")
-                            if (extra.isNotBlank()) Text(extra, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (escolha.titulo == "colaborador") {
+                                Box(
+                                    Modifier.size(34.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), androidx.compose.foundation.shape.CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) { Text(iniciais.ifBlank { "?" }, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium) }
+                                androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(nome, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                val extra = listOfNotNull(
+                                    escolha.sec?.let { fmt(r[it]) }?.takeIf { it.isNotBlank() },
+                                    r["admissao"]?.takeIf { escolha.titulo == "colaborador" && it.isNotBlank() }?.let { "admissão ${fmt(it)}" },
+                                    if (escolha.pendente != null && vazio(r[escolha.pendente])) "pendente" else null,
+                                ).joinToString(" · ")
+                                if (extra.isNotBlank()) Text(extra, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
-                        androidx.compose.material3.HorizontalDivider()
                     }
                 }
                 if (lista.isEmpty()) Text("Nada encontrado.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))

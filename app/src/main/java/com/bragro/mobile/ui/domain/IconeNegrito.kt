@@ -160,24 +160,28 @@ fun ExcluirInline(onConfirm: () -> Unit, tamanhoBotao: Dp = 28.dp, tamanhoIcone:
 @Composable
 fun NovoModuloIcone(domainId: String, onClick: (() -> Unit)? = null, icone: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     // v445 (mockup aprovado) -- adicionar em verde (claro/escuro); v444 -- submódulo usa o ícone próprio.
-    val verde = androidx.compose.material3.MaterialTheme.colorScheme.primary
-    val conteudo: @Composable () -> Unit = {
-        androidx.compose.foundation.layout.Box {
-            IconeNegrito(icone ?: com.bragro.mobile.ui.home.domainIcon(domainId), contentDescription = if (onClick != null) "Novo lançamento" else null, tint = verde, size = 22.dp)
-            androidx.compose.material3.Text(
-                "+",
-                fontSize = 13.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                color = verde,
-                modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).offset(x = 8.dp, y = (-9).dp),
-            )
-        }
-    }
+    val conteudo: @Composable () -> Unit = { NovoModuloIconeConteudo(domainId, icone) }
     // v468 (mockup v497, itens 1/11) -- sem o recorte redondo do IconButton (o "+" elevado aparecia cortado).
     if (onClick != null) BotaoTopo(onClick = onClick, descricao = "Novo lançamento") { conteudo() }
     else androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) { conteudo() }
 }
 
+
+/** v478 -- desenho do ícone do módulo com o "+" elevado (sem o botão em volta). */
+@Composable
+fun NovoModuloIconeConteudo(domainId: String, icone: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+    val verde = androidx.compose.material3.MaterialTheme.colorScheme.primary
+    androidx.compose.foundation.layout.Box {
+        IconeNegrito(icone ?: com.bragro.mobile.ui.home.domainIcon(domainId), contentDescription = null, tint = verde, size = 22.dp)
+        androidx.compose.material3.Text(
+            "+",
+            fontSize = 13.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            color = verde,
+            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).offset(x = 8.dp, y = (-9).dp),
+        )
+    }
+}
 
 /** v278 (mockups v335 itens 9 e 15) -- caixinha de marcar sem quadrado e sem
  * fundo: só o ✓, cinza desmarcado e verde marcado. `colors` é ignorado (fica

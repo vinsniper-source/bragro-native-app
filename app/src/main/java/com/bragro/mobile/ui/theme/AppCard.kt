@@ -1,5 +1,11 @@
 package com.bragro.mobile.ui.theme
 
+import androidx.compose.ui.graphics.drawOutline
+
+import androidx.compose.ui.graphics.drawscope.translate
+
+import androidx.compose.ui.draw.drawBehind
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -80,8 +86,31 @@ fun thinGreenBorder(): BorderStroke = BorderStroke(1.dp, cardBorderColor())
 private fun greenShadow(shape: Shape): Modifier {
     // v503 (mockup aprovado) -- sem borda: no claro o bloco se separa por uma
     // sombra suave (igual à plataforma); no escuro, pelo tom (ver blocoCor()).
+    // v478 (mockup aprovado) -- halo bem discreto em volta de toda a borda, claro e escuro.
+    return haloBloco(shape)
+}
+
+/** v478 (mockup aprovado, igual à plataforma v512) -- sombra discreta em volta de
+ * TODA a borda do bloco (não só embaixo), nos dois modos. Desenhada à mão (camadas
+ * finas que vão sumindo), então funciona em qualquer Android e nunca aparece por
+ * baixo de um bloco translúcido. */
+@Composable
+fun haloBloco(shape: Shape): Modifier {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Modifier else Modifier.shadow(2.dp, shape) // v474 -- mesma sombra dos indicadores (Surface 2 dp)
+    val base = if (dark) Color.Black else Color(0xFF142819)
+    val passo = if (dark) 0.055f else 0.011f
+    val anel = if (dark) Color.White.copy(alpha = 0.03f) else base.copy(alpha = 0.035f)
+    return Modifier.drawBehind {
+        val camadas = 8
+        for (i in camadas downTo 1) {
+            val d = i * 1.25f * density
+            translate(-d, -d) {
+                val o = shape.createOutline(androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d), layoutDirection, this)
+                drawOutline(o, base.copy(alpha = passo))
+            }
+        }
+        drawOutline(shape.createOutline(size, layoutDirection, this), anel, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+    }
 }
 
 /** Bloco/campo padrão do app (referência: card "Acesso automático via
@@ -109,7 +138,8 @@ fun formBlockColor(): Color {
     val dark = bg.luminance() < 0.5f
     // v194 -- no claro, bloco interno na mesma cor (branco gelo); a borda separa.
     // v287 (mockup v365) -- blocos com o fundo da tela (preto/branco), sem tom próprio.
-    return bg
+    // v478 (mockup aprovado) -- bloco dentro de bloco na MESMA cor do bloco de fora.
+    return blocoCor()
 }
 
 /** true dentro do bloco de itens / bloco de campos (v15): o bloco fica com
@@ -408,4 +438,4 @@ fun blocoCor(): Color {
 /** v474 -- sombra dos blocos: suave no claro, nenhuma no escuro (o tom separa). */
 @Composable
 fun sombraBloco(): androidx.compose.ui.unit.Dp =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.dp else 2.dp
+    0.dp // v478 -- a separação agora é o halo (haloBloco), igual nos dois modos

@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowBack
@@ -729,8 +730,10 @@ fun DomainListScreen(
                             if (subAtual?.escolher != null) com.bragro.mobile.ui.domain.BotaoTopo(onClick = {
                                 val unico = records.singleOrNull()?.get("id")
                                 if (unico != null) onEditRecord(unico) else escolhendoSub = true
-                            }, descricao = "Preencher") {
-                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+                            }, descricao = "Novo lançamento") {
+                                // v478 (mockup 7) -- ícone do submódulo com o "+" elevado (igual a Colaboradores):
+                                // escolhe o colaborador e preenche os dados dele nesta aba.
+                                com.bragro.mobile.ui.domain.NovoModuloIconeConteudo(domainId, subAtual?.icone)
                             } else
                             com.bragro.mobile.ui.domain.NovoModuloIcone(domainId, icone = subAtual?.icone, onClick = {
                                 val sub = subAtual
@@ -1461,8 +1464,18 @@ fun DomainListScreen(
                 item(key = "filtros") {
                     // v279 (mockup v338 item 12) -- menos margem por fora e por dentro.
                     // v281 (mockup v343) -- largura da lista "Colunas", encostado à direita.
-                    Card(modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.End).width(250.dp).padding(end = 10.dp, bottom = 8.dp)) { // v283 -- mais margem
-                        Column(modifier = Modifier.padding(18.dp)) {
+                    // v478 (mockup 13) -- bloco único na largura toda, com título "Filtros", quantos estão
+                    // ativos e setinha para recolher; campos em bloco preenchido, um embaixo do outro.
+                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            Row(Modifier.fillMaxWidth().clickable { filtrosOverride = false }.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(com.bragro.mobile.ui.domain.IconesVazados.FilterAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Filtros", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                val ativos = columnFilters.values.count { it.isNotBlank() }
+                                if (ativos > 0) Text(if (ativos == 1) "1 ativo" else "$ativos ativos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Recolher filtros", modifier = Modifier.size(20.dp))
+                            }
                             // 3 colunas por linha -- pedido do usuário
                             // ("os filtros coloquem em tres colunas dentro
                             // do mesmo bloco"); quebra pra linha de baixo
@@ -2728,7 +2741,8 @@ private fun GenericPeriodoDropdown(
     // (ColumnsAndExport.kt) -- Box sem alinhamento explícito jogava o
     // conteúdo pro canto superior-esquerdo em vez do centro da célula.
     Box(contentAlignment = Alignment.Center) {
-        LabeledIconButton(
+        // v478 (mockup 11) -- a lista da barra fica aberta para o menu aparecer.
+        androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalNaoFecharLista provides true) { LabeledIconButton(
             icon = Icons.Outlined.CalendarMonth,
             label = "Período",
             active = hasFilter,
@@ -2737,7 +2751,7 @@ private fun GenericPeriodoDropdown(
             // todos os blocos individuais... coloque fontes e icones
             // branco/preto"). O tint=primary fixo de antes foi removido.
             onClick = { expanded = true },
-        )
+        ) }
         com.bragro.mobile.ui.theme.MenuSuspenso(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("Todos os períodos") }, onClick = { onPeriodo(null); expanded = false })
             HorizontalDivider()

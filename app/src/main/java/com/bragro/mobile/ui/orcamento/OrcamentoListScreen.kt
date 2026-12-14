@@ -391,7 +391,7 @@ private fun PeriodoDialog(from: String, to: String, onDismiss: () -> Unit, onApl
         title = {
             com.bragro.mobile.ui.domain.TituloJanela("Período", onFechar = onDismiss, dica = "Filtra pela data do orçamento.") {
                 androidx.compose.material3.IconButton(onClick = { onAplicar("", "") }) {
-                    com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.FilterAltOff, contentDescription = "Limpar filtro", tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp) // v280 (mockup v339) -- sem dois X na linha
+                    com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.FilterAltOff, contentDescription = "Limpar filtro", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp) // v280 (mockup v339) -- sem dois X na linha
                 }
                 com.bragro.mobile.ui.domain.SalvarIcone(onClick = { onAplicar(com.bragro.mobile.ui.domain.brDateToIso(deInput.trim()), com.bragro.mobile.ui.domain.brDateToIso(ateInput.trim())) }, descricao = "Aplicar")
             }
@@ -499,7 +499,7 @@ fun OrcamentoListScreen(onBack: () -> Unit, onNovo: () -> Unit, viewModel: Orcam
                         Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BotaoTopo(onClick = onNovo) { // v468 -- "+" sem recorte
                             androidx.compose.foundation.layout.Box {
-                                com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.RequestQuote, contentDescription = "Novo orçamento", tint = MaterialTheme.colorScheme.primary, size = 24.dp) // v460 (mockup v469) -- verde
+                                com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.RequestQuote, contentDescription = "Novo orçamento", tint = MaterialTheme.colorScheme.primary, size = 22.dp) // v460 (mockup v469) -- verde
                                 Text("+", fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).offset(x = 8.dp, y = (-9).dp))
                             }
                         }

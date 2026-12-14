@@ -579,7 +579,7 @@ fun NovoIconeTopo(icon: ImageVector, descricao: String, onClick: () -> Unit, mai
     val verde = MaterialTheme.colorScheme.primary
     BotaoTopo(onClick = onClick) {
         Box {
-            com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = descricao, tint = verde, size = 24.dp) // v283 -- negrito
+            com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = descricao, tint = verde, size = 22.dp) // v283 -- negrito
             if (mais && icon != Icons.Outlined.Add) Text(
                 "+",
                 fontSize = 13.sp,

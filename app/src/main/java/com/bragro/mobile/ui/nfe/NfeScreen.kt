@@ -426,7 +426,7 @@ private fun NovaNotaDialog(
                         dica = if (initial != null) "Copiada da última nota. Confira os dados." else "Lançamento manual. Preencha os dados da nota.",
                     ) {
                         androidx.compose.material3.IconButton(onClick = { copiarUltima() }, enabled = ultima != null) {
-                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar última nota", tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp)
+                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar última nota", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp)
                         }
                         com.bragro.mobile.ui.domain.SalvarIcone(
                             onClick = { onConfirm(numero, serie.ifBlank { null }, tipo, emitenteNome, parseValor(valorTotal), dataEmissao.ifBlank { null }) },
@@ -532,7 +532,7 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                     }
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
-                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); androidx.compose.foundation.layout.Row {
+                    androidx.compose.foundation.layout.Column { /* v478 -- ícones na altura do título (sem o recuo de 16 dp) */ androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 if (formNativo?.get("nativo").txt() == "true") {
                     com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.Description, "Emitir NF-e", onClick = { showEmitir = true }, mais = false)
                 }

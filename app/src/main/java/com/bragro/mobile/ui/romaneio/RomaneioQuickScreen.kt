@@ -486,11 +486,11 @@ fun RomaneioQuickScreen(onBack: () -> Unit, viewModel: RomaneioQuickViewModel = 
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             androidx.compose.material3.IconButton(onClick = { if (!uploadingFoto) launchCameraComPermissao() }, modifier = Modifier.size(40.dp)) {
                                 if (uploadingFoto) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                else com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoTicketUrl != null) "Trocar foto do ticket" else "Tirar foto do ticket (opcional)", tint = MaterialTheme.colorScheme.onSurface, size = 24.dp)
+                                else com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoTicketUrl != null) "Trocar foto do ticket" else "Tirar foto do ticket (opcional)", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                             }
                             androidx.compose.material3.IconButton(onClick = { if (!copiando) viewModel.preencherComUltimo() }, modifier = Modifier.size(40.dp)) {
                                 if (copiando) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar último", tint = MaterialTheme.colorScheme.onSurface, size = 24.dp)
+                                else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar último", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                             }
                         }
                     }

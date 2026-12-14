@@ -50,6 +50,10 @@ import androidx.compose.ui.unit.dp
  */
 val LocalModoLista = compositionLocalOf { false }
 val LocalFecharLista = compositionLocalOf<() -> Unit> { {} }
+/** v478 (mockup 11) -- botão que abre o próprio menu (Período, Colunas, Filtros): não fecha a lista ao tocar. */
+val LocalNaoFecharLista = compositionLocalOf { false }
+/** v478 (mockup 6) -- lista aberta de um bloco com aviso laranja: item ativo e contador em laranja. */
+val LocalListaLaranja = compositionLocalOf { false }
 
 private val ALTURA_BLOCO = 38.dp // v469 (mockup v498, item 4) -- blocos mais baixos
 private val ESPACO_BLOCO = 8.dp
@@ -79,7 +83,6 @@ fun BarraCategoriasLista(
     // v474 (mockup aprovado) -- sem borda cinza; bloco no tom da plataforma com sombra suave no claro.
     val borda = androidx.compose.ui.graphics.Color.Transparent
     val fundo = com.bragro.mobile.ui.theme.blocoCor()
-    val sombra = com.bragro.mobile.ui.theme.sombraBloco()
     val forma = RoundedCornerShape(8.dp)
     // v470 (mockup v500 aprovado) -- os blocos numa linha só, com a mesma largura; a lista abre
     // logo abaixo do bloco tocado, com a largura dele. Com aviso, só a borda e o número mudam de cor.
@@ -93,7 +96,7 @@ fun BarraCategoriasLista(
                     modifier = Modifier
                         .weight(1f)
                         .height(ALTURA_BLOCO)
-                        .shadow(sombra, forma)
+                        .then(com.bragro.mobile.ui.theme.haloBloco(forma)) // v478 -- halo discreto em volta
                         .clip(forma)
                         .background(fundo)
                         .border(1.dp, corAviso ?: if (on) verde else borda, forma)
@@ -102,9 +105,11 @@ fun BarraCategoriasLista(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(iconeCategoria(t), contentDescription = null, tint = texto, modifier = Modifier.size(16.dp))
+                    // v478 (mockup 6) -- com aviso laranja, ícone, nome e contador ficam laranja.
+                    val corTexto = if (n > 0 && avisoLaranja) corAtencao() else texto
+                    Icon(iconeCategoria(t), contentDescription = null, tint = corTexto, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text(t, color = texto, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(t, color = corTexto, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // contador ao lado do nome, só o número (sem bolinha), na cor do aviso
                     if (n > 0) Text(" $n", color = corAviso ?: verde, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold)
                 }
@@ -119,13 +124,13 @@ fun BarraCategoriasLista(
                         if (j == i) Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .shadow(6.dp, RoundedCornerShape(10.dp))
+                                .then(com.bragro.mobile.ui.theme.haloBloco(RoundedCornerShape(10.dp))) // v478 (mockup 13) -- lista suspensa com o mesmo halo discreto
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(fundo)
                                 .border(1.dp, borda, RoundedCornerShape(10.dp))
                                 .padding(2.dp),
                         ) {
-                            CompositionLocalProvider(LocalModoLista provides true, LocalFecharLista provides { aberta = null }) {
+                            CompositionLocalProvider(LocalModoLista provides true, LocalFecharLista provides { aberta = null }, LocalListaLaranja provides ((avisos.getOrNull(i) ?: 0) > 0 && avisoLaranja)) {
                                 conteudo(i)
                             }
                         }
@@ -139,11 +144,15 @@ fun BarraCategoriasLista(
 /** Linha da lista (ícone + nome) usada pelos botões quando estão dentro de [BarraCategoriasLista]. */
 @Composable
 fun ItemLista(icon: ImageVector, label: String, badge: Int = 0, active: Boolean = false, onClick: () -> Unit) {
-    val fechar = LocalFecharLista.current
+    val fecharLista = LocalFecharLista.current
+    val manter = LocalNaoFecharLista.current
+    val fechar: () -> Unit = { if (!manter) fecharLista() }
     // v470 (mockup v499, item 2) -- item escolhido fica verde; tocar de novo volta à cor do texto.
     var marcado by androidx.compose.runtime.saveable.rememberSaveable(label) { mutableStateOf(false) }
     val ligado = active || marcado
-    val cor = if (ligado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val laranja = LocalListaLaranja.current
+    val corLigado = if (laranja) corAtencao() else MaterialTheme.colorScheme.primary
+    val cor = if (ligado) corLigado else MaterialTheme.colorScheme.onSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -151,6 +160,7 @@ fun ItemLista(icon: ImageVector, label: String, badge: Int = 0, active: Boolean 
             .clickable {
                 fechar()
                 when {
+                    manter -> onClick() // abre o menu sempre (o estado ativo vem do filtro)
                     active -> onClick() // estado controlado pela tela (ex.: Registros aberto/fechado)
                     marcado -> marcado = false
                     else -> { marcado = true; onClick() }
@@ -163,6 +173,6 @@ fun ItemLista(icon: ImageVector, label: String, badge: Int = 0, active: Boolean 
         Icon(icon, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(label, color = cor, style = MaterialTheme.typography.bodySmall.copy(lineHeight = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)), fontWeight = if (ligado) FontWeight.SemiBold else null, maxLines = 2, modifier = Modifier.weight(1f))
-        if (badge > 0) Text("$badge", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)
+        if (badge > 0) Text("$badge", color = corLigado, fontWeight = FontWeight.ExtraBold)
     }
 }

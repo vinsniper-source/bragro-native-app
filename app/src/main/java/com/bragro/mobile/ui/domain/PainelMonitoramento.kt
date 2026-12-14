@@ -1,6 +1,8 @@
 package com.bragro.mobile.ui.domain
 
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Cloud
@@ -1076,7 +1078,7 @@ fun itemDaOs(r: Map<String, String?>): String {
 @Composable
 fun CartaoOs(os: OsDaOperacao, onEdit: () -> Unit, onDelete: () -> Unit, onVerItem: (Map<String, String?>) -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)) {
+    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp)) { // v478 (mockup 10) -- 12 dp entre os blocos
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -1164,7 +1166,7 @@ fun resumoPedido(chave: String, rows: List<Map<String, String?>>): ResumoPedido 
 fun CartaoResumoPedido(res: ResumoPedido, onEdit: (String) -> Unit, onDelete: (LancPedido) -> Unit, onVer: (String) -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val nf = java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { maximumFractionDigits = 2 }
-    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)) {
+    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp)) { // v478 (mockup 10) -- 12 dp entre os blocos
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
             // v1.6.21 (mockup v126) -- fase aberta: o quadro mostra só os produtos dela.
             var faseAberta by androidx.compose.runtime.saveable.rememberSaveable(res.chave) { mutableStateOf<String?>(null) }
@@ -1265,29 +1267,35 @@ fun CartaoFasesSafra(dados: FasesDaFazenda, onEdit: (String) -> Unit, onDelete: 
     // v1.6.27 (mockup v131) -- fases como LINHAS dentro do bloco da fazenda
     // (não mais cartões soltos); tocou na fase, abre as O.S. dela.
     var aberta by androidx.compose.runtime.saveable.rememberSaveable(dados.chave) { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxWidth()) {
-        dados.fases.forEachIndexed { i, f ->
+    // v478 (mockups 10 e 12) -- cada fase é um bloco (mesma cor e halo), recolhido, com setinha;
+    // 10 dp entre as fases e 12 dp entre as O.S.
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        dados.fases.forEach { f ->
             val estaAberta = aberta == f.fase
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                Modifier.fillMaxWidth()
-                    .background(if (estaAberta) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f) else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable { aberta = if (estaAberta) null else f.fase }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    androidx.compose.ui.text.buildAnnotatedString {
-                        pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(f.titulo); pop()
-                        val oss = if (f.os.size == 1) f.os[0].titulo.substringBefore(" · ") else "${f.os.size} O.S."
-                        append(" · $oss${if (f.periodo.isNotBlank()) " · ${f.periodo}" else ""} · ${fmtMoeda(f.total)}")
-                    },
-                    fontSize = 12.5.sp, modifier = Modifier.weight(1f),
-                )
-            }
-            if (estaAberta) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-                f.os.forEach { os ->
-                    CartaoOs(os = os, onEdit = { os.itens.firstOrNull()?.get("id")?.let(onEdit) }, onDelete = { onDelete(os) }, onVerItem = { r -> r["id"]?.let(onVer) })
+            com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable { aberta = if (estaAberta) null else f.fase }
+                        .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(f.titulo); pop()
+                            val oss = if (f.os.size == 1) f.os[0].titulo.substringBefore(" · ") else "${f.os.size} O.S."
+                            append(" · $oss${if (f.periodo.isNotBlank()) " · ${f.periodo}" else ""} · ${fmtMoeda(f.total)}")
+                        },
+                        fontSize = 12.5.sp, modifier = Modifier.weight(1f),
+                    )
+                    androidx.compose.material3.Icon(
+                        if (estaAberta) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowRight,
+                        contentDescription = if (estaAberta) "Recolher" else "Abrir", modifier = Modifier.size(18.dp),
+                    )
+                }
+                if (estaAberta) Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 6.dp)) {
+                    f.os.forEach { os ->
+                        CartaoOs(os = os, onEdit = { os.itens.firstOrNull()?.get("id")?.let(onEdit) }, onDelete = { onDelete(os) }, onVerItem = { r -> r["id"]?.let(onVer) })
+                    }
                 }
             }
         }

@@ -41,7 +41,9 @@ fun Modifier.cantoBorda(host: CantoHost, raio: Dp = 12.dp): Modifier {
     // sem parecer desativado) e o toque vale no bloco inteiro.
     val apagado = host.dono != null && !host.aberto
     return this
-        .graphicsLayer { alpha = if (apagado) 0.82f else 1f }
+        // v478 (mockups 5/14) -- sem apagar o bloco recolhido: a transparência deixava a
+        // sombra aparecer por baixo e o bloco parecia ter um segundo retângulo cinza dentro.
+        .graphicsLayer { alpha = if (apagado) 1f else 1f }
         .pointerInput(host) {
             // Toque em qualquer ponto do bloco abre e recolhe. Um botão ou
             // ícone dentro do bloco consome o próprio toque antes, então a

@@ -50,7 +50,8 @@ fun ColumnsPickerButton(allColumns: List<ColumnConfig>, visibleKeys: Set<String>
         // Rótulo abaixo do ícone -- varredura geral pedida pelo usuário
         // ("alguns ícones não receberam rótulos como colunas e períodos,
         // filtros"), mesmo padrão visual do LabeledIconButton.
-        LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.ViewColumn, label = "Colunas", active = allColumns.size != visibleKeys.size, onClick = { expanded = true })
+        // v478 (mockup 11) -- a lista da barra fica aberta para o menu aparecer.
+        androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalNaoFecharLista provides true) { LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.ViewColumn, label = "Colunas", active = allColumns.size != visibleKeys.size, onClick = { expanded = true }) }
         com.bragro.mobile.ui.theme.MenuSuspenso(expanded = expanded, onDismissRequest = { expanded = false }) {
             Box(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 Column {

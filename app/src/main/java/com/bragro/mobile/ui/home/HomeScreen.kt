@@ -888,7 +888,7 @@ fun HomeScreen(
                         var modulosMenuOpen by remember { mutableStateOf(false) }
                         Box {
                             IconButton(onClick = { modulosMenuOpen = true }) {
-                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.GridView, contentDescription = "Módulos", tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp) /* v281 -- negrito */
+                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.GridView, contentDescription = "Módulos", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp) /* v281 -- negrito */
                             }
                             com.bragro.mobile.ui.theme.MenuSuspenso(expanded = modulosMenuOpen, onDismissRequest = { modulosMenuOpen = false }, corFixa = com.bragro.mobile.ui.theme.corMenuBarra()) {
                                 DropdownMenuItem(
@@ -932,7 +932,7 @@ fun HomeScreen(
                         var iosStepsOpen by remember { mutableStateOf(false) }
                         Box {
                             IconButton(onClick = { configMenuOpen = true }) {
-                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Settings, contentDescription = "Configurações", tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp) /* v281 -- negrito */
+                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Settings, contentDescription = "Configurações", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp) /* v281 -- negrito */
                             }
                             com.bragro.mobile.ui.theme.MenuSuspenso(expanded = configMenuOpen, onDismissRequest = { configMenuOpen = false }, corFixa = com.bragro.mobile.ui.theme.corMenuBarra()) {
                                 val apkUrl = home?.apkUrl
@@ -1008,7 +1008,7 @@ fun HomeScreen(
                         var dbMenuOpen by remember { mutableStateOf(false) }
                         Box {
                             IconButton(onClick = { dbMenuOpen = true }) {
-                                com.bragro.mobile.ui.domain.IconeNegrito(IconesVazados.Storage, contentDescription = "Base de Dados", tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp) /* v281 -- negrito */
+                                com.bragro.mobile.ui.domain.IconeNegrito(IconesVazados.Storage, contentDescription = "Base de Dados", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp) /* v281 -- negrito */
                             }
                             com.bragro.mobile.ui.theme.MenuSuspenso(expanded = dbMenuOpen, onDismissRequest = { dbMenuOpen = false }, corFixa = com.bragro.mobile.ui.theme.corMenuBarra()) {
                                 val grupos = home?.baseDeDadosCategorias.orEmpty()
@@ -1126,7 +1126,7 @@ fun HomeScreen(
                                     modifier = Modifier.size(28.dp).clip(CircleShape),
                                 )
                             } else {
-                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.AccountCircle, contentDescription = "Conta", tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp) /* v281 -- negrito */
+                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.AccountCircle, contentDescription = "Conta", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp) /* v281 -- negrito */
                             }
                         }
                         com.bragro.mobile.ui.theme.MenuSuspenso(expanded = userMenuOpen, onDismissRequest = { userMenuOpen = false }, corFixa = com.bragro.mobile.ui.theme.corMenuBarra()) {
@@ -1770,7 +1770,7 @@ fun HomeScreen(
                                     color = com.bragro.mobile.ui.theme.blocoCor(),
                                     shadowElevation = com.bragro.mobile.ui.theme.sombraBloco(),
                                     border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent),
-                                    modifier = if (botoesSetor.size == 1) Modifier.width(170.dp) else Modifier.weight(1f),
+                                    modifier = (if (botoesSetor.size == 1) Modifier.width(170.dp) else Modifier.weight(1f)).then(com.bragro.mobile.ui.theme.haloBloco(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))),
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
@@ -2755,7 +2755,7 @@ private fun androidx.compose.foundation.layout.BoxScope.AlcasAjuste(onDelta: (Fl
 private fun IconeComContagem(icon: androidx.compose.ui.graphics.vector.ImageVector, nome: String, n: Int, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         BadgedBox(badge = { if (n > 0) Badge(modifier = Modifier.offset(x = 10.dp, y = (-8).dp) /* v469 -- afastado do ícone */, containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.primary) { Text(n.toString(), fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold) } /* v468 -- só o número */ }) {
-            com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = nome, tint = androidx.compose.material3.LocalContentColor.current, size = 24.dp)
+            com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = nome, tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp)
         }
     }
 }
@@ -2870,7 +2870,7 @@ private fun SectionBadgeIcon(icon: androidx.compose.ui.graphics.vector.ImageVect
 @Composable
 private fun IconeJanela(icon: androidx.compose.ui.graphics.vector.ImageVector) {
     androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalIconeNegrito provides true) {
-        com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 24.dp)
+        com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
     }
 }
 
@@ -3369,7 +3369,7 @@ private fun valorCurtoBrl(v: Double): String {
 @Composable
 private fun KpiMini(kpi: Kpi, modifier: Modifier = Modifier) {
     androidx.compose.material3.Surface(
-        modifier = modifier,
+        modifier = modifier.then(com.bragro.mobile.ui.theme.haloBloco(MaterialTheme.shapes.medium)),
         shape = MaterialTheme.shapes.medium,
         // v474 (mockup aprovado) -- indicador dentro de um bloco, no tom da plataforma.
         color = com.bragro.mobile.ui.theme.blocoCor(),
@@ -3427,7 +3427,7 @@ private fun KpiCard(kpi: Kpi, modifier: Modifier = Modifier, fillHeight: Boolean
                 // SectionBadgeIcon acima.
                 // v22 -- sem o círculo colorido atrás; ícone um pouco maior.
                 // v75 -- todos os KPIs no verde do BRAgro (antes uma cor por módulo).
-                com.bragro.mobile.ui.domain.IconeNegrito(kpi.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = 24.dp)
+                com.bragro.mobile.ui.domain.IconeNegrito(kpi.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -3526,7 +3526,7 @@ private fun ClimaResumo(clima: com.bragro.mobile.data.model.WeatherData, onClick
     val cs = MaterialTheme.colorScheme
     val laranja = androidx.compose.ui.graphics.Color(0xFFD97706)
     val br = java.util.Locale("pt", "BR")
-    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = com.bragro.mobile.ui.theme.blocoCor()), elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = com.bragro.mobile.ui.theme.sombraBloco()), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
+    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.haloBloco(MaterialTheme.shapes.medium)), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = com.bragro.mobile.ui.theme.blocoCor()), elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = com.bragro.mobile.ui.theme.sombraBloco()), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
         // v285 (mockup v359b) -- Clima minimalista: título e aviso numa linha, temperatura
         // e resumo noutra, 4 dias sem ícones e pulverização.
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -3596,7 +3596,7 @@ private fun CotacoesResumo(com: com.bragro.mobile.data.model.CommodityQuotesData
     val cs = MaterialTheme.colorScheme
     val laranja = androidx.compose.ui.graphics.Color(0xFFD97706)
     val br = java.util.Locale("pt", "BR")
-    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = blocoCorTema()), elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = sombraBlocoTema()), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
+    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.haloBloco(MaterialTheme.shapes.medium)), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = blocoCorTema()), elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = sombraBlocoTema()), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // v292 (mockup v385) -- padrão da plataforma: ícone + título, fonte à direita, dados uma linha abaixo.
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {

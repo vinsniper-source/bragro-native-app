@@ -647,7 +647,7 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
             if (filtrosOpen) {
                 item {
                     // v281 (mockup v343) -- um filtro por linha.
-                    androidx.compose.material3.Card(modifier = Modifier.fillMaxWidth().wrapContentWidth(androidx.compose.ui.Alignment.End).width(250.dp).padding(end = 10.dp, bottom = 8.dp)) { // v283 (mockup v355) -- bloco estreito à direita
+                    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { // v478 (mockup 13) -- filtros num bloco só, largura toda // v283 (mockup v355) -- bloco estreito à direita
                     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterDropdown("Safra", safra, data?.safrasDisponiveis.orEmpty()) { viewModel.setSafra(it) }
                         FilterDropdown("Cultura", cultura, data?.culturasDisponiveis.orEmpty()) { viewModel.setCultura(it) }

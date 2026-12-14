@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.foundation.layout.heightIn
+
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
@@ -121,11 +123,12 @@ fun FarmSelectorButton(showLabel: Boolean = false, asPill: Boolean = false, onCh
     } else if (LocalModoLista.current) {
         // v468 (mockup v497, item 10) -- na lista da barra de categorias: ícone + nome.
         Row(
-            modifier = Modifier.fillMaxWidth().clickable { menuOpen = true }.padding(horizontal = 10.dp, vertical = 9.dp),
+            // v478 (mockup 8) -- mesma coluna de ícone e mesmo recuo das outras linhas da lista (ItemLista).
+            modifier = Modifier.fillMaxWidth().clickable { menuOpen = true }.heightIn(min = 30.dp).padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = if (selected != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
-            androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
             Text("Fazenda", color = if (selected != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     } else if (showLabel) {

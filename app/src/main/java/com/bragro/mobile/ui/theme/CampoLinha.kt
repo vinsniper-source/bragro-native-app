@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
@@ -257,30 +258,54 @@ fun NomeAoLado(nome: String, obrigatorio: Boolean = false, acoes: (@Composable (
 val LocalValorEsquerda = compositionLocalOf { false }
 
 @Composable
-fun CampoAutoLinha(nome: String, valor: String) {
+fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
     // v476 (mockup aprovado, igual à plataforma v510) -- campo automático vira um
-    // bloco no verde apagado (o dos itens selecionados), valor à esquerda e AUTO
-    // na ponta; não dá para digitar.
-    val cs = MaterialTheme.colorScheme
-    val verde = cs.primary
+    // bloco no verde apagado (o dos itens selecionados); não dá para digitar.
+    // v478 (mockups 1 e 4) -- sem a etiqueta AUTO, valor à direita como nos outros
+    // campos; campos de status ganham a cor do status: 0 verde, 1 amarelo, 2 laranja.
+    val (texto, fundo) = corTomCampo(tom)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(nome, fontSize = 11.5.sp, color = verde)
+        Text(nome, fontSize = 11.5.sp, color = texto)
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 30.dp)
-                .background(verde.copy(alpha = 0.15f), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                .padding(horizontal = 10.dp, vertical = 5.dp),
+                .heightIn(min = 38.dp)
+                .background(fundo, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
         ) {
             Text(
                 if (valor.isBlank()) "—" else valor,
-                fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = verde,
-                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = texto,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f),
             )
-            Text("AUTO", fontSize = 9.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = verde.copy(alpha = 0.75f), letterSpacing = 0.6.sp)
         }
     }
+}
+
+/** v478 (mockup 4) -- cor do texto e do fundo de um campo automático pelo tom:
+ * 0 verde apagado, 1 amarelo, 2 laranja (claro e escuro). */
+@Composable
+fun corTomCampo(tom: Int): Pair<Color, Color> {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return when (tom) {
+        1 -> (if (dark) Color(0xFFE2C35A) else Color(0xFF8A6A00)) to Color(0xFFD6A81E).copy(alpha = if (dark) 0.22f else 0.2f)
+        2 -> (if (dark) Color(0xFFF0A05A) else Color(0xFFBF5F0A)) to Color(0xFFE67E22).copy(alpha = if (dark) 0.22f else 0.18f)
+        else -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+    }
+}
+
+/** v478 (mockup aprovado) -- fundo do campo preenchido (igual ao --campo da plataforma):
+ * 5% do texto sobre o bloco no claro, 8% no escuro; no foco, verde apagado. */
+@Composable
+fun fundoCampo(foco: Boolean): Color {
+    val cs = MaterialTheme.colorScheme
+    val dark = cs.background.luminance() < 0.5f
+    val bloco = blocoCor()
+    return if (foco) androidx.compose.ui.graphics.lerp(bloco, cs.primary, if (dark) 0.18f else 0.12f)
+    else androidx.compose.ui.graphics.lerp(bloco, cs.onSurface, if (dark) 0.08f else 0.05f)
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -324,19 +349,15 @@ private fun DecoracaoLinha(
         // v163 (mockup aprovado) -- a linha termina antes da setinha/calendário:
         // o ícone fica ao lado, 6 dp afastado e um pouco acima, sem linha embaixo.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // v478 (mockup aprovado, igual à plataforma) -- campo vira bloco preenchido
+            // (sem linha embaixo); no foco o fundo fica verde apagado, erro em laranja.
+            val fundo = if (isError) cs.error.copy(alpha = 0.12f) else fundoCampo(foco)
             Row(
                 Modifier
                     .weight(1f)
-                    .drawBehind {
-                        val y = size.height - esp.toPx() / 2
-                        drawLine(cor, Offset(0f, y), Offset(size.width, y), strokeWidth = esp.toPx())
-                        // v175 -- lista: dobra vertical na ponta direita, na cor da linha.
-                        if (lista) {
-                            val x = size.width - 0.75.dp.toPx()
-                            drawLine(cor, Offset(x, size.height), Offset(x, size.height - 8.dp.toPx()), strokeWidth = 1.5.dp.toPx())
-                        }
-                    }
-                    .padding(start = 2.dp, end = if (trailingIcon != null && !lista) 2.dp else 14.dp, top = 4.dp, bottom = 1.dp),
+                    .heightIn(min = 38.dp)
+                    .background(if (enabled) fundo else fundo.copy(alpha = fundo.alpha * 0.6f), RoundedCornerShape(6.dp))
+                    .padding(start = 10.dp, end = if (trailingIcon != null && !lista) 6.dp else 10.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -356,6 +377,11 @@ private fun DecoracaoLinha(
                 if (trailingIcon != null && !lista) {
                     Box(Modifier.offset(y = (-1).dp)) { Icone(trailingIcon) }
                 }
+                // v478 (mockup 13) -- campo de lista: setinha discreta na ponta do bloco.
+                if (lista) androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Outlined.KeyboardArrowDown, contentDescription = null,
+                    tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp),
+                )
             }
             // v197 (mockup aprovado) -- sem ícone, a linha ocupa a largura toda
             // (não reserva mais a coluna do calendário).
