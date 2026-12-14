@@ -305,7 +305,6 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
     }
 }
 
-@Composable
 private val LocalSemMoldura = androidx.compose.runtime.compositionLocalOf { false }
 
 @Composable

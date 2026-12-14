@@ -1267,7 +1267,7 @@ fun CartaoFasesSafra(dados: FasesDaFazenda, onEdit: (String) -> Unit, onDelete: 
     // v1.6.27 (mockup v131) -- fases como LINHAS dentro do bloco da fazenda
     // (não mais cartões soltos); tocou na fase, abre as O.S. dela.
     var aberta by androidx.compose.runtime.saveable.rememberSaveable(dados.chave) { mutableStateOf<String?>(null) }
-    // v478 (mockups 10 e 12) -- cada fase é um bloco (mesma cor e halo), recolhido, com setinha;
+    // v478 (mockups 10 e 12) -- cada fase é um bloco (mesma cor e halo), recolhido, sem setinha (toque abre);
     // 10 dp entre as fases e 12 dp entre as O.S.
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         dados.fases.forEach { f ->
@@ -1286,10 +1286,6 @@ fun CartaoFasesSafra(dados: FasesDaFazenda, onEdit: (String) -> Unit, onDelete: 
                             append(" · $oss${if (f.periodo.isNotBlank()) " · ${f.periodo}" else ""} · ${fmtMoeda(f.total)}")
                         },
                         fontSize = 12.5.sp, modifier = Modifier.weight(1f),
-                    )
-                    androidx.compose.material3.Icon(
-                        if (estaAberta) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowRight,
-                        contentDescription = if (estaAberta) "Recolher" else "Abrir", modifier = Modifier.size(18.dp),
                     )
                 }
                 if (estaAberta) Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 6.dp)) {

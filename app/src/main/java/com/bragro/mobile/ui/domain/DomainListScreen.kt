@@ -1465,7 +1465,7 @@ fun DomainListScreen(
                     // v279 (mockup v338 item 12) -- menos margem por fora e por dentro.
                     // v281 (mockup v343) -- largura da lista "Colunas", encostado à direita.
                     // v478 (mockup 13) -- bloco único na largura toda, com título "Filtros", quantos estão
-                    // ativos e setinha para recolher; campos em bloco preenchido, um embaixo do outro.
+                    // ativos; tocar no título recolhe (sem setinha); campos em bloco preenchido, um embaixo do outro.
                     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Row(Modifier.fillMaxWidth().clickable { filtrosOverride = false }.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1474,7 +1474,6 @@ fun DomainListScreen(
                                 Text("Filtros", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                 val ativos = columnFilters.values.count { it.isNotBlank() }
                                 if (ativos > 0) Text(if (ativos == 1) "1 ativo" else "$ativos ativos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Recolher filtros", modifier = Modifier.size(20.dp))
                             }
                             // 3 colunas por linha -- pedido do usuário
                             // ("os filtros coloquem em tres colunas dentro

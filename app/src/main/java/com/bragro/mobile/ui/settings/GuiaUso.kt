@@ -72,7 +72,6 @@ fun GuiaUsoDialog(onFechar: () -> Unit) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(Modifier.fillMaxWidth().clickable { abertas[i] = !aberta }, verticalAlignment = Alignment.CenterVertically) {
                                     Text(titulo, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                    Icon(if (aberta) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
                                 }
                                 if (aberta) (sec["blocos"] as? JsonArray)?.forEach { b -> BlocoGuia(b as? JsonObject ?: return@forEach) }
                             }

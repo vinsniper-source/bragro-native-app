@@ -377,11 +377,6 @@ private fun DecoracaoLinha(
                 if (trailingIcon != null && !lista) {
                     Box(Modifier.offset(y = (-1).dp)) { Icone(trailingIcon) }
                 }
-                // v478 (mockup 13) -- campo de lista: setinha discreta na ponta do bloco.
-                if (lista) androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Outlined.KeyboardArrowDown, contentDescription = null,
-                    tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp),
-                )
             }
             // v197 (mockup aprovado) -- sem ícone, a linha ocupa a largura toda
             // (não reserva mais a coluna do calendário).

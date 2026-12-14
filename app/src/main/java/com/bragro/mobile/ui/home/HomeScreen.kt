@@ -3596,7 +3596,7 @@ private fun CotacoesResumo(com: com.bragro.mobile.data.model.CommodityQuotesData
     val cs = MaterialTheme.colorScheme
     val laranja = androidx.compose.ui.graphics.Color(0xFFD97706)
     val br = java.util.Locale("pt", "BR")
-    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.haloBloco(MaterialTheme.shapes.medium)), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = blocoCorTema()), elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = sombraBlocoTema()), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
+    androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth().then(haloBlocoTema()), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = blocoCorTema()), elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = sombraBlocoTema()), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // v292 (mockup v385) -- padrão da plataforma: ícone + título, fonte à direita, dados uma linha abaixo.
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
@@ -4641,5 +4641,8 @@ private fun tipoNotificacaoLegivel(tipo: String): String = when (tipo) {
 // v474 -- atalhos para funções que têm "com" como nome de parâmetro (CotacoesResumo).
 @Composable
 private fun blocoCorTema() = com.bragro.mobile.ui.theme.blocoCor()
+// v479 -- halo do bloco (o parâmetro "com" do CotacoesResumo esconde o pacote com.bragro).
+@Composable
+private fun haloBlocoTema(): Modifier = com.bragro.mobile.ui.theme.haloBloco(MaterialTheme.shapes.medium)
 @Composable
 private fun sombraBlocoTema() = com.bragro.mobile.ui.theme.sombraBloco()
