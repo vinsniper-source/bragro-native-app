@@ -460,7 +460,8 @@ fun FinanceiroItensInlineSection(
         }
         if (locais.isNotEmpty()) {
             // v458 (mockup v460 aprovado) -- opções no padrão, dividindo a largura.
-            Text("Fazenda", style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) // v476 -- centralizado
+            // v482 (mockup aprovado) -- "Fazenda dos itens" (não confunde com a Fazenda das parcelas), 14 sp, 12 dp até os botões.
+            Text("Fazenda dos itens", style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
             com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma em todos"), com.bragro.mobile.ui.domain.OpcaoPadrao("item", "Por item")), if (viewModel.porItem) "item" else "mesma") { viewModel.porItem = it == "item" }
         }
         viewModel.linhas.forEachIndexed { i, linha ->

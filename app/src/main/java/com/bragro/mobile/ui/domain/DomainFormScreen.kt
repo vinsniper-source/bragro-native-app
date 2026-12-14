@@ -2276,7 +2276,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
     @Composable
     fun rotulo(t: String, dica: String) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(t, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            Text(t, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) // v482 -- títulos no mesmo tamanho (14)
             com.bragro.mobile.ui.theme.DicaInfo(dica)
         }
     }
@@ -2284,11 +2284,12 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
     // v469 (mockup v498, itens 2/7) -- sem a borda fina; mais espaço entre o total e os títulos.
     androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
     // v476 (mockup aprovado, igual à plataforma v510) -- títulos e opções centralizados.
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    // v482 (mockup aprovado) -- 12 dp entre o título e os botões; 28 dp entre um grupo e outro.
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         // v481 (mockup aprovado) -- sem o rótulo "Juros / desconto": o ⓘ fica na frente do título
         // e explica o à vista, o parcelamento e o juros/desconto.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (n > 1) "Parcelas ($n)" else "À vista", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(if (n > 1) "Parcelas ($n)" else "À vista", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             com.bragro.mobile.ui.theme.DicaInfo(
                 (if (n > 1) "Parcelas ($n): o Período escolhido divide a operação em $n parcelas. " else "À vista = pagamento numa parcela só (o Período está vazio ou \"À vista\"). Para parcelar, escolha o Período (ex.: Mensal 3x) e aqui vira \"Parcelas (3)\". ") +
                     "+ Juros soma e − Desconto abate: digite só o valor." +
@@ -2306,10 +2307,12 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
             }
         }
         if (n > 1) {
+            Spacer(Modifier.height(16.dp))
             rotulo("Distribuir", "Igual: o mesmo valor em cada parcela (compra parcelada). Proporcional ao prazo: a parcela mais distante paga mais (custeio, Finame, financiamentos). Valores do contrato: digite o valor e o juros de cada parcela como estão no contrato do banco.")
             com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("igual", "Igual"), com.bragro.mobile.ui.domain.OpcaoPadrao("prazo", "Proporcional ao prazo"), com.bragro.mobile.ui.domain.OpcaoPadrao("contrato", "Valores do contrato")), modo) { modo = it }
         }
         if (!comItens) {
+            Spacer(Modifier.height(16.dp))
             rotulo("Fazenda", "Mesma em todas: usa o Local do lançamento. Por parcela: cada parcela escolhe a sua fazenda. Várias fazendas: o valor é dividido entre as fazendas escolhidas pela área (ha); entra no DRE como custo direto delas.")
             com.bragro.mobile.ui.domain.OpcoesPadrao(listOfNotNull(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma em todas"), if (n > 1) com.bragro.mobile.ui.domain.OpcaoPadrao("parcela", "Por parcela") else null, com.bragro.mobile.ui.domain.OpcaoPadrao("varias", "Várias fazendas")), fazModo) { fazModo = it }
         }
