@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -468,15 +469,20 @@ fun FinanceiroItensInlineSection(
             "Doc/NF" to docNf.ifBlank { "—" },
             "Data" to data.ifBlank { "—" },
             "Local" to (if (viewModel.porItem) "Por item" else com.bragro.mobile.ui.domain.exibirTexto(local, true).ifBlank { "—" }),
-            "Fornecedor" to com.bragro.mobile.ui.domain.exibirTexto(entidade, true).ifBlank { "—" },
+            "Fornec." to com.bragro.mobile.ui.domain.exibirTexto(entidade, true).ifBlank { "—" },
         )
         val (corAuto, fundoAuto) = com.bragro.mobile.ui.theme.corTomCampo(0)
         autos.chunked(2).forEach { par ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 par.forEach { (rot, v) ->
-                    Column(Modifier.weight(1f).background(fundoAuto, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        Text(rot, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = corAuto)
-                        Text(v, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    // v485 (mockup aprovado) -- rótulo à esquerda e o valor à direita, na mesma linha.
+                    Row(
+                        Modifier.weight(1f).height(40.dp).background(fundoAuto, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 12.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(rot, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = corAuto, maxLines = 1)
+                        Text(v, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
                     }
                 }
             }
