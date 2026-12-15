@@ -618,7 +618,7 @@ private fun FazendaDreCard(f: DossieDreFazendaData) {
 private fun ContratoCard(c: DossieContratoData) {
     com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { // v468 -- mais recuo
-            Text(com.bragro.mobile.ui.domain.exibirTexto(c.descricao), style = MaterialTheme.typography.bodyLarge) /* v285 -- sem caixa alta */
+            Text(c.descricao.split(" · ").mapIndexed { i, seg -> com.bragro.mobile.ui.domain.exibirTexto(seg, proprio = i == 1) }.joinToString(" · "), style = MaterialTheme.typography.bodyLarge) /* v285 -- sem caixa alta; v486 (item 20) -- contraparte (Camda, Cargill) com inicial maiúscula */
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(c.tipo?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—", style = MaterialTheme.typography.labelSmall)
                 Text(c.contraparte?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—", style = MaterialTheme.typography.labelSmall)

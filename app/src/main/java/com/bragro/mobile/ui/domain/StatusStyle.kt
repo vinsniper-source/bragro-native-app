@@ -532,7 +532,16 @@ fun domainProgressCellInfo(domainId: String, key: String, record: Map<String, St
 
     if (domainId == "colheita" && key == "colhido") {
         val value = num("colhido") ?: return null
-        return DomainProgressInfo(value, toneToBar(statusTone(record["status"] ?: "")))
+        // v486 (mockup aprovado, item 16) -- acima do planejado em verde, abaixo em laranja; a barra
+        // para em 100% e o rótulo mostra quanto passou ou faltou (kg).
+        val dif = (num("colhida") ?: 0.0) - (num("qtd") ?: 0.0)
+        val kg = NumberFormat.getNumberInstance(PT_BR_MONEY).apply { maximumFractionDigits = 0 }.format(kotlin.math.abs(dif))
+        val rotulo = "${Math.round(value)}%" + when {
+            num("qtd") == null || dif == 0.0 -> ""
+            dif > 0 -> " · +$kg acima do planejado"
+            else -> " · −$kg abaixo do planejado"
+        }
+        return DomainProgressInfo(value, if (value >= 100) BarTone.GOOD else BarTone.BAD, label = rotulo)
     }
     if (domainId == "pedidos" && key == "entregue") {
         val value = num("entregue") ?: return null
@@ -602,7 +611,7 @@ fun DomainProgressCell(colLabel: String, info: DomainProgressInfo) {
         BarTone.GOOD -> progressGreen()
         // v1.6.5 (mockup v106b, item 4) -- sem azul: verde / amarelo / laranja.
         BarTone.WARN -> MaterialTheme.colorScheme.secondary
-        BarTone.BAD -> MaterialTheme.colorScheme.error
+        BarTone.BAD -> corAtencao() // v486 -- laranja (regra: laranja no lugar de vermelho)
         BarTone.NEUTRAL -> progressGreen()
     }
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
@@ -614,7 +623,7 @@ fun DomainProgressCell(colLabel: String, info: DomainProgressInfo) {
             overflow = TextOverflow.Clip,
             
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(6.dp)) // v486 -- mais espaço entre o texto e a barra
         Box(
             modifier = Modifier
                 .fillMaxWidth()

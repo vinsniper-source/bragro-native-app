@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Work
 import android.util.Base64
 import androidx.compose.foundation.clickable
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -243,10 +246,20 @@ fun AlertasCelularBloco() {
         lista.forEach { (id, rotulo, ligado) ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                 Text(rotulo, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Switch(checked = ligado, onCheckedChange = { v ->
+                // v486 (mockup aprovado, item 13) -- a chave vira ícone simples: sino verde = ligado,
+                // sino cortado cinza = desligado. Toque alterna.
+                androidx.compose.material3.IconButton(onClick = {
+                    val v = !ligado
                     prefs = lista.map { if (it.first == id) Triple(id, rotulo, v) else it }
                     scope.launch { repo.run("alertas_set", id = id, ligado = v) }
-                })
+                }) {
+                    androidx.compose.material3.Icon(
+                        if (ligado) androidx.compose.material.icons.Icons.Filled.Notifications else androidx.compose.material.icons.Icons.Outlined.NotificationsOff,
+                        contentDescription = if (ligado) "$rotulo: ligado" else "$rotulo: desligado",
+                        tint = if (ligado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
     }

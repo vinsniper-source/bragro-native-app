@@ -657,7 +657,11 @@ fun DomainListScreen(
                             selecionado = domainId,
                             onSelect = { if (it != domainId) onSwitchDomain(it) },
                             estilo = MaterialTheme.typography.titleLarge, // v281 (mockup v343 item J)
-                        ) else com.bragro.mobile.ui.domain.ValorUmaLinha(config?.label ?: domainId, MaterialTheme.colorScheme.onSurface, maxSp = 22f, minSp = 14f)
+                        ) else if (subsDoModulo.size > 1 && subAtual != null) {
+                            // v486 (mockup aprovado, item 2) -- sem o título "Romaneios · Fretes": os botões
+                            // dos submódulos, do mesmo tamanho, sobem para o lugar dele.
+                            com.bragro.mobile.ui.domain.OpcoesPadrao(subsDoModulo.map { com.bragro.mobile.ui.domain.OpcaoPadrao(it.id, it.label, it.icone) }, subAtual.id, onSelect = { Submodulos.atual[domainId] = it })
+                        } else com.bragro.mobile.ui.domain.ValorUmaLinha(config?.label ?: domainId, MaterialTheme.colorScheme.onSurface, maxSp = 22f, minSp = 14f)
                     }
                 
                     }
@@ -701,6 +705,9 @@ fun DomainListScreen(
                                     }
                                 }
                                 "safra" -> atalho(Icons.Outlined.Landscape, "Custo por talhão") { showCustoTalhao = true }
+                                // v486 (mockup aprovado, item 1) -- Prioridade (peso da melhor proposta) vale para
+                                // todas as cotações: ícone ao lado do título, fora do novo registro.
+                                "cotacoesfornecedores" -> atalho(androidx.compose.material.icons.Icons.Outlined.Tune, "Prioridade da melhor proposta") { prioridadeAberta = true }
                                 "romaneios" -> if (onOpenRomaneioQuick != null) {
                                     // v470 (mockup v499, item 5) -- só os ícones da opção escolhida (em Fretes não há balança).
                                     if (subAtual?.id?.contains("frete") != true) atalho(Icons.Outlined.MonitorWeight, "Romaneio rápido (balança)", onOpenRomaneioQuick)
@@ -826,7 +833,7 @@ fun DomainListScreen(
         }
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(28.dp, padding.calculateTopPadding() + 4.dp, 28.dp, 80.dp) /* v469 -- margens padrão */,
+            contentPadding = PaddingValues(28.dp, padding.calculateTopPadding() + 18.dp, 28.dp, 80.dp) /* v469 -- margens padrão; v486 -- mais espaço do título até a barra de categorias */,
             // Sem isso os blocos (Gráficos, Calculadoras, Recalcular Área,
             // Período, cards de registro) ficavam grudados um no outro --
             // pedido do usuário ("em todos módulos gráficos vem primeiro
@@ -841,7 +848,7 @@ fun DomainListScreen(
             // fina em volta do bloco"). Toque no ícone já alterna o título
             // pro nome do outro módulo, então dispensa o rótulo escrito.
             // v442 (mockup v442b aprovado) -- submódulos do módulo, com traço no escolhido.
-            if (subsDoModulo.size > 1 && subAtual != null) {
+            if (false && subsDoModulo.size > 1 && subAtual != null) { // v486 -- foi para o título
                 item(key = "submodulos") {
                     SubmodulosAbas(subsDoModulo, subAtual.id) { Submodulos.atual[domainId] = it }
                 }
@@ -996,8 +1003,10 @@ fun DomainListScreen(
                 val revisarFooter: (@Composable () -> Unit)? = {
                     LabeledIconButton(
                         icon = Icons.Outlined.FactCheck,
-                        label = "Revisar",
-                        active = pendingOnly,
+                        // v486 (mockup aprovado, item 3) -- sem o destaque verde: a fonte fica na cor normal
+                        // e o nome vira "Revisando" enquanto o filtro dos não conferidos está ligado.
+                        label = if (pendingOnly) "Revisando" else "Revisar",
+                        active = false,
                         badgeCount = pendingVisibleCount,
                         onClick = { pendingOnly = !pendingOnly },
                     )
@@ -1051,9 +1060,7 @@ fun DomainListScreen(
                         if (domainId == "cobrancas") {
                             LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.QrCode2, label = "Pix", onClick = { pixConfigAberto = true })
                         }
-                        if (domainId == "cotacoesfornecedores") {
-                            LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.Tune, label = "Prioridade", onClick = { prioridadeAberta = true })
-                        }
+                        // v486 (mockup aprovado, item 1) -- Prioridade saiu daqui: virou ícone ao lado do título.
                         com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
                     }
                     // Ícones compactos (36dp, mesma referência do

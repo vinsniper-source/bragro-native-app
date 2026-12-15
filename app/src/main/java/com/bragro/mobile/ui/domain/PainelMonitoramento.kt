@@ -1180,7 +1180,8 @@ fun CartaoResumoPedido(res: ResumoPedido, onEdit: (String) -> Unit, onDelete: (L
             }
             Row(Modifier.fillMaxWidth()) {
                 listOf("Item" to 2.2f, "Pedida" to 1.2f, "Entregue" to 1f, "Saldo" to 0.9f).forEach { (t, w) ->
-                    Text(t, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = muted, modifier = Modifier.weight(w))
+                    // v486 (mockup aprovado, item 9) -- números e títulos das colunas à direita.
+                    Text(t, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = muted, modifier = Modifier.weight(w), textAlign = if (t == "Item") androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)
                 }
             }
             itensVis.forEach { it ->
@@ -1190,9 +1191,9 @@ fun CartaoResumoPedido(res: ResumoPedido, onEdit: (String) -> Unit, onDelete: (L
                         val cor = if (it.status == "ATENDIDO") MaterialTheme.colorScheme.primary else corAtencao()
                         Text(exibirTexto(it.status), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = cor)
                     }
-                    Text("${nf.format(it.pedida)} ${it.unidade}", fontSize = 11.5.sp, modifier = Modifier.weight(1.2f))
-                    Text(nf.format(it.entregue), fontSize = 11.5.sp, modifier = Modifier.weight(1f))
-                    Text(nf.format(it.saldo), fontSize = 11.5.sp, modifier = Modifier.weight(0.9f))
+                    Text("${nf.format(it.pedida)} ${it.unidade}", fontSize = 11.5.sp, modifier = Modifier.weight(1.2f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    Text(nf.format(it.entregue), fontSize = 11.5.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    Text(nf.format(it.saldo), fontSize = 11.5.sp, modifier = Modifier.weight(0.9f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 }
             }
             @Composable

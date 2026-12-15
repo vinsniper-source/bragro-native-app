@@ -93,7 +93,8 @@ private fun AmortizacaoCalc() {
             CalcNumField("Taxa", "% ao mês", taxa)
             CalcNumField("Nº de parcelas", field = parcelas)
             // v272 (site v314) -- SAC/Price como traço verde.
-            TracoOpcoes(opcoes = listOf("SAC" to "SAC", "PRICE" to "Price"), selecionado = sistema, onSelect = { sistema = it })
+            // v486 (mockup aprovado, item 7) -- SAC | Price em blocos-botão.
+            OpcoesPadrao(listOf(OpcaoPadrao("SAC", "SAC"), OpcaoPadrao("PRICE", "Price")), sistema, onSelect = { sistema = it })
             CalcResultField("1ª parcela", value = fmtCalcBrl(parcela1))
             CalcResultField("Última parcela", value = fmtCalcBrl(parcelaFinal))
             CalcResultField("Total de juros", value = fmtCalcBrl(totalJuros))

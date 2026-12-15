@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AssignmentTurnedIn
 import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -265,7 +266,7 @@ fun TransferenciasFazendaCard(viewModel: EstoqueFazendaViewModel = viewModel(), 
                             com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.CompareArrows, contentDescription = "Transferir", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp)
                         }
                         androidx.compose.material3.IconButton(onClick = { ajusteOpen = true }) {
-                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Edit, contentDescription = "Ajuste manual", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp)
+                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.AssignmentTurnedIn /* v486 (item 11) -- inventário no lugar do lápis */, contentDescription = "Inventário (ajuste do saldo contado)", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp)
                         }
                     }
                     if (saldos.isEmpty()) {

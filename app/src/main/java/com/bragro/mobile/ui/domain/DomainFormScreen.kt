@@ -898,7 +898,11 @@ fun DomainFormScreen(
                             // v278 (mockup v336) -- ícone "novo" antes do título.
                             if (recordId == null) com.bragro.mobile.ui.domain.NovoLancamentoIcone()
                             Text(
-                                config?.label?.let { tituloCurto(com.bragro.mobile.ui.domain.exibirTexto(it)) } ?: if (recordId == null) "Novo registro" else "Editar registro",
+                                (config?.label?.let { tituloCurto(com.bragro.mobile.ui.domain.exibirTexto(it)) } ?: if (recordId == null) "Novo registro" else "Editar registro") +
+                                    // v486 (mockup aprovado, item 14) -- RH com hífen e o setor do cadastro.
+                                    (if (domainId == "rh") " - " + when (Submodulos.atual["rh"] ?: "colaboradores") {
+                                        "vencimentos" -> "Vencimentos"; "folha" -> "Folha de pagamento"; "beneficios" -> "Benefícios"; else -> "Colaboradores"
+                                    } else ""),
                                 maxLines = 1,
                                 softWrap = false, // v275 (mockup v330) -- palavra relevante, sem cortar nem "…"
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, // v283 (mockup v355 item 10)
@@ -2311,15 +2315,17 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
         // v484 (mockup aprovado) -- atalhos em blocos do mesmo tamanho, sempre à vista; coloridos quando
         // abertos (laranja = juros/desconto, verde = várias fazendas); tocar de novo fecha.
         if (n <= 1 && (!contrato || !comItens)) {
-            Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!contrato) AtalhoAvista("± Juros ou desconto", if (abrirJuros) 2 else null) { if (abrirJuros) jurosTxt = ""; abrirJuros = !abrirJuros }
-                if (!comItens) AtalhoAvista("⌂ Várias fazendas", if (abrirFaz) 0 else null) { fazModo = if (abrirFaz) "mesma" else "varias"; abrirFaz = !abrirFaz }
+            // v486 (mockup aprovado, item 8) -- os dois atalhos na mesma linha, com a barra vertical no meio.
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!contrato) AtalhoAvista("± Juros/desconto", if (abrirJuros) 2 else null, Modifier.weight(1f)) { if (abrirJuros) jurosTxt = ""; abrirJuros = !abrirJuros }
+                if (!contrato && !comItens) Box(Modifier.padding(horizontal = 6.dp).width(1.5.dp).height(22.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)))
+                if (!comItens) AtalhoAvista("⌂ Várias fazendas", if (abrirFaz) 0 else null, Modifier.weight(1f)) { fazModo = if (abrirFaz) "mesma" else "varias"; abrirFaz = !abrirFaz }
             }
         }
         }
         // v458 (mockup v460/v461 aprovado) -- opções no padrão (2 por linha) e o valor na linha de baixo.
         val mostrarJuros = !contrato && (n > 1 || abrirJuros)
-        if (mostrarJuros) com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desconto")), if (sinal == -1) "d" else "j", laranja = setOf("j"), empilhar = true) { sinal = if (it == "d") -1 else 1 }
+        if (mostrarJuros) com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desconto")), if (sinal == -1) "d" else "j", laranja = setOf("j")) { sinal = if (it == "d") -1 else 1 }
         if (mostrarJuros) CampoReais(jurosTxt, { jurosTxt = it }, Modifier.fillMaxWidth(), rotuloAcess = "Valor do juros ou desconto", sinal = if (sinal == -1) -1 else 1)
         if (viewModel.opBanco() && (n > 1 || abrirJuros)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2331,12 +2337,12 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
         if (n > 1) {
             Spacer(Modifier.height(16.dp))
             rotulo("Distribuir", "Igual: o mesmo valor em cada parcela (compra parcelada). Proporcional ao prazo: a parcela mais distante paga mais (custeio, Finame, financiamentos). Valores do contrato: digite o valor e o juros de cada parcela como estão no contrato do banco.")
-            com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("igual", "Igual"), com.bragro.mobile.ui.domain.OpcaoPadrao("prazo", "Proporcional ao prazo"), com.bragro.mobile.ui.domain.OpcaoPadrao("contrato", "Valores do contrato")), modo, empilhar = true) { modo = it }
+            com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("igual", "Igual"), com.bragro.mobile.ui.domain.OpcaoPadrao("prazo", "Pelo prazo"), com.bragro.mobile.ui.domain.OpcaoPadrao("contrato", "Do contrato")), modo) { modo = it }
         }
         if (!comItens && (n > 1 || abrirFaz)) {
             Spacer(Modifier.height(16.dp))
             rotulo("Fazenda das parcelas", "Mesma em todas: usa o Local do lançamento. Por parcela: cada parcela escolhe a sua fazenda. Várias fazendas: o valor é dividido entre as fazendas escolhidas pela área (ha); entra no DRE como custo direto delas.")
-            com.bragro.mobile.ui.domain.OpcoesPadrao(listOfNotNull(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma fazenda em todas"), if (n > 1) com.bragro.mobile.ui.domain.OpcaoPadrao("parcela", "Por parcela") else null, com.bragro.mobile.ui.domain.OpcaoPadrao("varias", "Várias fazendas (pela área)")), fazModo, empilhar = true) { fazModo = it }
+            com.bragro.mobile.ui.domain.OpcoesPadrao(listOfNotNull(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma fazenda"), if (n > 1) com.bragro.mobile.ui.domain.OpcaoPadrao("parcela", "Por parcela") else null, com.bragro.mobile.ui.domain.OpcaoPadrao("varias", "Várias (pela área)")), fazModo) { fazModo = it }
         }
         if (varias) {
             Column(Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -2485,14 +2491,14 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
 
 /** v483 (mockup aprovado, opção B) -- atalho do à vista recolhido ("± Juros ou desconto", "Várias fazendas"). */
 @Composable
-private fun AtalhoAvista(texto: String, tom: Int? = null, onClick: () -> Unit) {
+private fun AtalhoAvista(texto: String, tom: Int? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val forma = RoundedCornerShape(8.dp)
     val cores = if (tom != null) com.bragro.mobile.ui.theme.corTomCampo(tom) else null
     Box(
-        Modifier.fillMaxWidth().height(38.dp).clip(forma).background(cores?.second ?: com.bragro.mobile.ui.theme.blocoCor(), forma).clickable(onClick = onClick),
+        modifier.fillMaxWidth().height(38.dp).clip(forma).background(cores?.second ?: com.bragro.mobile.ui.theme.blocoCor(), forma).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(texto, style = MaterialTheme.typography.bodyMedium, fontWeight = if (tom != null) FontWeight.Bold else FontWeight.SemiBold, color = cores?.first ?: MaterialTheme.colorScheme.onSurface)
+        Text(texto, style = MaterialTheme.typography.bodySmall, maxLines = 1, fontWeight = if (tom != null) FontWeight.Bold else FontWeight.SemiBold, color = cores?.first ?: MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -2573,12 +2579,12 @@ private fun BaixaValorPagoApp(viewModel: DomainFormViewModel, campoData: String,
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Valor pago", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
             com.bragro.mobile.ui.theme.DicaInfo("Digite o valor realmente pago. Se passou do vencimento e pagou a mais, a diferença é o excedente (juros/multa); se pagou antes e a menos, é desconto. Vai sozinha para o Juros / desconto desta parcela.")
-            Spacer(Modifier.weight(1f))
-            CampoReais(txt, { novo ->
-                txt = novo
-                if (txt.isNotBlank()) viewModel.fields["ajuste"] = String.format(java.util.Locale.US, "%.2f", ParcelasCalc.ajusteDaBaixa(valorParcela, numeroBr(txt)))
-            }, Modifier.width(150.dp), rotuloAcess = "Valor pago")
         }
+        // v486 (mockup aprovado, item 15) -- campo inteiro, igual aos outros (antes era curto ao lado do rótulo).
+        CampoReais(txt, { novo ->
+            txt = novo
+            if (txt.isNotBlank()) viewModel.fields["ajuste"] = String.format(java.util.Locale.US, "%.2f", ParcelasCalc.ajusteDaBaixa(valorParcela, numeroBr(txt)))
+        }, Modifier.fillMaxWidth(), rotuloAcess = "Valor pago")
         Text("Valor da parcela: ${brl(valorParcela)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val partes = buildList {
             when {

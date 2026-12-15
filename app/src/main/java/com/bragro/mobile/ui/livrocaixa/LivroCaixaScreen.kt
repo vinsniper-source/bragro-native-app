@@ -359,25 +359,16 @@ private fun CertificadoTipoDropdown(tipo: String, onSelect: (String) -> Unit) {
 // web (input + botão "Aplicar", livro-caixa-client.tsx).
 @Composable
 private fun SaldoInicialField(saldoInicial: Double, onApply: (Double) -> Unit) {
-    var texto by remember(saldoInicial) { mutableStateOf(if (saldoInicial != 0.0) saldoInicial.toString() else "") }
-    // v281 (mockup v343) -- o ✓ sobe para a linha do nome e o campo vai até o fim, igual aos outros.
+    // v486 (mockup aprovado, item 19) -- ✓ vira o disquete (salvar) e o campo vira campo-bloco em R$.
+    var texto by remember(saldoInicial) { mutableStateOf(if (saldoInicial != 0.0) java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }.format(saldoInicial) else "") }
     androidx.compose.foundation.layout.Column {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("Saldo inicial (R$)", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             com.bragro.mobile.ui.domain.SalvarIcone(onClick = {
-                val normalizado = texto.trim().replace(",", ".")
-                onApply(normalizado.toDoubleOrNull() ?: 0.0)
-            }, descricao = "Aplicar")
+                onApply(com.bragro.mobile.ui.domain.ParcelasCalc.numeroBr(texto))
+            }, descricao = "Salvar saldo inicial")
         }
-        OutlinedTextField(
-            value = texto,
-            onValueChange = { texto = it },
-            label = null,
-            singleLine = true,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
-            colors = appFieldColors(),
-        )
+        com.bragro.mobile.ui.domain.CampoReais(texto, { texto = it }, Modifier.fillMaxWidth(), rotuloAcess = "Saldo inicial")
     }
 }
 

@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.settings
 
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
@@ -252,7 +253,10 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                         Text("Modo campo", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                         Text("Fundo preto, letra branca grande e botões maiores (sol e luva).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = campo, onCheckedChange = { com.bragro.mobile.ui.theme.ModoCampo.definir(context, it) })
+                    // v486 (mockup aprovado, item 13) -- ☀ no lugar da chave: verde = ligado.
+                    IconButton(onClick = { com.bragro.mobile.ui.theme.ModoCampo.definir(context, !campo) }) {
+                        Icon(Icons.Outlined.WbSunny, contentDescription = if (campo) "Modo campo ligado" else "Modo campo desligado", tint = if (campo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
+                    }
                 }
             }
             // v452 (mockup v453 aprovado, item 4) -- alertas no celular por usuário.

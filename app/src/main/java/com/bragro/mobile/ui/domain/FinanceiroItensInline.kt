@@ -490,24 +490,23 @@ fun FinanceiroItensInlineSection(
         if (locais.isNotEmpty()) {
             // v458 (mockup v460 aprovado) -- opções no padrão, dividindo a largura.
             // v483 (mockup aprovado) -- sem título: a informação fica dentro dos botões (um embaixo do outro, mesma largura).
-            com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma fazenda em todos os itens", androidx.compose.material.icons.Icons.Outlined.Home), com.bragro.mobile.ui.domain.OpcaoPadrao("item", "Fazenda por item", androidx.compose.material.icons.Icons.Outlined.Warehouse)), if (viewModel.porItem) "item" else "mesma", empilhar = true) { viewModel.porItem = it == "item" }
+            com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma fazenda", androidx.compose.material.icons.Icons.Outlined.Home), com.bragro.mobile.ui.domain.OpcaoPadrao("item", "Por item", androidx.compose.material.icons.Icons.Outlined.Warehouse)), if (viewModel.porItem) "item" else "mesma") /* v486 (item 8) -- na mesma linha, textos curtos */ { viewModel.porItem = it == "item" }
         }
         viewModel.linhas.forEachIndexed { i, linha ->
-            // v484 (mockup aprovado) -- sem o título "Item 1": o número (1º, 2º…) antes do primeiro campo;
-            // ＋ e 🗑 embaixo do número.
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.width(34.dp).padding(top = 26.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                    Text("${i + 1}º", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    IconButton(onClick = { viewModel.addLinha() }, modifier = Modifier.size(34.dp)) {
+            // v486 (mockup aprovado, item 8) -- título "1º item" com ＋ e 🗑 à direita, na mesma linha.
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("${i + 1}º item", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { viewModel.addLinha() }, modifier = Modifier.size(36.dp)) {
                         Icon(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary)
                     }
                     if (viewModel.linhas.size > 1) {
-                        IconButton(onClick = { viewModel.removeLinha(i) }, modifier = Modifier.size(34.dp)) {
+                        IconButton(onClick = { viewModel.removeLinha(i) }, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.fillMaxWidth()) {
                 ItemNotaLinhaRow(
                     linha = linha,
                     itensOptions = itensOptions,

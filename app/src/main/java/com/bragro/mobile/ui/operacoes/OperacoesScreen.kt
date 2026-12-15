@@ -796,16 +796,7 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
-                        // v286 (mockup v362 item 2) -- período (safra, 30d...) na linha do topo, à direita.
-                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.padding(end = 10.dp)) {
-                            JANELAS.forEach { d ->
-                                val ativo = d == janela
-                                Column(modifier = Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).clickable { viewModel.setJanela(d) }) {
-                                    Text(if (d == 0) "safra" else "${d}d", style = MaterialTheme.typography.labelMedium, fontWeight = if (ativo) FontWeight.Bold else FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface)
-                                    Box(Modifier.fillMaxWidth().height(2.dp).background(if (ativo) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent))
-                                }
-                            }
-                        }
+                        // v486 (mockup aprovado, item 18) -- o período saiu do topo: virou blocos abaixo do título.
                     }
                 } },
             )
@@ -815,6 +806,20 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
     // Monitoramento da primeira fazenda (ou no topo, sem fazendas).
     val acoesEProgresso: @Composable (Int?, String?) -> Unit = { pct, det ->
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // v486 (mockup aprovado, item 18) -- períodos em blocos individuais do mesmo tamanho,
+                    // o escolhido em verde apagado.
+                    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        JANELAS.forEach { d ->
+                            val ativo = d == janela
+                            val (corTxt, fundo) = if (ativo) com.bragro.mobile.ui.theme.corTomCampo(0) else MaterialTheme.colorScheme.onSurface to com.bragro.mobile.ui.theme.fundoCampo(false)
+                            Box(
+                                Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp)).background(fundo).clickable { viewModel.setJanela(d) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(if (d == 0) "Safra" else "${d}d", style = MaterialTheme.typography.labelMedium, fontWeight = if (ativo) FontWeight.Bold else FontWeight.SemiBold, color = corTxt)
+                            }
+                        }
+                    }
                     com.bragro.mobile.ui.domain.AcoesEmAbas(
                         dados = {
                             com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.FilterAlt, label = "Filtros", active = filtrosVisiveis, onClick = { filtrosVisiveis = !filtrosVisiveis })

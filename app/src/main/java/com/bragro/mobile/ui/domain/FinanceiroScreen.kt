@@ -519,8 +519,10 @@ fun FinanceiroScreen(
                     )
                     LabeledIconButton(
                         icon = Icons.Outlined.FactCheck,
-                        label = "Revisar",
-                        active = pendingOnly,
+                        // v486 (mockup aprovado, item 3) -- sem o destaque verde: a fonte fica na cor normal
+                        // e o nome vira "Revisando" enquanto o filtro dos não conferidos está ligado.
+                        label = if (pendingOnly) "Revisando" else "Revisar",
+                        active = false,
                         badgeCount = pendingVisibleCount,
                         onClick = { pendingOnly = !pendingOnly },
                     )

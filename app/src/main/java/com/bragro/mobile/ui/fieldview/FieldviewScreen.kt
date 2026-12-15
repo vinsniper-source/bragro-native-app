@@ -615,14 +615,16 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                 else -> when (tab) {
                     0 -> TalhaoStatusList(data!!.talhaoStatus)
                     1 -> MaquinaStatusList(data!!.maquinaStatus)
-                    else -> FazendasKmlTab(
+                    // v486 (mockup aprovado, item 5) -- o mapa de desenho foi para Fazendas: aqui ficam o
+                    // lançamento manual e a lista. O mapa só aparece para ver a camada do NDVI.
+                    else -> if (mostrarNdvi && camadasNdvi.isNotEmpty()) FazendasKmlTab(
                         boundaries = data!!.boundaries,
                         farms = farms,
                         camadasNdvi = camadasNdvi,
                         mostrarNdvi = mostrarNdvi,
                         onMostrarNdvi = { viewModel.mostrarNdvi.value = it },
                         onPolygonDrawn = { poly -> pendingPolygons = listOf(poly); pendingIndex = 0 },
-                    )
+                    ) else BoundariesList(data!!.boundaries, modifier = Modifier.fillMaxSize())
                 }
             }
             }
@@ -1531,14 +1533,15 @@ private fun ImportBoundaryDialog(
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { com.bragro.mobile.ui.domain.TituloJanela(if (total > 1) "Importar talhão (${index + 1}/$total)" else "Importar talhão", onFechar = onDismiss, fecharEnabled = !saving) { com.bragro.mobile.ui.domain.SalvarIcone(enabled = talhao.isNotBlank(), loading = saving, onClick = { onConfirm(talhao.trim(), selectedFarm?.id) }) } },
+        title = { com.bragro.mobile.ui.domain.TituloJanela(if (total > 1) "Importar talhão (${index + 1}/$total)" else "Importar talhão", onFechar = onDismiss, fecharEnabled = !saving) { com.bragro.mobile.ui.domain.SalvarIcone(enabled = talhao.isNotBlank() && (farms.isEmpty() || selectedFarm != null) /* v486 (item 5) -- fazenda obrigatória */, loading = saving, onClick = { onConfirm(talhao.trim(), selectedFarm?.id) }) } },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "Contorno com ${polygon.points.size} pontos. Confirme o nome do talhão.",
+                    // v486 (mockup aprovado, item 5) -- a área sai sozinha do contorno; a fazenda é obrigatória.
+                    "Contorno com ${polygon.points.size} pontos · ${"%,.1f".format(java.util.Locale("pt", "BR"), polygonAreaHectares(polygon.points))} ha. Escolha a fazenda e confirme o talhão.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedTextField(
@@ -1583,16 +1586,12 @@ private fun ManualBoundaryDialog(
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { com.bragro.mobile.ui.domain.TituloJanela("Lançar talhão manualmente", onFechar = onDismiss, fecharEnabled = !saving) { com.bragro.mobile.ui.domain.SalvarIcone(enabled = talhao.isNotBlank(), loading = saving, onClick = { onConfirm(talhao.trim(), nome.trim().ifBlank { null }, selectedFarm?.id) }) } },
+        title = { com.bragro.mobile.ui.domain.TituloJanela("Lançar talhão", onFechar = onDismiss, fecharEnabled = !saving, dica = "Cria o talhão na hora. O contorno pode vir depois.") /* v486 (mockup aprovado, item 4) -- título curto com ⓘ */ { com.bragro.mobile.ui.domain.SalvarIcone(enabled = talhao.isNotBlank() && (farms.isEmpty() || selectedFarm != null), loading = saving, onClick = { onConfirm(talhao.trim(), nome.trim().ifBlank { null }, selectedFarm?.id) }) } },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    "Cria o talhão na hora. Contorno pode vir depois.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
                 OutlinedTextField(
                     value = talhao, onValueChange = { talhao = it },
                     label = { Text("Talhão (número/nome) *") }, singleLine = true,
@@ -1688,7 +1687,15 @@ private fun NdviLista(
                     val fx = when { a.media < 0.2 -> 0; a.media < 0.4 -> 1; a.media < 0.6 -> 2; a.media < 0.8 -> 3; else -> 4 }
                     Row(verticalAlignment = Alignment.Top) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(titulo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                            // v486 (mockup aprovado, item 17) -- "Ver no mapa" vira o ícone 🗺 à direita do título.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(titulo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
+                                if (a.png != null && a.limites != null) {
+                                    androidx.compose.material3.IconButton(onClick = { onVerNoMapa(b.id, a) }, modifier = Modifier.size(32.dp)) {
+                                        Icon(androidx.compose.material.icons.Icons.Outlined.Map, contentDescription = "Ver no mapa", tint = verde, modifier = Modifier.size(20.dp))
+                                    }
+                                }
+                            }
                             Text("imagem de ${dataBr(a.cena.data)} · ${a.validoPct}% sem nuvem", style = MaterialTheme.typography.labelSmall, color = muted)
                             st.anterior?.let { ant ->
                                 val dif = a.media - ant.media
@@ -1713,18 +1720,12 @@ private fun NdviLista(
                             )
                         }
                     }
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))) {
                         a.faixasPct.forEachIndexed { i, p ->
                             if (p > 0) Box(Modifier.weight(p.toFloat()).fillMaxHeight().background(CORES_NDVI.getOrNull(i)?.first ?: muted))
                         }
                     }
                     Row(modifier = Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (a.png != null && a.limites != null) {
-                            Button(onClick = { onVerNoMapa(b.id, a) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(30.dp)) {
-                                Text("Ver no mapa", style = MaterialTheme.typography.labelMedium)
-                            }
-                            Spacer(Modifier.width(8.dp))
-                        }
                         Text(
                             a.faixasPct.mapIndexed { i, p -> "$p% ${CURTO_NDVI.getOrElse(i) { "" }}" }.joinToString(" · "),
                             style = MaterialTheme.typography.labelSmall,

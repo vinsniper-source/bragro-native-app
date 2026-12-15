@@ -181,14 +181,18 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onFechar,
         confirmButton = {},
-        title = { TituloJanela("Escolha o ${escolha.titulo}", onFechar = onFechar) /* v470 (mockup v499, item 5) -- título curto e inteiro */ },
-        text = {
-            Column {
-                // v471 (mockup v503) -- busca só com mais de 8 registros.
+        // v486 (mockup aprovado, item 12) -- sem título: a busca sobe para a primeira linha, com o ✕ ao lado.
+        title = {
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
                 if (registros.size > 8) androidx.compose.material3.OutlinedTextField(
                     value = busca, onValueChange = { busca = it }, singleLine = true,
-                    label = { Text("Buscar ${escolha.titulo}") }, modifier = Modifier.fillMaxWidth(),
-                )
+                    placeholder = { Text("Buscar ${escolha.titulo}") }, modifier = Modifier.weight(1f),
+                ) else androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                FecharIcone(onFechar)
+            }
+        },
+        text = {
+            Column {
                 androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
                     items(lista.size) { i ->
                         val r = lista[i]

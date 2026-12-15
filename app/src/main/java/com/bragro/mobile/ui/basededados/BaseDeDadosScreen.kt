@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.basededados
 
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Storage
@@ -325,6 +326,8 @@ fun BaseDeDadosScreen(
     // v275 -- sobem para fora do Scaffold: os ícones de importar/recusar estão no título.
     var showImportConfirm by remember { mutableStateOf(false) }
     var showDeclineConfirm by remember { mutableStateOf(false) }
+    // v486 (mockup aprovado, item 5) -- o mapa dos talhões mora em Fazendas (saiu de Talhões).
+    var mapaFazendas by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             if (modoFazendas) {
@@ -336,6 +339,12 @@ fun BaseDeDadosScreen(
                         }
                     },
                     actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
+                        Column {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            androidx.compose.material3.IconButton(onClick = { mapaFazendas = !mapaFazendas }) {
+                                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Map, contentDescription = "Mapa dos talhões", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                            }
+                        }
                         Column {
                             Spacer(modifier = Modifier.height(16.dp))
                             androidx.compose.material3.IconButton(onClick = { onHome?.invoke() }) {
@@ -467,6 +476,10 @@ fun BaseDeDadosScreen(
                     Spacer(Modifier.width(6.dp))
                     com.bragro.mobile.ui.theme.DicaInfo("Área e localização de cada cultura alimentam o rateio, o clima e os mapas.")
                 }
+            }
+            if (modoFazendas && mapaFazendas) item(key = "farms_mapa") {
+                // Desenhar/importar o contorno: a fazenda é obrigatória e a área sai sozinha.
+                com.bragro.mobile.ui.fieldview.MapaTalhoesEmbutido(fazendaPadraoId = null, onFechar = { mapaFazendas = false })
             }
             if (modoFazendas) item(key = "farms") {
                 FazendasCadastro(farms = farms, busy = busy, viewModel = viewModel)
