@@ -54,6 +54,16 @@ val LocalFecharLista = compositionLocalOf<() -> Unit> { {} }
 val LocalNaoFecharLista = compositionLocalOf { false }
 /** v478 (mockup 6) -- lista aberta de um bloco com aviso laranja: item ativo e contador em laranja. */
 val LocalListaLaranja = compositionLocalOf { false }
+/** v488 (mockup aprovado, item 3) -- tom do aviso da categoria aberta (0 verde, 1 amarelo, 2 laranja). */
+val LocalListaTom = compositionLocalOf<Int?> { null }
+
+/** v488 -- cor do aviso: 0 verde (em dia), 1 amarelo (atenção), 2 laranja (desvio/erro). */
+@Composable
+fun corTomAviso(tom: Int): androidx.compose.ui.graphics.Color = when (tom) {
+    2 -> corAtencao()
+    1 -> com.bragro.mobile.ui.theme.corTomCampo(1).first
+    else -> MaterialTheme.colorScheme.primary
+}
 
 private val ALTURA_BLOCO = 38.dp // v469 (mockup v498, item 4) -- blocos mais baixos
 private val ESPACO_BLOCO = 12.dp // v481 (mockup aprovado) -- 12 dp entre os blocos de categorias
@@ -75,6 +85,8 @@ fun BarraCategoriasLista(
     avisos: List<Int> = emptyList(),
     /** v469 (mockup v498, item 5) -- true: aviso de pendência (laranja); false: informação (verde). */
     avisoLaranja: Boolean = false,
+    /** v488 (mockup aprovado, item 3) -- tom por categoria (0 verde, 1 amarelo, 2 laranja); null = padrão. */
+    tons: List<Int?> = emptyList(),
     conteudo: @Composable (Int) -> Unit,
 ) {
     var aberta by remember { mutableStateOf<Int?>(null) }
@@ -91,7 +103,10 @@ fun BarraCategoriasLista(
             titulos.forEachIndexed { i, t ->
                 val on = aberta == i
                 val n = avisos.getOrNull(i) ?: 0
-                val corAviso = if (n > 0) (if (avisoLaranja) corAtencao() else verde) else null
+                // v488 (mockup aprovado, item 3) -- todas as categorias com aviso no mesmo formato
+                // (borda, ícone, nome e contador); só a cor muda conforme o aviso.
+                val tomI = tons.getOrNull(i) ?: if (avisoLaranja) 2 else 0
+                val corAviso = if (n > 0) corTomAviso(tomI) else null
                 Row(
                     modifier = Modifier
                         .weight(1f)
@@ -106,7 +121,7 @@ fun BarraCategoriasLista(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // v478 (mockup 6) -- com aviso laranja, ícone, nome e contador ficam laranja.
-                    val corTexto = if (n > 0 && avisoLaranja) corAtencao() else texto
+                    val corTexto = corAviso ?: texto
                     Icon(iconeCategoria(t), contentDescription = null, tint = corTexto, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(5.dp))
                     Text(t, color = corTexto, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -130,7 +145,9 @@ fun BarraCategoriasLista(
                                 .border(1.dp, borda, RoundedCornerShape(10.dp))
                                 .padding(2.dp),
                         ) {
-                            CompositionLocalProvider(LocalModoLista provides true, LocalFecharLista provides { aberta = null }, LocalListaLaranja provides ((avisos.getOrNull(i) ?: 0) > 0 && avisoLaranja)) {
+                            val temAviso = (avisos.getOrNull(i) ?: 0) > 0
+                            val tomAberta = if (temAviso) (tons.getOrNull(i) ?: if (avisoLaranja) 2 else 0) else null
+                            CompositionLocalProvider(LocalModoLista provides true, LocalFecharLista provides { aberta = null }, LocalListaLaranja provides (tomAberta == 2), LocalListaTom provides tomAberta) {
                                 conteudo(i)
                             }
                         }
@@ -150,9 +167,16 @@ fun ItemLista(icon: ImageVector, label: String, badge: Int = 0, active: Boolean 
     // v470 (mockup v499, item 2) -- item escolhido fica verde; tocar de novo volta à cor do texto.
     var marcado by androidx.compose.runtime.saveable.rememberSaveable(label) { mutableStateOf(false) }
     val ligado = active || marcado
-    val laranja = LocalListaLaranja.current
-    val corLigado = if (laranja) corAtencao() else MaterialTheme.colorScheme.primary
-    val cor = if (ligado) corLigado else MaterialTheme.colorScheme.onSurface
+    // v488 (mockup aprovado, item 3) -- na lista, o item com aviso fica com ícone, nome e contador
+    // na cor da categoria; sem aviso, cor normal.
+    val tom = LocalListaTom.current
+    val corTom = tom?.let { corTomAviso(it) }
+    val corLigado = corTom ?: MaterialTheme.colorScheme.primary
+    val cor = when {
+        badge > 0 && corTom != null -> corTom
+        ligado -> corLigado
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()

@@ -154,6 +154,12 @@ fun displayValueFor(key: String, rawValue: String, colType: String? = null): Str
         ORIGEM_LABELS[rawValue.lowercase()]?.let { return it }
     }
     // v487 (mockup aprovado) -- tempo de casa em anos e meses ("12 anos e 2 meses"), em vez de 12,19.
+    // v488 (mockup aprovado, item 12) -- variação de custo com sinal e "%".
+    if (key == "variacaoCusto") {
+        rawValue.replace(",", ".").toDoubleOrNull()?.let { v ->
+            return (if (v > 0) "+" else if (v < 0) "−" else "") + NumberFormat.getNumberInstance(PT_BR_MONEY).apply { maximumFractionDigits = 1 }.format(kotlin.math.abs(v)) + "%"
+        }
+    }
     if (key == "tempoCasaAnos") {
         rawValue.replace(",", ".").toDoubleOrNull()?.let { t ->
             val meses = Math.round(t * 12).toInt()
@@ -563,7 +569,8 @@ fun domainProgressCellInfo(domainId: String, key: String, record: Map<String, St
         if (planejada == null || planejada == 0.0) return null
         val realizada = num("areaRealizada") ?: 0.0
         val value = (realizada / planejada) * 100
-        return DomainProgressInfo(value, areaBarTone(value), label = "${fmtNum1(realizada)}/${fmtNum1(planejada)} ha")
+        // v488 (mockup aprovado, item 12) -- verde até 100%, laranja acima.
+        return DomainProgressInfo(value, if (value <= 100.0001) BarTone.GOOD else BarTone.BAD, label = "${fmtNum1(realizada)}/${fmtNum1(planejada)} ha · ${Math.round(value)}%")
     }
     if (domainId == "planejamentosafra" && key == "custoRealizado") {
         val orcado = num("custoOrcado")
@@ -572,7 +579,8 @@ fun domainProgressCellInfo(domainId: String, key: String, record: Map<String, St
         val value = (realizado / orcado) * 100
         // v470 (mockup v499, item 4) -- mostra o valor em R$ e o % do orçado (antes só o %).
         val brl = com.bragro.mobile.ui.i18n.MoedaApp.formatar(realizado)
-        return DomainProgressInfo(value, budgetBarTone(value), label = "$brl · ${Math.round(value)}% do orçado")
+        // v488 (mockup aprovado, item 12) -- verde até 100% do orçado, laranja acima (antes 100% já ficava laranja).
+        return DomainProgressInfo(value, if (value <= 100.0001) BarTone.GOOD else BarTone.BAD, label = "$brl · ${Math.round(value)}% do orçado")
     }
     if (domainId == "contratos" && key == "valorPago") {
         val total = num("valorR")

@@ -77,18 +77,15 @@ class MainActivity : ComponentActivity() {
         // mas o fundo atrás dela continua sendo a cor do app (statusBarsPadding + background no
         // setContent): se o teclado a trouxer de volta, ela aparece sobre a cor do app, sem faixa
         // branca; quando o teclado fecha, ela some de novo.
+        // v488 (mockup aprovado) -- a faixa branca do teclado continuava: a barra de status agora fica
+        // SEMPRE visível, com relógio e bateria sobre a cor do app (statusBarsPadding no conteúdo).
+        // Como ela nunca some nem volta, não sobra faixa.
         WindowInsetsControllerCompat(window, window.decorView).let { c ->
-            c.hide(WindowInsetsCompat.Type.statusBars())
+            c.show(WindowInsetsCompat.Type.statusBars())
             // v487 (mockup aprovado, item 3) -- BEHAVIOR_DEFAULT: quando o teclado traz a barra de volta,
             // ela volta "normal" (transparente sobre a cor do app), e não "temporária" com o véu branco
             // que o Android põe por cima. O listener abaixo a esconde de novo quando o teclado fecha.
             c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
-        }
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { v, insets ->
-            if (!insets.isVisible(WindowInsetsCompat.Type.ime()) && insets.isVisible(WindowInsetsCompat.Type.statusBars())) {
-                v.postDelayed({ WindowInsetsControllerCompat(window, v).hide(WindowInsetsCompat.Type.statusBars()) }, 1500)
-            }
-            androidx.core.view.ViewCompat.onApplyWindowInsets(v, insets)
         }
         // v55 -- Android 13+: pede uma vez a permissão de notificação, para
         // os alertas da fazenda aparecerem com o app fechado.
@@ -134,19 +131,15 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.foundation.layout.Box(
                         Modifier.fillMaxSize()
                             .background(fundoJanela)
+                            .statusBarsPadding() // v488 -- conteúdo abaixo da barra de status (sempre visível)
                             .imePadding(),
                     ) {
                         BRAgroNavHost()
                         if (com.bragro.mobile.ui.seguranca.AppLock.travado.value) {
                             com.bragro.mobile.ui.seguranca.TelaBloqueio(pedirSenhaAntiga = { pedirSenhaDoSistema() })
                         }
-                        androidx.compose.foundation.layout.Box(
-                            Modifier
-                                .align(androidx.compose.ui.Alignment.TopCenter)
-                                .fillMaxWidth()
-                                .windowInsetsTopHeight(WindowInsets.statusBars)
-                                .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f)),
-                        )
+                        // v488 -- removido o véu branco (55%) que era desenhado por cima da barra de status:
+                        // era ele a faixa branca que aparecia quando o teclado trazia a barra de volta.
                     }
                 }
             }
@@ -179,6 +172,6 @@ class MainActivity : ComponentActivity() {
     // v436 -- reaplica o "hide" quando a janela recupera o foco (ex.: voltou de outro app).
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.statusBars())
+        // v488 -- não esconde mais a barra de status (ver onCreate).
     }
 }

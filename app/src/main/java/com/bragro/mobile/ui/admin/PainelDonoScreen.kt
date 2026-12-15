@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
@@ -122,16 +124,32 @@ private fun tamanho(b: Double): String = when {
 }
 
 @Composable
-private fun Selo(texto: String, ligado: Boolean) {
-    SeloIcone(texto, if (ligado) MaterialTheme.colorScheme.primary else Laranja, ligado)
+private fun Selo(texto: String, ligado: Boolean, info: String = texto) {
+    SeloIcone(texto, if (ligado) MaterialTheme.colorScheme.primary else Laranja, ligado, info)
 }
 
 /** v292 (mockup v386) -- rótulos viram ícones: ✔ verde = tudo certo, ⚠ laranja/amarelo =
  * precisa atenção. Contagens (9/9, 2/5) ficam ao lado; o texto vai na descrição do ícone. */
 @Composable
-private fun SeloIcone(texto: String, cor: Color, ok: Boolean) {
+private fun SeloIcone(texto: String, cor: Color, ok: Boolean, info: String = texto) {
     val num = Regex("\\d+\\s*/\\s*\\d+").find(texto)?.value?.replace(" ", "")
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // v488 (mockup aprovado, item 2) -- tocar no ícone abre um balão com a informação.
+    var balao by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (balao) androidx.compose.ui.window.Popup(
+        alignment = Alignment.TopEnd,
+        offset = androidx.compose.ui.unit.IntOffset(0, 60),
+        onDismissRequest = { balao = false },
+    ) {
+        Text(
+            info.ifBlank { if (ok) "Tudo certo." else "Precisa de atenção." },
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.widthIn(max = 260.dp)
+                .background(Color(0xFF1D2420), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+        )
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { balao = !balao }) {
         androidx.compose.material3.Icon(
             if (ok) Icons.Outlined.CheckCircle else Icons.Outlined.WarningAmber,
             contentDescription = texto,
@@ -365,7 +383,9 @@ private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewMode
                                 Text(o["rotulo"]?.jsonPrimitive?.contentOrNull ?: "", style = MaterialTheme.typography.bodyMedium)
                                 Text(o["detalhe"]?.jsonPrimitive?.contentOrNull ?: "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Selo(o["status"]?.jsonPrimitive?.contentOrNull ?: "", o["ligado"]?.jsonPrimitive?.booleanOrNull == true)
+                            val st = o["status"]?.jsonPrimitive?.contentOrNull ?: ""
+                            val lig = o["ligado"]?.jsonPrimitive?.booleanOrNull == true
+                            Selo(st, lig, info = (if (lig) "Ligado. " else "Falta configurar: ") + listOf(st, o["detalhe"]?.jsonPrimitive?.contentOrNull.orEmpty()).filter { it.isNotBlank() }.joinToString(" — "))
                         }
                     }
                 }

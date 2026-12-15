@@ -75,7 +75,7 @@ import kotlinx.serialization.json.jsonPrimitive
 // no site). Paridade: mesma lista de papeis de seguranca-client.tsx.
 private val ROLES = listOf("ADMIN", "AGRONOMO", "FINANCEIRO", "CONTADOR", "AGRICULTURA_FAMILIAR", "RH", "OPERADOR", "CUSTOM")
 private val MODULES = listOf(
-    "financeiro" to "Financeiro", "pedidos" to "Pedidos", "cotacoesfornecedores" to "Cotações de Fornecedores", "estoque" to "Estoque",
+    "financeiro" to "Financeiro", "pedidos" to "Pedidos", "cotacoesfornecedores" to "Cotações de preços", "estoque" to "Estoque",
     "safra" to "Atividades", "planejamentosafra" to "Planejamento de Safra", "colheita" to "Colheita",
     "romaneios" to "Romaneios", "contratos" to "Contratos", "inventario" to "Inventário (Ativos)",
     // Labels encurtados -- pedido do usuário (retirar "Recursos Humanos",

@@ -327,7 +327,7 @@ fun BaseDeDadosScreen(
     var showImportConfirm by remember { mutableStateOf(false) }
     var showDeclineConfirm by remember { mutableStateOf(false) }
     // v486 (mockup aprovado, item 5) -- o mapa dos talhões mora em Fazendas (saiu de Talhões).
-    var mapaFazendas by remember { mutableStateOf(false) }
+    var mapaFazendas by remember { mutableStateOf(true) } // v488 (mockup aprovado, item 13) -- mapa já aberto no alto de Fazendas
     Scaffold(
         topBar = {
             if (modoFazendas) {

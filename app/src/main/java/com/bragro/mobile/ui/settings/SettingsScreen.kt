@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.settings
 
+import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.ui.Alignment
@@ -568,7 +570,8 @@ private fun SegurancaAppCard() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(checked = bloqueio && protegido, enabled = protegido, onCheckedChange = { bloqueio = it; S.setBloqueioAtivo(context, it) })
+            // v488 (mockup aprovado, item 1) -- chave vira ícone vazado: verde = ligado, cinza = desligado.
+            IconeAlternar(Icons.Outlined.Fingerprint, ligado = bloqueio && protegido, enabled = protegido, descricao = "Digital ou rosto ao abrir") { bloqueio = !bloqueio; S.setBloqueioAtivo(context, bloqueio) }
         }
         if (bloqueio && protegido) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -588,13 +591,26 @@ private fun SegurancaAppCard() {
                 Text("Esconder Financeiro e Pix em prints", style = MaterialTheme.typography.bodyMedium)
                 Text("Tela preta em prints e apps recentes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Switch(checked = prints, onCheckedChange = { prints = it; S.setEsconderPrints(context, it) })
+            IconeAlternar(Icons.Outlined.VisibilityOff, ligado = prints, descricao = "Esconder Financeiro e Pix em prints") { prints = !prints; S.setEsconderPrints(context, prints) }
         }
         Text(
             "Sessão criptografada, sem backup. Aparelhos e 2 etapas: no site, em Meus dados.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+/** v488 (mockup aprovado, item 1) -- ícone vazado no lugar da chave liga/desliga. */
+@Composable
+private fun IconeAlternar(icone: androidx.compose.ui.graphics.vector.ImageVector, ligado: Boolean, enabled: Boolean = true, descricao: String, onToggle: () -> Unit) {
+    IconButton(onClick = onToggle, enabled = enabled) {
+        Icon(
+            icone,
+            contentDescription = "$descricao: ${if (ligado) "ligado" else "desligado"}",
+            tint = if (ligado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 0.6f else 0.3f),
+            modifier = Modifier.size(22.dp),
         )
     }
 }

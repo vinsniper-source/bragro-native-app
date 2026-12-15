@@ -362,6 +362,8 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
                     }
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
+                    // v488 (mockup aprovado, item 14) -- Fabricante (acesso automático) no topo, como em Silos.
+                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); androidx.compose.material3.IconButton(onClick = { prestadoraAberta = true }, modifier = Modifier.size(40.dp)) { com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, contentDescription = "Acesso automático (fabricante)", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) } }
                     androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.WaterDrop, "Novo pivô", onClick = { editing = null; showNovo = true }) }
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
@@ -396,7 +398,7 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
                         },
                         operacoes = {
                             com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", loading = loading, onClick = { viewModel.load() })
-                            com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, label = "Fabricante", onClick = { prestadoraAberta = true })
+                            // v488 (mockup aprovado) -- Fabricante subiu para o ⚡ do topo.
                             com.bragro.mobile.ui.domain.NuvemButton()
                         },
                         arquivos = {

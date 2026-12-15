@@ -1557,6 +1557,8 @@ fun HomeScreen(
             // que antes ficava entre a logo e essa linha (ver comentário no
             // Row do TopAppBar acima) -- já reduziu boa parte da distância
             // sozinho, essa mudança aqui é o resto.
+            // v488 (lote14 #14) -- com um bloco selecionado no modo ⠿ a tela não rola: o dedo é das alças.
+            userScrollEnabled = !(reorganizando && selecionados.isNotEmpty()),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 0.dp, bottom = 12.dp), // v274 (mockup v329) -- margem um pouco maior
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -2100,10 +2102,11 @@ fun HomeScreen(
                                     .graphicsLayer {
                                         if (arrastando == k) { translationX = arrasteOffset.x; translationY = arrasteOffset.y; alpha = 0.9f }
                                     }
-                                    .then(if (alturaDp != null) Modifier.height(alturaDp).clip(MaterialTheme.shapes.medium) else Modifier)
-                                    .then(if (sel) Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium) else Modifier),
+                                    .then(if (alturaDp != null) Modifier.height(alturaDp) else Modifier),
                             ) {
-                                Box(if (alturaDp != null) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier) { conteudo(escopo) }
+                                Box(if (alturaDp != null) Modifier.fillMaxSize().clip(MaterialTheme.shapes.medium).verticalScroll(rememberScrollState()) else Modifier) { conteudo(escopo) }
+                                // v488 (lote14 #14) -- borda da seleção por cima do conteúdo, inteira nos 4 lados.
+                                if (sel) Box(Modifier.matchParentSize().border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium))
                                 if (reorganizando) {
                                     // No modo reorganizar o bloco não reage a toques: toque longo seleciona,
                                     // toque soma/tira da seleção (ou seleciona só ele quando nada está selecionado).
@@ -2469,7 +2472,7 @@ private val NOTICE_SETOR_OPTIONS = listOf(
     "livrocaixa" to "Livro Caixa Produtor Rural",
     "analises" to "Análises",
     "pedidos" to "Pedidos",
-    "cotacoesfornecedores" to "Cotações de Fornecedores",
+    "cotacoesfornecedores" to "Cotações de preços",
     "orcamentos" to "Orçamentos",
     "contratos" to "Contratos",
     "caixainterno" to "Caixa Interno",
@@ -2728,7 +2731,7 @@ private fun androidx.compose.foundation.layout.BoxScope.AlcasAjuste(onDelta: (Fl
     val delta by rememberUpdatedState(onDelta)
     val fim by rememberUpdatedState(onFim)
     for (ax in -1..1) for (ay in -1..1) {
-        if (ax == 0 && ay == 0) continue
+        if (ax == 0 || ay == 0) continue // v488 -- só os 4 cantos
         val al = when {
             ax < 0 && ay < 0 -> Alignment.TopStart
             ax == 0 && ay < 0 -> Alignment.TopCenter
@@ -2739,14 +2742,20 @@ private fun androidx.compose.foundation.layout.BoxScope.AlcasAjuste(onDelta: (Fl
             ax == 0 -> Alignment.BottomCenter
             else -> Alignment.BottomEnd
         }
+        // v488 (lote14 #14) -- alvo de toque de 32dp (antes 14dp: o dedo errava e a tela rolava).
         Box(
-            Modifier.align(al).size(14.dp)
-                .background(fundo, RoundedCornerShape(2.dp))
-                .border(2.dp, cor, RoundedCornerShape(2.dp))
+            Modifier.align(al).size(32.dp)
                 .pointerInput(ax, ay) {
                     detectDragGestures(onDragEnd = { fim() }, onDragCancel = { fim() }) { ch, d -> ch.consume(); delta(ax * d.x, ay * d.y) }
                 },
-        )
+            contentAlignment = al,
+        ) {
+            Box(
+                Modifier.size(12.dp)
+                    .background(fundo, RoundedCornerShape(2.dp))
+                    .border(2.dp, cor, RoundedCornerShape(2.dp)),
+            )
+        }
     }
 }
 

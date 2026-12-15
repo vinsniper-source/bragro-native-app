@@ -242,7 +242,7 @@ private val BOTTOM_TABS = listOf(
             // Índice de Vantagem etc.) mas nunca tinha entrado numa lista
             // suspensa da barra inferior -- pedido do usuário ("ainda não
             // foi implementado o módulo cotações fornecedores").
-            SectorTarget.Domain("cotacoesfornecedores", "Cotações de Fornecedores", category = "Compras"),
+            SectorTarget.Domain("cotacoesfornecedores", "Cotações de preços", category = "Compras"),
             SectorTarget.Domain("contratos", "Contratos", category = "Compras"),
             // Módulo de Orçamento (OCR + conciliação com nota mãe) -- ver
             // handoff-ocr-orcamento.md. Tela própria (não é um domínio
@@ -359,7 +359,7 @@ private val OWNER_BOTTOM_TABS = listOf(
             SectorTarget.Special("dossie", "Dossiê Bancário", category = "Relatórios"),
             SectorTarget.Special("simulador", "Simulador \"E se?\"", category = "Relatórios"),
             SectorTarget.Domain("pedidos", "Pedidos", category = "Compras"),
-            SectorTarget.Domain("cotacoesfornecedores", "Cotações de Fornecedores", category = "Compras"),
+            SectorTarget.Domain("cotacoesfornecedores", "Cotações de preços", category = "Compras"),
             SectorTarget.Domain("contratos", "Contratos", category = "Compras"),
             // Ver comentário completo em BOTTOM_TABS acima.
             SectorTarget.Special("orcamentos", "Orçamentos", category = "Compras"),
@@ -980,7 +980,7 @@ private fun SectorMenuItem(item: SectorTarget, tabIcon: ImageVector, onClick: ()
     // (MODULE_ICON_FG em ModuleIconRow.kt).
     DropdownMenuItem(
         // maxLines/ellipsis -- achado de auditoria: nomes de módulo mais
-        // longos (ex. "Cotações de Fornecedores", "Planejamento de Safra")
+        // longos (ex. "Cotações de preços", "Planejamento de Safra")
         // sem proteção nenhuma contra quebra de linha dentro do menu
         // suspenso.
         text = {

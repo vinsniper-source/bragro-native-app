@@ -396,7 +396,7 @@ private fun OperacaoCard(
     // Layout v7: o monitoramento da fazenda fica num bloco próprio (borda
     // verde, cartões 3 por linha) e as atividades vêm abaixo, depois de uma
     // divisória "ATIVIDADES" -- antes tudo ficava dentro do mesmo cartão.
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             com.bragro.mobile.ui.domain.PainelMonitoramento(
                 com.bragro.mobile.ui.domain.PainelModulo(
                     titulo = op.local,
@@ -797,6 +797,13 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                         // v486 (mockup aprovado, item 18) -- o período saiu do topo: virou blocos abaixo do título.
+                        // v488 (mockup aprovado, item 15) -- Atividades sobe para o topo (fora da lista suspensa).
+                        Column {
+                            Spacer(Modifier.height(16.dp))
+                            IconButton(onClick = { atividadesVisiveis = !atividadesVisiveis }) {
+                                Icon(com.bragro.mobile.ui.domain.IconesVazados.ViewList, contentDescription = "Atividades", tint = if (atividadesVisiveis) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
                     }
                 } },
             )
@@ -805,7 +812,7 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
     // v20 (opção A) -- Ações + Progresso: entram logo abaixo do card de
     // Monitoramento da primeira fazenda (ou no topo, sem fazendas).
     val acoesEProgresso: @Composable (Int?, String?) -> Unit = { pct, det ->
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     // v486 (mockup aprovado, item 18) -- períodos em blocos individuais do mesmo tamanho,
                     // o escolhido em verde apagado.
                     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -831,7 +838,6 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
                             )
                         },
                         operacoes = {
-                            com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.ViewList, label = "Atividades", active = atividadesVisiveis, onClick = { atividadesVisiveis = !atividadesVisiveis })
                             com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", onClick = { viewModel.refresh() })
                             com.bragro.mobile.ui.domain.NuvemButton()
                         },
@@ -862,7 +868,7 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp) /* v488 lote14 #10 */,
         ) {
             if (operacoes.isEmpty() || tableView || !atividadesVisiveis) {
                 item(key = "operacoes-header") { acoesEProgresso(null, null) }

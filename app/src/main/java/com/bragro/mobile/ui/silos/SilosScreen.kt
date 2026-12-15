@@ -363,7 +363,7 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
                     },
                     operacoes = {
                         com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", loading = loading, onClick = { viewModel.load() })
-                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, label = "Prestadora", onClick = { prestadoraAberta = true })
+                        // v488 (mockup aprovado) -- Prestadora fica só no ⚡ do topo.
                         com.bragro.mobile.ui.domain.NuvemButton()
                     },
                     arquivos = {
@@ -387,8 +387,7 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
                     modifier = Modifier.padding(bottom = 12.dp),
                 ) {
                     Column {
-                        Text("Estoque armazenado (t, 30 dias)", style = MaterialTheme.typography.titleSmall)
-                        Spacer(Modifier.height(8.dp))
+                        // v488 (mockup aprovado, item 11) -- sem o título repetido (o bloco já tem).
                         SearchableDropdownField(
                             value = filtroSilo,
                             label = "Silo",

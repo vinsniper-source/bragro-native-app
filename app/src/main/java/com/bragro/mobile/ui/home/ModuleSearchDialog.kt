@@ -40,7 +40,7 @@ private val SEARCHABLE_MODULES: List<Pair<String, String>> = listOf(
     "controleinterno" to "Controle Interno",
     "rh" to "RH",
     "pedidos" to "Pedidos",
-    "cotacoesfornecedores" to "Cotações de Fornecedores",
+    "cotacoesfornecedores" to "Cotações de preços",
     "contratos" to "Contratos",
     "caixainterno" to "Caixa Interno",
     "cobrancas" to "Cobranças",

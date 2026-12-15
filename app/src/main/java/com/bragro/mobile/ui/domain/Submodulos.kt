@@ -71,16 +71,16 @@ object Submodulos {
             SubmoduloApp("fretes", "Fretes", Icons.Outlined.Route, listOf("data", "noRomaneio", "compradorDestino", "liqComercialKg", "liquidoTon", "tipoFrete", "modalidade", "transportadoraCnpj", "motoristaTerceirizado", "motorista", "placa", "cte", "distanciaKm", "tarifaRTon", "valorFreteR", "vctoFrete", "pgtoFrete", "statusFrete"), novo = false, filtro = null, preset = null, escolher = EscolhaSub("romaneio", "noRomaneio", "compradorDestino", "valorFreteR")),
         ),
         "frota" to listOf(
-            SubmoduloApp("os", "Ordens de Serviço", Icons.Outlined.Handyman, listOf("os", "entrada", "saida", "dias", "frota", "placa", "oficina", "operacao", "sistema", "item", "unidade", "qtd", "unitario", "total", "emEstoque", "alertaEstoque", "status", "colaborador", "funcao", "local", "safra", "cultura"), novo = true, filtro = null, preset = null, escolher = null),
-            SubmoduloApp("uso", "Uso e Revisões", Icons.Outlined.ModeOfTravel, listOf("entrada", "frota", "placa", "colaborador", "local", "talhao", "areaTotal", "kmOdometro", "horimetro", "proxRevisao", "horasDesdeRevisao", "revisaoVencida", "custoPorKm", "custoPorHora", "acumFrota"), novo = true, filtro = null, preset = null, escolher = null),
+            SubmoduloApp("os", "O.S." /* v488 -- sem corte */, Icons.Outlined.Handyman, listOf("os", "entrada", "saida", "dias", "frota", "placa", "oficina", "operacao", "sistema", "item", "unidade", "qtd", "unitario", "total", "emEstoque", "alertaEstoque", "status", "colaborador", "funcao", "local", "safra", "cultura"), novo = true, filtro = null, preset = null, escolher = null),
+            SubmoduloApp("uso", "Uso e revisão", Icons.Outlined.ModeOfTravel, listOf("entrada", "frota", "placa", "colaborador", "local", "talhao", "areaTotal", "kmOdometro", "horimetro", "proxRevisao", "horasDesdeRevisao", "revisaoVencida", "custoPorKm", "custoPorHora", "acumFrota"), novo = true, filtro = null, preset = null, escolher = null),
         ),
         "estoque" to listOf(
             SubmoduloApp("estoque", "Estoque", Icons.Outlined.AllInbox, listOf("data", "responsavel", "local", "safra", "cultura", "fornecedor", "setor", "numero", "categoria", "item", "unidade", "inicial", "entrada", "saida", "minimo", "saldoFinal", "tmMarca", "noSerie", "lote", "fabricacao", "validade", "origem", "status"), novo = true, filtro = null, preset = null, escolher = null),
-            SubmoduloApp("embalagens", "Embalagens (INPEV)", Icons.Outlined.Recycling, listOf("data", "local", "categoria", "item", "lote", "unidade", "saida", "devolucaoEmbInpev", "comprovInpev"), novo = false, filtro = { r -> (r["saida"]?.replace(",", ".")?.toDoubleOrNull() ?: 0.0) > 0 }, preset = null, escolher = EscolhaSub("saída de defensivo", "item", "data", "devolucaoEmbInpev")),
+            SubmoduloApp("embalagens", "Embalagens", Icons.Outlined.Recycling, listOf("data", "local", "categoria", "item", "lote", "unidade", "saida", "devolucaoEmbInpev", "comprovInpev"), novo = false, filtro = { r -> (r["saida"]?.replace(",", ".")?.toDoubleOrNull() ?: 0.0) > 0 }, preset = null, escolher = EscolhaSub("saída de defensivo", "item", "data", "devolucaoEmbInpev")),
         ),
         "inventario" to listOf(
             SubmoduloApp("bens", "Bens", Icons.Outlined.Sell, listOf("dataCadastro", "local", "categoria", "tipo", "descricao", "marca", "modelo", "noPatrimonio", "noSerieChassi", "renavam", "crlv", "anoFabric", "estado", "area", "dataAquisicao", "idadeAnos", "valorAquisicao", "vidaUtilAnos", "deprecAnual", "anosRestantes", "deprecAcum", "depreciadoPct", "valorContabil"), novo = true, filtro = null, preset = null, escolher = null),
-            SubmoduloApp("seguros", "Seguros e Garantias", Icons.Outlined.GppGood, listOf("descricao", "noPatrimonio", "local", "seguradora", "vencSeguro", "diasPSeguro", "statusSeguro", "garantiaAte"), novo = false, filtro = null, preset = null, escolher = EscolhaSub("bem", "descricao", "noPatrimonio", null)),
+            SubmoduloApp("seguros", "Seguros", Icons.Outlined.GppGood, listOf("descricao", "noPatrimonio", "local", "seguradora", "vencSeguro", "diasPSeguro", "statusSeguro", "garantiaAte"), novo = false, filtro = null, preset = null, escolher = EscolhaSub("bem", "descricao", "noPatrimonio", null)),
         ),
     )
 
@@ -140,11 +140,15 @@ fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modi
                             IconeNegrito(o.icone, contentDescription = null, tint = corTexto, size = 16.dp)
                             androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp))
                         }
+                        // v488 (mockup aprovado, item 4) -- nunca corta a palavra: se não couber, a letra diminui.
+                        val base = MaterialTheme.typography.bodySmall.fontSize.value.takeIf { !it.isNaN() } ?: 13f
+                        var tam by androidx.compose.runtime.remember(o.label) { androidx.compose.runtime.mutableStateOf(base) }
                         Text(
-                            o.label, color = corTexto, maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            o.label, color = corTexto, maxLines = 1, softWrap = false,
                             fontWeight = if (ativo) FontWeight.Bold else FontWeight.Normal,
                             style = MaterialTheme.typography.bodySmall,
+                            fontSize = androidx.compose.ui.unit.TextUnit(tam, androidx.compose.ui.unit.TextUnitType.Sp),
+                            onTextLayout = { r -> if (r.hasVisualOverflow && tam > 9f) tam -= 0.5f },
                         )
                     }
                 }

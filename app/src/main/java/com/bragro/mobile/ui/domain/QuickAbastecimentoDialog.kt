@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CenterFocusWeak
@@ -386,9 +387,14 @@ fun QuickAbastecimentoDialog(onDismiss: () -> Unit, onSaved: () -> Unit, viewMod
         modifier = Modifier.fillMaxWidth(0.88f),
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
         title = {
+            // v488 (mockup aprovado, item 5) -- ✕ no canto mais alto; título "Abastecimento" inteiro.
+            Column {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(bottom = 2.dp), contentAlignment = androidx.compose.ui.Alignment.TopEnd) {
+                com.bragro.mobile.ui.domain.FecharIcone(onDismiss)
+            }
             com.bragro.mobile.ui.domain.TituloJanela(
                 "Abastecimento",
-                onFechar = onDismiss,
+                onFechar = null,
                 dica = "Data, unidade e operação vêm prontas.\nO QR é lido direto pela câmera.",
             ) {
                 androidx.compose.material3.IconButton(onClick = { launchQrExterno() }, enabled = !lendoQr) {
@@ -408,6 +414,7 @@ fun QuickAbastecimentoDialog(onDismiss: () -> Unit, onSaved: () -> Unit, viewMod
                     loading = saving,
                     descricao = "Lançar",
                 )
+            }
             }
         },
         text = {

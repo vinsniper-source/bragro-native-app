@@ -536,6 +536,10 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                 if (formNativo?.get("nativo").txt() == "true") {
                     com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.Description, "Emitir NF-e", onClick = { showEmitir = true }, mais = false)
                 }
+                // v488 (mockup aprovado, item 6) -- certificado no topo.
+                androidx.compose.material3.IconButton(onClick = { showCertificado = true }) {
+                    androidx.compose.material3.Icon(Icons.Outlined.VerifiedUser, contentDescription = "Certificado digital", tint = MaterialTheme.colorScheme.primary)
+                }
                 com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.Receipt, "Nova nota", onClick = { copiaOrigem = null; showNovaNota = true })
             } } /* v275 (mockup v331) -- sem casinha na página inicial do módulo */ } },
             )
@@ -602,7 +606,6 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                                 )
                             },
                             operacoes = {
-                                com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.VerifiedUser, label = "Certificado", onClick = { showCertificado = true })
                                 com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", onClick = { viewModel.carregar() })
                             },
                             arquivos = {
@@ -648,27 +651,7 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
         }
     }
 
-    if (showCertificado) {
-        // v278 (mockup v337) -- ✎ e ✕ na linha do título; largura de janela.
-        val certAberto = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-        com.bragro.mobile.ui.theme.JanelaApp(
-            onDismissRequest = { showCertificado = false },
-            modifier = Modifier.fillMaxWidth(0.88f),
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
-            title = {
-                com.bragro.mobile.ui.domain.TituloJanela("Certificado", onFechar = { showCertificado = false }) {
-                    androidx.compose.material3.IconButton(onClick = { certAberto.value = !certAberto.value }) {
-                    }
-                }
-            },
-            text = {
-                Column(modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                    CertificadoDigitalCard(abertoExterno = certAberto)
-                }
-            },
-            confirmButton = {},
-        )
-    }
+    if (showCertificado) com.bragro.mobile.ui.nfe.CertificadoJanela(onFechar = { showCertificado = false })
 
     if (showNovaNota) {
         NovaNotaDialog(

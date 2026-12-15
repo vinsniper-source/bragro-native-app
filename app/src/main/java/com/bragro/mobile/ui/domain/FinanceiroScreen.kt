@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.foundation.basicMarquee
@@ -358,6 +359,13 @@ fun FinanceiroScreen(
                 // título/seta de voltar, pra ficarem alinhados na mesma
                 // altura.
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
+                    // v488 (mockup aprovado, item 11) -- Vencimento (recalcular) sobe para o topo.
+                    if (!isQuickView) Column {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        IconButton(onClick = { expandedBlocks["recalcular-vencimentos"] = expandedBlocks["recalcular-vencimentos"] != true }) {
+                            Icon(Icons.Outlined.EventRepeat, contentDescription = "Vencimento (recalcular)", tint = if (expandedBlocks["recalcular-vencimentos"] == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
                     // v274 (mockup v329) -- novo lançamento: ícone do módulo com "+" na linha do título.
                     if (!isQuickView) Column {
                         Spacer(modifier = Modifier.height(16.dp))
@@ -499,9 +507,6 @@ fun FinanceiroScreen(
                         // acoes diferentes na mesma tela confundia, pedido
                         // do usuario ("substitua icones que estejam iguais
                         // mas com funcoes diferentes").
-                        ModuleIconButton(
-                            ModuleIconItem("recalcular-vencimentos", Icons.Outlined.Autorenew, "Vencimento", active = expandedBlocks["recalcular-vencimentos"] == true),
-                        ) { expandedBlocks["recalcular-vencimentos"] = expandedBlocks["recalcular-vencimentos"] != true }
                     }
                     PeriodoDropdown(
                         periodo = periodo,

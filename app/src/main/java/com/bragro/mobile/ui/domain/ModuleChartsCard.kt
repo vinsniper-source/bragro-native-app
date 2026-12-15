@@ -200,7 +200,7 @@ private fun ChartPrintActions(onPrint: () -> Unit, onPdf: () -> Unit) {
 private val ROTULOS_MODULO = mapOf(
     "financeiro" to "Financeiro", "pedidos" to "Pedidos", "estoque" to "Estoque", "safra" to "Atividades",
     "planejamentosafra" to "Planejamento de Safra", "colheita" to "Colheita", "romaneios" to "Romaneios",
-    "cotacoesfornecedores" to "Cotações de Fornecedores", "contratos" to "Contratos", "inventario" to "Inventário",
+    "cotacoesfornecedores" to "Cotações de preços", "contratos" to "Contratos", "inventario" to "Inventário",
     "frota" to "Frota", "rh" to "RH", "receituarios" to "Receituários", "pragas" to "Pragas",
     "controleinterno" to "Controle Interno", "clima" to "Clima", "caixainterno" to "Caixa Interno",
     "cobrancas" to "Cobranças", "nfse" to "NFS-e", "pecuaria" to "Pecuária", "pastagem" to "Pastagem",

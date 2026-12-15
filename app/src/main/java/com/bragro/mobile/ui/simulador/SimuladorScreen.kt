@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
@@ -26,7 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
+import com.bragro.mobile.ui.theme.LinhaTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
@@ -344,22 +347,14 @@ private fun CampoPercentual(
             // dentro do botão (o "+" ASCII normalmente aparece, mas ficava
             // estranho um botão com símbolo e outro sem). Ícones Material
             // são vetores, nunca dependem de glifo de fonte.
-            OutlinedButton(border = null, 
-                onClick = { onChange((value - 5).coerceIn(min, max)) },
-                modifier = Modifier.size(40.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-            ) { Icon(Icons.Outlined.Remove, contentDescription = "Diminuir") }
+            BlocoPassoBotao(Icons.Outlined.Remove, "Diminuir") { onChange((value - 5).coerceIn(min, max)) }
             OutlinedTextField(
                 value = value.toString(),
                 onValueChange = { txt -> txt.toIntOrNull()?.let { onChange(it.coerceIn(min, max)) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )
-            OutlinedButton(border = null, 
-                onClick = { onChange((value + 5).coerceIn(min, max)) },
-                modifier = Modifier.size(40.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-            ) { Icon(Icons.Outlined.Add, contentDescription = "Aumentar") }
+            BlocoPassoBotao(Icons.Outlined.Add, "Aumentar") { onChange((value + 5).coerceIn(min, max)) }
         }
         if (hint != null) Text(hint, style = MaterialTheme.typography.labelSmall)
     }
@@ -386,4 +381,29 @@ private fun LinhaComparativo(label: String, base: Double, projetado: Double, inv
             )
         }
     }
+}
+
+
+/** v488 (mockup aprovado, item 8) -- campos-bloco (iguais ao resto do app) no lugar dos de traço. */
+@Composable
+private fun OutlinedTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    suffix: @Composable (() -> Unit)? = null,
+) {
+    androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalNomeAoLado provides true) {
+        LinhaTextField(value = value, onValueChange = onValueChange, modifier = modifier, keyboardOptions = keyboardOptions, suffix = suffix, singleLine = true)
+    }
+}
+
+/** v488 -- − / ＋ em blocos dos lados. */
+@Composable
+private fun BlocoPassoBotao(icone: androidx.compose.ui.graphics.vector.ImageVector, descricao: String, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+            .background(com.bragro.mobile.ui.theme.fundoCampo(false)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icone, contentDescription = descricao, tint = MaterialTheme.colorScheme.primary) }
 }

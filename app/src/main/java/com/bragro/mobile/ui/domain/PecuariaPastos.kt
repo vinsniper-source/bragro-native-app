@@ -24,7 +24,7 @@ import androidx.compose.material.icons.outlined.Fence
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -202,12 +202,9 @@ fun PiquetesDialog(onFechar: (mudou: Boolean) -> Unit) {
                     com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    listOf("PIQUETE" to "Piquete", "CURRAL" to "Curral").forEach { (v, l) ->
-                                        Text(l, fontWeight = if (p.tipo == v) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (p.tipo == v) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(vertical = 4.dp).clickable { p.tipo = v })
-                                    }
+                                // v488 (mockup aprovado, item 9) -- Piquete | Curral em blocos padrão.
+                                Box(Modifier.weight(1f)) {
+                                    OpcoesPadrao(listOf(OpcaoPadrao("PIQUETE", "Piquete"), OpcaoPadrao("CURRAL", "Curral")), p.tipo, onSelect = { p.tipo = it })
                                 }
                                 IconButton(onClick = {
                                     val orig = p.original
@@ -215,12 +212,14 @@ fun PiquetesDialog(onFechar: (mudou: Boolean) -> Unit) {
                                     if (orig != null) scope.launch { repo.run("piquetes_excluir", value = orig).onSuccess { mudou = true } }
                                 }) { IconeNegrito(Icons.Outlined.Delete, contentDescription = "Excluir", tint = corAtencao(), size = 20.dp) }
                             }
-                            OutlinedTextField(value = p.nome, onValueChange = { p.nome = it }, singleLine = true, label = { Text("Nome") }, modifier = Modifier.fillMaxWidth())
+                            // v488 (mockup aprovado, item 9) -- campos no padrão (rótulo em cima, campo-bloco),
+                            // cada rótulo numa linha só.
+                            com.bragro.mobile.ui.theme.NomeAoLado("Nome") { OutlinedTextField(value = p.nome, onValueChange = { p.nome = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(value = p.areaHa, onValueChange = { p.areaHa = it }, singleLine = true, label = { Text("Área (ha)") }, modifier = Modifier.weight(1f))
-                                OutlinedTextField(value = p.capacidade, onValueChange = { p.capacidade = it }, singleLine = true, label = { Text("Capacidade (cab.)") }, modifier = Modifier.weight(1f))
+                                Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Área (ha)") { OutlinedTextField(value = p.areaHa, onValueChange = { p.areaHa = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
+                                Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Cap. (cab)") { OutlinedTextField(value = p.capacidade, onValueChange = { p.capacidade = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
                             }
-                            if (p.tipo == "PIQUETE") OutlinedTextField(value = p.forrageira, onValueChange = { p.forrageira = it }, singleLine = true, label = { Text("Forrageira") }, modifier = Modifier.fillMaxWidth())
+                            if (p.tipo == "PIQUETE") com.bragro.mobile.ui.theme.NomeAoLado("Forrageira") { OutlinedTextField(value = p.forrageira, onValueChange = { p.forrageira = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
                         }
                     }
                 }

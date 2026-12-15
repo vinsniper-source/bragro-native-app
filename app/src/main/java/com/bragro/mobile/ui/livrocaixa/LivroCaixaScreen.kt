@@ -654,6 +654,15 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
+                        // v488 (mockup aprovado, itens 6 e 10) -- LCDPR e Produtor sobem para o topo.
+                        Row {
+                            androidx.compose.material3.IconButton(onClick = {
+                                viewModel.exportarLcdpr(context) { erro -> android.widget.Toast.makeText(context, erro, android.widget.Toast.LENGTH_LONG).show() }
+                            }) { androidx.compose.material3.Icon(Icons.Outlined.Description, contentDescription = "Exportar LCDPR (.txt)") }
+                            androidx.compose.material3.IconButton(onClick = { produtorRuralOpen = !produtorRuralOpen }) {
+                                androidx.compose.material3.Icon(Icons.Outlined.Badge, contentDescription = "Produtor rural", tint = if (produtorRuralOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
                     }
                 } },
             )
@@ -663,7 +672,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
         val temRegistros = data != null && data.lancamentos.isNotEmpty()
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 36.dp, vertical = 12.dp), // v468 (mockup v497, item 9) -- margens maiores
+            contentPadding = PaddingValues(start = 36.dp, end = 36.dp, top = 4.dp, bottom = 12.dp), // v468 -- margens maiores; v488 -- sobe um pouco
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Painel de monitoramento (padrão da plataforma).
@@ -719,12 +728,6 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                     // plataforma"): atalho pro card que faltava por completo.
                     LabeledIconButton(icon = Icons.Outlined.AccountBalance, label = "Conta", onClick = { contaAberta = !contaAberta; if (contaAberta) filtrosOpen = true })
                     LabeledIconButton(icon = Icons.Outlined.CalendarMonth, label = "Ano $ano", onClick = { anoAberto = !anoAberto; if (anoAberto) filtrosOpen = true })
-                    LabeledIconButton(
-                        icon = Icons.Outlined.Badge,
-                        label = "Produtor",
-                        tint = if (produtorRuralOpen) MaterialTheme.colorScheme.primary else androidx.compose.material3.LocalContentColor.current,
-                        onClick = { produtorRuralOpen = !produtorRuralOpen },
-                    )
                 }
                 val operacoesBlock = LivroCaixaBlockSpec("Operações") {
                     LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", loading = loading, onClick = { viewModel.refresh() })
@@ -732,26 +735,12 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                 }
                 val arquivosBlock = LivroCaixaBlockSpec("Arquivos") {
                     // v215 -- Imprimir/PDF/Excel num só "Exportar" com lista.
-                    com.bragro.mobile.ui.domain.ExportarMenu {
-                    LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.Print, label = "Imprimir", onClick = { if (resultado != null && resultado!!.lancamentos.isNotEmpty()) HtmlPrinter.printList(context, livroCaixaExportConfig(), livroCaixaExportRecords(resultado!!.lancamentos)) })
-                    if (temRegistros) {
-                        LabeledIconButton(icon = Icons.Outlined.GridOn, label = "Excel", onClick = { exportXlsx(context, "Livro Caixa", LIVRO_CAIXA_EXPORT_COLUMNS, livroCaixaExportRecords(data!!.lancamentos)) })
-                        LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf, label = "PDF", onClick = { HtmlPrinter.exportPdfDirect(context, livroCaixaExportConfig(), livroCaixaExportRecords(data!!.lancamentos)) })
-                        // Exportação LCDPR (.txt) -- pedido do usuário
-                        // ("botão adicionado na toolbar de Livro Caixa, ao
-                        // lado de Imprimir/Excel"), réplica do site (Task
-                        // #645/lcdpr-txt.ts).
-                        LabeledIconButton(
-                            icon = Icons.Outlined.Description,
-                            label = "LCDPR",
-                            onClick = {
-                                viewModel.exportarLcdpr(context) { erro ->
-                                    android.widget.Toast.makeText(context, erro, android.widget.Toast.LENGTH_LONG).show()
-                                }
-                            },
-                        )
-                    }
-                    }
+                    // v488 (mockup aprovado, item 6) -- Impressora, PDF e Excel sempre à vista; sem
+                    // lançamentos no ano, avisa (antes o toque não fazia nada). LCDPR foi para o topo.
+                    val semDados = { android.widget.Toast.makeText(context, "Sem lançamentos em $ano para exportar.", android.widget.Toast.LENGTH_LONG).show() }
+                    LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.Print, label = "Impressora", onClick = { if (temRegistros) HtmlPrinter.printList(context, livroCaixaExportConfig(), livroCaixaExportRecords(data!!.lancamentos)) else semDados() })
+                    LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf, label = "PDF", onClick = { if (temRegistros) HtmlPrinter.exportPdfDirect(context, livroCaixaExportConfig(), livroCaixaExportRecords(data!!.lancamentos)) else semDados() })
+                    LabeledIconButton(icon = Icons.Outlined.GridOn, label = "Excel", onClick = { if (temRegistros) exportXlsx(context, "Livro Caixa", LIVRO_CAIXA_EXPORT_COLUMNS, livroCaixaExportRecords(data!!.lancamentos)) else semDados() })
                 }
                 LivroCaixaCategoryTabs(listOf(dadosBlock, operacoesBlock, arquivosBlock), modifier = Modifier.fillMaxWidth())
             } } }

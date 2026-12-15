@@ -1236,6 +1236,14 @@ fun DomainFormScreen(
                                         }
                             }
                             camposDaSecao()
+                            // v488 (mockup aprovado, item 4) -- o 1º item também mostra o Total (qtd × unitário),
+                            // igual aos itens seguintes.
+                            val tot = multi?.total
+                            if (tot != null && cfg.columns.none { it.computed && com.bragro.mobile.ui.i18n.Idioma.tr(it.label).startsWith("Total", ignoreCase = true) }) {
+                                val t1 = numItemBr(viewModel.fields[tot.first]) * numItemBr(viewModel.fields[tot.second])
+                                com.bragro.mobile.ui.theme.CampoAutoLinha("Total (R$)", if (t1 > 0) java.text.NumberFormat.getCurrencyInstance(java.util.Locale("pt", "BR")).format(t1) else "")
+                                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = ESPACO_CAMPOS))
+                            }
                         }
                     }
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
@@ -1246,6 +1254,15 @@ fun DomainFormScreen(
                 }
                 if (g.first == "itens" && multi != null) {
                     ItensExtrasSection(domainId, multi, cfg.columns, lookups, viewModel)
+                    // v488 (mockup aprovado, item 4) -- Total da O.S. (soma de todos os itens) no fim.
+                    val tot = multi.total
+                    if (tot != null && viewModel.itensExtras.isNotEmpty()) {
+                        val soma = numItemBr(viewModel.fields[tot.first]) * numItemBr(viewModel.fields[tot.second]) +
+                            viewModel.itensExtras.sumOf { x -> numItemBr(x[tot.first]) * numItemBr(x[tot.second]) }
+                        Column(Modifier.padding(horizontal = RECUO_CAMPOS).padding(top = 8.dp)) {
+                            com.bragro.mobile.ui.theme.CampoAutoLinha(if (domainId == "frota" || domainId == "safra") "Total da O.S." else "Total dos itens", if (soma > 0) java.text.NumberFormat.getCurrencyInstance(java.util.Locale("pt", "BR")).format(soma) else "")
+                        }
+                    }
                     // v460 (mockup v469 aprovado) -- o ＋ Item entre os blocos saiu: ＋ no título de cada item.
                     // v274 -- resumo geral sobe para antes do bloco Item.
                 }
@@ -2605,3 +2622,11 @@ private fun Modifier.drawBehindLinha(cor: androidx.compose.ui.graphics.Color): M
         drawLine(cor, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1.5.dp.toPx())
     },
 )
+
+
+/** v488 -- número de campo do item (aceita "1.234,5" e "1234.5"). */
+internal fun numItemBr(v: String?): Double {
+    val t = v?.trim().orEmpty()
+    if (t.isEmpty()) return 0.0
+    return (if (t.contains(',')) t.replace(".", "").replace(",", ".") else t).toDoubleOrNull() ?: 0.0
+}

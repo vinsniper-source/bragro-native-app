@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.ViewList
 import android.app.Application
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -407,6 +408,8 @@ fun DomainListScreen(
     var showQuickAbastecimento by remember { mutableStateOf(false) }
     // v452 (mockup v453 aprovado, item 4) -- Custo por talhão (Safra).
     var showCustoTalhao by remember { mutableStateOf(false) }
+    var certificadoNfse by remember { mutableStateOf(false) }
+    if (certificadoNfse) com.bragro.mobile.ui.nfe.CertificadoJanela(onFechar = { certificadoNfse = false })
     // Card "Acesso automático via prestadora de serviço" (bomba/balança):
     // outro FAB extra, mesmo padrão -- pedido do usuário ("coloque o botão
     // bomba/balança acima do botão +"), ver ModuleProviderIntegrationCard.kt.
@@ -660,7 +663,7 @@ fun DomainListScreen(
                             linkedDomains.map { (id, rot) -> com.bragro.mobile.ui.domain.OpcaoPadrao(id, rot) },
                             domainId,
                             onSelect = { if (it != domainId) onSwitchDomain(it) },
-                        ) else if (subsDoModulo.size > 1 && subAtual != null) {
+                        ) else if (subsDoModulo.size == 2 && subAtual != null) { // v488 -- com mais de 2, o título volta e os botões descem
                             // v486 (mockup aprovado, item 2) -- sem o título "Romaneios · Fretes": os botões
                             // dos submódulos, do mesmo tamanho, sobem para o lugar dele.
                             com.bragro.mobile.ui.domain.OpcoesPadrao(subsDoModulo.map { com.bragro.mobile.ui.domain.OpcaoPadrao(it.id, it.label, it.icone) }, subAtual.id, onSelect = { Submodulos.atual[domainId] = it })
@@ -708,6 +711,8 @@ fun DomainListScreen(
                                     }
                                 }
                                 "safra" -> atalho(Icons.Outlined.Landscape, "Custo por talhão") { showCustoTalhao = true }
+                                // v488 (mockup aprovado, item 6) -- certificado digital do NFS-e no topo.
+                                "nfse" -> atalho(Icons.Outlined.VerifiedUser, "Certificado digital") { certificadoNfse = true }
                                 // v486 (mockup aprovado, item 1) -- Prioridade (peso da melhor proposta) vale para
                                 // todas as cotações: ícone ao lado do título, fora do novo registro.
                                 "cotacoesfornecedores" -> atalho(androidx.compose.material.icons.Icons.Outlined.Tune, "Prioridade da melhor proposta") { prioridadeAberta = true }
@@ -851,7 +856,7 @@ fun DomainListScreen(
             // fina em volta do bloco"). Toque no ícone já alterna o título
             // pro nome do outro módulo, então dispensa o rótulo escrito.
             // v442 (mockup v442b aprovado) -- submódulos do módulo, com traço no escolhido.
-            if (false && subsDoModulo.size > 1 && subAtual != null) { // v486 -- foi para o título
+            if (subsDoModulo.size > 2 && subAtual != null) { // v488 (mockup aprovado, item 1) -- mais de 2: abaixo do título
                 item(key = "submodulos") {
                     SubmodulosAbas(subsDoModulo, subAtual.id) { Submodulos.atual[domainId] = it }
                 }
@@ -1284,7 +1289,7 @@ fun DomainListScreen(
                             loading = refreshing,
                             onClick = { viewModel.refresh(domainId) },
                         )
-                        if (domainId == "nfse") com.bragro.mobile.ui.nfe.CertificadoIconeJanela() // v438
+                        // v488 -- certificado do NFS-e foi para o topo (ver atalhos do título).
                         if (dateCol != null) {
                             GenericPeriodoDropdown(
                                 periodo = periodo,
@@ -2580,7 +2585,7 @@ private fun GrausDiaCard(dados: kotlinx.serialization.json.JsonObject?) {
     fun kotlinx.serialization.json.JsonObject.txt(k: String) = (this[k] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNullSafe()
     fun dm(d: String?) = if (d != null && d.length >= 10) "${d.substring(8, 10)}/${d.substring(5, 7)}" else "—"
     val linhas = (dados?.get("linhas") as? kotlinx.serialization.json.JsonArray)?.mapNotNull { it as? kotlinx.serialization.json.JsonObject }.orEmpty()
-    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+    Card(modifier = Modifier.fillMaxWidth()) { // v488 (item 11) -- padrão do dashboard, sem a moldura extra
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(androidx.compose.material.icons.Icons.Outlined.DeviceThermostat, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))

@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.dossie
 
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Summarize
 import androidx.compose.material.icons.outlined.Agriculture
 import androidx.compose.material.icons.outlined.MenuBook
@@ -399,14 +400,14 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                             com.bragro.mobile.ui.domain.CantoL(anoAberto)
                         }
                         if (anoAberto) {
-                        // v275 (mockup v330) -- um campo por linha.
-                        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // v488 (mockup aprovado, item 9) -- Ano-calendário e Exercício na mesma linha.
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             SearchableDropdownField(
                                 value = ano.toString(),
                                 label = "Ano-calendário",
                                 options = remember(anos) { anos.map { it.toString() to it.toString() } },
                                 onSelect = { picked -> picked.toIntOrNull()?.let { viewModel.setAno(it) } },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.weight(1f),
                                 emptyOptionLabel = null,
                             )
                             SearchableDropdownField(
@@ -414,7 +415,7 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                                 label = "Exercício",
                                 options = remember(anos) { anos.map { (it + 1).toString() to (it + 1).toString() } },
                                 onSelect = { picked -> picked.toIntOrNull()?.let { viewModel.setAno(it - 1) } },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.weight(1f),
                                 emptyOptionLabel = null,
                             )
                         }
@@ -431,11 +432,20 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                             "resumo" to Icons.Outlined.Summarize, "fazendas" to Icons.Outlined.Agriculture, "caixa" to Icons.Outlined.MenuBook,
                             "contratos" to Icons.Outlined.Description, "patrimonio" to Icons.Outlined.AccountBalance,
                         )
+                        // v488 (mockup aprovado, item 9) -- "Tudo" fecha a linha: abre (ou fecha) todas as seções.
+                        val todas = atalhos.map { it.first }
+                        val tudoAberto = todas.isNotEmpty() && todas.all { aberta(it) }
                         com.bragro.mobile.ui.domain.OpcoesPadrao(
-                            atalhos.map { (id, rotulo) -> com.bragro.mobile.ui.domain.OpcaoPadrao(id, if (rotulo == "Por fazenda") "Fazendas" else rotulo, iconesSecao[id]) },
+                            atalhos.map { (id, rotulo) -> com.bragro.mobile.ui.domain.OpcaoPadrao(id, if (rotulo == "Por fazenda") "Fazendas" else rotulo, iconesSecao[id]) } +
+                                com.bragro.mobile.ui.domain.OpcaoPadrao("tudo", "Tudo", Icons.Outlined.SelectAll),
                             null,
-                            marcadas = atalhos.map { it.first }.filter { aberta(it) }.toSet(),
+                            marcadas = (todas.filter { aberta(it) } + (if (tudoAberto) listOf("tudo") else emptyList())).toSet(),
                         ) { id ->
+                            if (id == "tudo") {
+                                val abrirTodas = !tudoAberto
+                                todas.forEach { abertas[it] = abrirTodas }
+                                return@OpcoesPadrao
+                            }
                             val abrir = !aberta(id)
                             abertas[id] = abrir
                             if (abrir) indiceSecao[id]?.let { i -> scope.launch { listState.animateScrollToItem(i) } }
