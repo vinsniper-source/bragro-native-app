@@ -2308,10 +2308,12 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
             }
         }
         // v483 (mockup aprovado, opção B) -- atalhos: abre só a parte tocada.
-        if (n <= 1 && ((!contrato && !abrirJuros) || (!comItens && !abrirFaz))) {
-            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!contrato && !abrirJuros) AtalhoAvista("± Juros ou desconto") { abrirJuros = true }
-                if (!comItens && !abrirFaz) AtalhoAvista("⌂ Várias fazendas") { abrirFaz = true; fazModo = "varias" }
+        // v484 (mockup aprovado) -- atalhos em blocos do mesmo tamanho, sempre à vista; coloridos quando
+        // abertos (laranja = juros/desconto, verde = várias fazendas); tocar de novo fecha.
+        if (n <= 1 && (!contrato || !comItens)) {
+            Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!contrato) AtalhoAvista("± Juros ou desconto", if (abrirJuros) 2 else null) { if (abrirJuros) jurosTxt = ""; abrirJuros = !abrirJuros }
+                if (!comItens) AtalhoAvista("⌂ Várias fazendas", if (abrirFaz) 0 else null) { fazModo = if (abrirFaz) "mesma" else "varias"; abrirFaz = !abrirFaz }
             }
         }
         }
@@ -2345,10 +2347,31 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                     Text("pela área (ha)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (farmsArea.isEmpty()) Text("Nenhuma fazenda com área cadastrada no módulo Fazendas.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                rateio.forEach { f ->
+                // v484 (mockup aprovado) -- o rateio soma o juros (ou abate o desconto) de cada fazenda pela
+                // mesma área; a última fecha o arredondamento (igual ao servidor).
+                val areaR = rateio.sumOf { it.areaHa }.let { if (it > 0) it else 1.0 }
+                var accV = 0.0
+                var accA = 0.0
+                val partesR = rateio.mapIndexed { ri, f ->
+                    val ult = ri == rateio.size - 1
+                    val k = f.areaHa / areaR
+                    val pv = if (ult) r2(bruto - accV) else r2(bruto * k)
+                    val pa = if (ult) r2(ajusteParcelas - accA) else r2(ajusteParcelas * k)
+                    accV = r2(accV + pv); accA = r2(accA + pa)
+                    pv to pa
+                }
+                val (corJ, _) = com.bragro.mobile.ui.theme.corTomCampo(if (ajusteParcelas > 0) 2 else 0)
+                rateio.forEachIndexed { ri, f ->
+                    val (pv, pa) = partesR[ri]
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(com.bragro.mobile.ui.domain.exibirTexto(f.name, true), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        Text("${pct(f.areaHa)} · ${brl(r2(bruto * f.areaHa / (if (totalFaz > 0) totalFaz else 1.0)))}", style = MaterialTheme.typography.bodySmall)
+                        Column(horizontalAlignment = Alignment.End) {
+                            Row {
+                                Text("${pct(f.areaHa)} · ${brl(pv)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (pa != 0.0) Text(" ${if (pa > 0) "+" else "−"}${fmt2.format(kotlin.math.abs(pa))}", style = MaterialTheme.typography.labelSmall, color = corJ)
+                            }
+                            Text(brl(r2(pv + pa)), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                        }
                         IconButton(onClick = { escolhidas.remove(f.name) }, modifier = Modifier.size(28.dp)) {
                             Icon(Icons.Outlined.Delete, contentDescription = "Tirar do rateio", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(16.dp))
                         }
@@ -2462,10 +2485,14 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
 
 /** v483 (mockup aprovado, opção B) -- atalho do à vista recolhido ("± Juros ou desconto", "Várias fazendas"). */
 @Composable
-private fun AtalhoAvista(texto: String, onClick: () -> Unit) {
+private fun AtalhoAvista(texto: String, tom: Int? = null, onClick: () -> Unit) {
     val forma = RoundedCornerShape(8.dp)
-    Box(Modifier.clip(forma).background(com.bragro.mobile.ui.theme.blocoCor(), forma).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(texto, style = MaterialTheme.typography.bodySmall)
+    val cores = if (tom != null) com.bragro.mobile.ui.theme.corTomCampo(tom) else null
+    Box(
+        Modifier.fillMaxWidth().height(38.dp).clip(forma).background(cores?.second ?: com.bragro.mobile.ui.theme.blocoCor(), forma).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(texto, style = MaterialTheme.typography.bodyMedium, fontWeight = if (tom != null) FontWeight.Bold else FontWeight.SemiBold, color = cores?.first ?: MaterialTheme.colorScheme.onSurface)
     }
 }
 

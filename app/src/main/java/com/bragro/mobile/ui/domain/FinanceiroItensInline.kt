@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -445,10 +446,9 @@ fun FinanceiroItensInlineSection(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("Itens e parcelas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("Itens, pagamento e fazendas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             com.bragro.mobile.ui.theme.DicaInfo(
-                "Itens entram no Estoque (cada um na sua fazenda); o total, no Financeiro, um lançamento por parcela.\n" +
-                    "Doc/NF: ${docNf.ifBlank { "—" }} · Data: ${data.ifBlank { "—" }} · Fornecedor: ${entidade.ifBlank { "—" }}",
+                "Itens entram no Estoque (cada um na sua fazenda); o total vai para o Financeiro à vista ou um lançamento por parcela, com juros/desconto e o rateio entre as fazendas.",
             )
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             val n = viewModel.linhasValidas().size
@@ -462,32 +462,46 @@ fun FinanceiroItensInlineSection(
         if (errorMessage != null) {
             Text(errorMessage ?: "", color = com.bragro.mobile.ui.domain.corAtencao(), style = MaterialTheme.typography.bodySmall)
         }
+        // v484 (mockup aprovado) -- Doc/NF, Data, Local e Fornecedor em 4 blocos iguais (2 por linha),
+        // verde apagado, preenchidos sozinhos pelos campos de cima.
+        val autos = listOf(
+            "Doc/NF" to docNf.ifBlank { "—" },
+            "Data" to data.ifBlank { "—" },
+            "Local" to (if (viewModel.porItem) "Por item" else com.bragro.mobile.ui.domain.exibirTexto(local, true).ifBlank { "—" }),
+            "Fornecedor" to com.bragro.mobile.ui.domain.exibirTexto(entidade, true).ifBlank { "—" },
+        )
+        val (corAuto, fundoAuto) = com.bragro.mobile.ui.theme.corTomCampo(0)
+        autos.chunked(2).forEach { par ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                par.forEach { (rot, v) ->
+                    Column(Modifier.weight(1f).background(fundoAuto, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(rot, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = corAuto)
+                        Text(v, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
         if (locais.isNotEmpty()) {
             // v458 (mockup v460 aprovado) -- opções no padrão, dividindo a largura.
             // v483 (mockup aprovado) -- sem título: a informação fica dentro dos botões (um embaixo do outro, mesma largura).
             com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma fazenda em todos os itens", androidx.compose.material.icons.Icons.Outlined.Home), com.bragro.mobile.ui.domain.OpcaoPadrao("item", "Fazenda por item", androidx.compose.material.icons.Icons.Outlined.Warehouse)), if (viewModel.porItem) "item" else "mesma", empilhar = true) { viewModel.porItem = it == "item" }
         }
         viewModel.linhas.forEachIndexed { i, linha ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(com.bragro.mobile.ui.theme.thinGreenBorder(), shape)
-                    .padding(14.dp), // v468 (mockup v497, item 12) -- mais recuo dentro do bloco
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text("Item ${i + 1}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                    // v460 (mockup v469 aprovado) -- ＋ verde ao lado do título; 🗑 quando há mais de um.
-                    IconButton(onClick = { viewModel.addLinha() }) {
+            // v484 (mockup aprovado) -- sem o título "Item 1": o número (1º, 2º…) antes do primeiro campo;
+            // ＋ e 🗑 embaixo do número.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.width(34.dp).padding(top = 26.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    Text("${i + 1}º", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    IconButton(onClick = { viewModel.addLinha() }, modifier = Modifier.size(34.dp)) {
                         Icon(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary)
                     }
                     if (viewModel.linhas.size > 1) {
-                        IconButton(onClick = { viewModel.removeLinha(i) }) {
-                            Icon(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(20.dp))
+                        IconButton(onClick = { viewModel.removeLinha(i) }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
+                Column(Modifier.weight(1f)) {
                 ItemNotaLinhaRow(
                     linha = linha,
                     itensOptions = itensOptions,
@@ -498,6 +512,7 @@ fun FinanceiroItensInlineSection(
                     locais = locais,
                     localPadrao = local,
                 )
+                }
             }
         }
         val porFaz = viewModel.porFazenda(local, bruto)
