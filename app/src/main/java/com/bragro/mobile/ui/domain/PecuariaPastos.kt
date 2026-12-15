@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Fence
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -84,7 +85,7 @@ fun PastosCurraisBloco() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Pastos e currais", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 IconButton(onClick = { cadastroAberto = true }) {
-                    IconeNegrito(Icons.Outlined.Edit, contentDescription = "Cadastro de piquetes e currais", tint = MaterialTheme.colorScheme.primary, size = 20.dp)
+                    IconeNegrito(Icons.Outlined.Fence /* v487 (item 2) -- cerca no lugar do lápis */, contentDescription = "Cadastro de piquetes e currais", tint = MaterialTheme.colorScheme.primary, size = 20.dp)
                 }
             }
             if (d == null) {

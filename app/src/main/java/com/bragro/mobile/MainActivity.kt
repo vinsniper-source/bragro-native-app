@@ -79,7 +79,10 @@ class MainActivity : ComponentActivity() {
         // branca; quando o teclado fecha, ela some de novo.
         WindowInsetsControllerCompat(window, window.decorView).let { c ->
             c.hide(WindowInsetsCompat.Type.statusBars())
-            c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            // v487 (mockup aprovado, item 3) -- BEHAVIOR_DEFAULT: quando o teclado traz a barra de volta,
+            // ela volta "normal" (transparente sobre a cor do app), e não "temporária" com o véu branco
+            // que o Android põe por cima. O listener abaixo a esconde de novo quando o teclado fecha.
+            c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
         }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { v, insets ->
             if (!insets.isVisible(WindowInsetsCompat.Type.ime()) && insets.isVisible(WindowInsetsCompat.Type.statusBars())) {

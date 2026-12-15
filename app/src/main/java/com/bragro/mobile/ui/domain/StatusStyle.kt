@@ -153,6 +153,17 @@ fun displayValueFor(key: String, rawValue: String, colType: String? = null): Str
     if (key == "origem") {
         ORIGEM_LABELS[rawValue.lowercase()]?.let { return it }
     }
+    // v487 (mockup aprovado) -- tempo de casa em anos e meses ("12 anos e 2 meses"), em vez de 12,19.
+    if (key == "tempoCasaAnos") {
+        rawValue.replace(",", ".").toDoubleOrNull()?.let { t ->
+            val meses = Math.round(t * 12).toInt()
+            val a = meses / 12
+            val m = meses % 12
+            val ta = if (a == 1) "1 ano" else "$a anos"
+            val tm = if (m == 1) "1 mês" else "$m meses"
+            return when { a == 0 -> tm; m == 0 -> ta; else -> "$ta e $tm" }
+        }
+    }
     // "Conciliado"/"Pendente" em vez do literal true/false -- pedido do
     // usuário ("troque as palavras true e false no campo conciliar por
     // conciliado e pendente respectivamente"). Só o campo "conciliar"

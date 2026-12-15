@@ -1,6 +1,6 @@
 package com.bragro.mobile.ui.domain
 
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Work
 import android.util.Base64
@@ -254,7 +254,7 @@ fun AlertasCelularBloco() {
                     scope.launch { repo.run("alertas_set", id = id, ligado = v) }
                 }) {
                     androidx.compose.material3.Icon(
-                        if (ligado) androidx.compose.material.icons.Icons.Filled.Notifications else androidx.compose.material.icons.Icons.Outlined.NotificationsOff,
+                        if (ligado) androidx.compose.material.icons.Icons.Outlined.Notifications else androidx.compose.material.icons.Icons.Outlined.NotificationsOff,
                         contentDescription = if (ligado) "$rotulo: ligado" else "$rotulo: desligado",
                         tint = if (ligado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier.size(22.dp),

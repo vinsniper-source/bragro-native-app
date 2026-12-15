@@ -372,7 +372,9 @@ fun DomainListScreen(
     var escolhendoSub by remember { mutableStateOf(false) }
     val escolhaSub = subAtual?.escolher
     // v471 (mockup v503) -- no RH, "＋ Novo colaborador" volta para Colaboradores e abre o cadastro completo.
-    val novoNaEscolha: (() -> Unit)? = if (domainId == "rh" && escolhaSub?.titulo == "colaborador") ({
+    // v487 (mockup aprovado, item 4) -- vale para todas as escolhas (bem, romaneio, saída...): volta ao
+    // primeiro submódulo e abre o cadastro.
+    val novoNaEscolha: (() -> Unit)? = if (escolhaSub != null && subsDoModulo.isNotEmpty()) ({
         escolhendoSub = false
         subsDoModulo.firstOrNull()?.let { Submodulos.atual[domainId] = it.id }
         onNewRecord()
@@ -652,11 +654,12 @@ fun DomainListScreen(
                         // que a AppBar tem altura fixa.
                         // v1.6.4 (mockup v105, item 9) -- uma linha só: a fonte diminui até caber.
                         // v280 (mockup v339 itens 7 e 8) -- Cobranças | NFS-e (com traço) no lugar do título.
-                        if (linkedDomains != null && onSwitchDomain != null) com.bragro.mobile.ui.domain.TracoOpcoes(
-                            opcoes = linkedDomains,
-                            selecionado = domainId,
+                        // v487 (mockup aprovado, item 2) -- Pecuária | Pastagem (e Cobranças | NFS-e) em blocos
+                        // do mesmo tamanho, sem o traço.
+                        if (linkedDomains != null && onSwitchDomain != null) com.bragro.mobile.ui.domain.OpcoesPadrao(
+                            linkedDomains.map { (id, rot) -> com.bragro.mobile.ui.domain.OpcaoPadrao(id, rot) },
+                            domainId,
                             onSelect = { if (it != domainId) onSwitchDomain(it) },
-                            estilo = MaterialTheme.typography.titleLarge, // v281 (mockup v343 item J)
                         ) else if (subsDoModulo.size > 1 && subAtual != null) {
                             // v486 (mockup aprovado, item 2) -- sem o título "Romaneios · Fretes": os botões
                             // dos submódulos, do mesmo tamanho, sobem para o lugar dele.

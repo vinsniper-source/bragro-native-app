@@ -187,7 +187,10 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
                 if (registros.size > 8) androidx.compose.material3.OutlinedTextField(
                     value = busca, onValueChange = { busca = it }, singleLine = true,
                     placeholder = { Text("Buscar ${escolha.titulo}") }, modifier = Modifier.weight(1f),
-                ) else androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                ) else if (registros.isEmpty()) {
+                    // v487 (mockup aprovado, item 4) -- sem nada cadastrado: avisa no título.
+                    Text("Nenhum ${escolha.titulo} cadastrado", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                } else androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                 FecharIcone(onFechar)
             }
         },
@@ -224,9 +227,18 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
                         }
                     }
                 }
-                if (lista.isEmpty()) Text("Nada encontrado.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                if (lista.isEmpty() && registros.isNotEmpty()) Text("Nada encontrado.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                if (registros.isEmpty() && onNovo != null) {
+                    // v487 (mockup aprovado, item 4) -- botão-bloco para cadastrar o primeiro.
+                    Text("Cadastre primeiro o ${escolha.titulo}; depois é só escolher aqui.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val (corB, fundoB) = com.bragro.mobile.ui.theme.corTomCampo(0)
+                    Box(
+                        Modifier.padding(top = 12.dp).fillMaxWidth().height(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(fundoB).clickable { onNovo() },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("＋ Cadastrar ${escolha.titulo}", color = corB, fontWeight = FontWeight.Bold) }
+                }
                 // v471 (mockup v503) -- "＋ Novo colaborador" no fim da lista (abre o cadastro completo).
-                if (onNovo != null) Row(
+                if (onNovo != null && registros.isNotEmpty()) Row(
                     Modifier.fillMaxWidth().clickable { onNovo() }.padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
