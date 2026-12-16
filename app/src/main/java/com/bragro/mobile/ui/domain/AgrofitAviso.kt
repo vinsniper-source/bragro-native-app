@@ -120,7 +120,10 @@ fun AgrofitAviso(config: AgrofitConfig, produto: String?, fields: Map<String, St
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Icon(if (ok) Icons.Outlined.Check else Icons.Outlined.WarningAmber, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
+        // v490 (lote17 #2) -- toque no ícone abre o balão com a informação.
+        com.bragro.mobile.ui.theme.IconeBalao(if (ok) "Tudo certo: produto registrado no Agrofit (MAPA)." else "Atenção: confira o registro do produto no Agrofit (MAPA) antes de aplicar.") {
+            Icon(if (ok) Icons.Outlined.Check else Icons.Outlined.WarningAmber, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
+        }
         Column {
             Text(
                 buildAnnotatedString {

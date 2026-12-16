@@ -1234,7 +1234,7 @@ private fun FinanceiroCategoryTabs(blocks: List<FinBlockSpec>, modifier: Modifie
     var selected by remember { mutableStateOf(0) }
     val safeSelected = selected.coerceIn(0, blocks.size - 1)
     // v467 (mockup v496 aprovado) -- um bloco por linha na metade; a lista abre ao lado.
-    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier, avisos = blocks.map { it.badgeCount }) { i -> blocks[i].content() }
+    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier, avisos = blocks.map { it.badgeCount }, tons = blocks.map { if (it.title == "Operações") 1 else 0 } /* v490 (lote14 #3) -- Operações = pendências (amarelo); Dados = filtros (verde) */) { i -> blocks[i].content() }
 }
 
 // shareFinanceiroResumo (ícone Compartilhar em txt) removido -- pedido do

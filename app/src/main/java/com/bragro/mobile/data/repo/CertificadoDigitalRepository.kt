@@ -17,6 +17,30 @@ class CertificadoDigitalRepository(context: Context) {
 
     suspend fun save(config: CertificadoDigitalData): CertificadoDigitalData? = call(config)
 
+    /** v490 (lote14 #6) -- envia o A1 (.pfx/.p12) + senha; o servidor abre o certificado, confere a
+     * validade e guarda cifrado. Devolve o tipo/emissor/validade lidos do arquivo, ou a mensagem de erro. */
+    suspend fun enviarA1(bytes: ByteArray, senha: String): Pair<CertificadoDigitalData?, String?> {
+        val tokens = tokenStore.current() ?: return null to "Sessão expirada. Entre de novo."
+        var (accessToken, refreshToken) = tokens
+        val pfx = com.bragro.mobile.data.model.CertificadoPfx(android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP), senha)
+        return try {
+            var response = NetworkModule.mobileApi.certificadoDigital(CertificadoDigitalRequest(accessToken, refreshToken, null, pfx))
+            if (response.code() == 401) {
+                val newAccess = TokenRefresher.refreshAccessToken(tokenStore, refreshToken)
+                if (newAccess != null) {
+                    accessToken = newAccess
+                    response = NetworkModule.mobileApi.certificadoDigital(CertificadoDigitalRequest(accessToken, refreshToken, null, pfx))
+                }
+            }
+            val body = response.body()
+            if (response.isSuccessful && body?.ok == true) body.config to null
+            else null to (body?.error ?: runCatching { org.json.JSONObject(response.errorBody()?.string().orEmpty()).optString("error") }.getOrNull()?.ifBlank { null } ?: "Falha ao enviar o certificado.")
+        } catch (e: Exception) {
+            AppLog.e("CertificadoDigitalRepository", "Falha ao enviar o certificado A1", e)
+            null to "Sem conexão. Tente de novo."
+        }
+    }
+
     private suspend fun call(save: CertificadoDigitalData?): CertificadoDigitalData? {
         val tokens = tokenStore.current() ?: return null
         var (accessToken, refreshToken) = tokens

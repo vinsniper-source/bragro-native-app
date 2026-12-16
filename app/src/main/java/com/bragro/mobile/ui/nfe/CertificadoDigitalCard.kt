@@ -1,6 +1,7 @@
 package com.bragro.mobile.ui.nfe
 
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.Edit
@@ -55,6 +56,25 @@ fun CertificadoDigitalCard(modifier: Modifier = Modifier, abertoExterno: android
     var validade by remember { mutableStateOf("") }
     var salvando by remember { mutableStateOf(false) }
     var mensagem by remember { mutableStateOf<String?>(null) }
+    // v490 (lote14 #6, mockup aprovado) -- A1: arquivo .pfx/.p12 + senha, guardados cifrados no servidor.
+    var arquivoNome by remember { mutableStateOf<String?>(null) }
+    var arquivoBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var senha by remember { mutableStateOf("") }
+    val escolherArquivo = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val cr = context.contentResolver
+            val bytes = runCatching { cr.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+            if (bytes == null || bytes.size > 45_000) {
+                mensagem = if (bytes == null) "Não consegui ler o arquivo." else "Arquivo grande demais para um certificado A1."
+            } else {
+                arquivoBytes = bytes
+                arquivoNome = runCatching {
+                    cr.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+                }.getOrNull() ?: "certificado.pfx"
+                if (tipo.isBlank()) tipo = "A1"
+            }
+        }
+    }
 
     LaunchedEffect(aberto) {
         if (aberto && !carregado) {
@@ -73,7 +93,18 @@ fun CertificadoDigitalCard(modifier: Modifier = Modifier, abertoExterno: android
     val salvarCert: () -> Unit = {
                         salvando = true
                         mensagem = null
-                        scope.launch {
+                        val bytes = arquivoBytes
+                        if (bytes != null) scope.launch {
+                            val (cfg, erro) = repo.enviarA1(bytes, senha)
+                            salvando = false
+                            if (cfg != null) {
+                                tipo = cfg.certificadoDigitalTipo.orEmpty()
+                                emissor = cfg.certificadoDigitalEmissor.orEmpty()
+                                validade = isoDateToBr(cfg.certificadoDigitalValidade.orEmpty())
+                                arquivoBytes = null; senha = ""
+                                mensagem = "Certificado salvo (cifrado), válido até $validade."
+                            } else mensagem = erro
+                        } else scope.launch {
                             val saved = repo.save(
                                 CertificadoDigitalData(
                                     certificadoDigitalTipo = tipo,
@@ -117,7 +148,34 @@ fun CertificadoDigitalCard(modifier: Modifier = Modifier, abertoExterno: android
                     onSelect = { tipo = it },
                     emptyOptionLabel = null,
                 )
-                OutlinedTextField(
+                if (tipo != "A3") {
+                    // Arquivo (.pfx ou .p12) em bloco, com "Escolher" à direita.
+                    val (corA, fundoA) = com.bragro.mobile.ui.theme.corTomCampo(0)
+                    Row(
+                        Modifier.fillMaxWidth().background(com.bragro.mobile.ui.theme.fundoCampo(false), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Arquivo (.pfx ou .p12)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(arquivoNome ?: if (tipo == "A1" && validade.isNotBlank()) "Já enviado" else "Nenhum arquivo", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
+                        TextButton(
+                            onClick = { escolherArquivo.launch(arrayOf("application/x-pkcs12", "application/octet-stream", "*/*")) },
+                            modifier = Modifier.background(fundoA, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+                        ) { Text("Escolher", color = corA, fontWeight = FontWeight.Bold) }
+                    }
+                    OutlinedTextField(
+                        value = senha,
+                        onValueChange = { senha = it },
+                        label = { Text("Senha do certificado") },
+                        singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = appFieldColors(),
+                    )
+                }
+                if (tipo == "A3") OutlinedTextField(
                     value = emissor,
                     onValueChange = { emissor = it },
                     label = { Text("Emissor (AC)") },
@@ -129,6 +187,7 @@ fun CertificadoDigitalCard(modifier: Modifier = Modifier, abertoExterno: android
                 OutlinedTextField(
                     value = validade,
                     onValueChange = { validade = it },
+                    readOnly = tipo != "A3", // v490 -- no A1 a validade sai do próprio certificado
                     label = { Text("Validade (DD/MM/AAAA)") },
                     placeholder = { Text("DD/MM/AAAA") },
                     singleLine = true,
@@ -136,7 +195,7 @@ fun CertificadoDigitalCard(modifier: Modifier = Modifier, abertoExterno: android
                     colors = appFieldColors(),
                 )
                 Text(
-                    "Só controla o vencimento.",
+                    if (tipo == "A3") "A3 fica no token/cartão: aqui só controla o vencimento." else "O arquivo e a senha ficam cifrados no servidor; a validade e o emissor saem do próprio certificado.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -172,7 +231,7 @@ fun CertificadoJanela(onFechar: () -> Unit) {
             com.bragro.mobile.ui.domain.TituloJanela(
                 "Certificado digital",
                 onFechar = onFechar,
-                dica = "O mesmo certificado vale para NF-e, NFS-e e Livro Caixa. Aqui você registra tipo, emissor e validade (para avisar antes de vencer); o arquivo .pfx não é enviado.",
+                dica = "O mesmo certificado vale para NF-e, NFS-e e Livro Caixa. A1: envie o arquivo .pfx/.p12 e a senha (ficam cifrados no servidor; a validade sai do próprio certificado). A3: só tipo, emissor e validade, para avisar antes de vencer.",
             )
         },
         text = {

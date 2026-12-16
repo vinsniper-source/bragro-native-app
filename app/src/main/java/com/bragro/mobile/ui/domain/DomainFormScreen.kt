@@ -2143,12 +2143,12 @@ private fun LeituraFrotaAuto(viewModel: DomainFormViewModel, tipo: String) {
     val atual = viewModel.fields[if (tipo == "km") "kmOdometro" else "horimetro"]?.replace(".", "")?.replace(",", ".")?.toDoubleOrNull()
     val diff = if (ultima != null && atual != null && atual > 0) atual - ultima else null
     val un = if (tipo == "km") "km" else "h"
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Column(Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 5.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).background(com.bragro.mobile.ui.theme.corTomCampo(0).second, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) /* v490 (lote14 #11) -- campo AUTO no verde apagado, sem o cinza */ {
             Text(if (tipo == "km") "Última leitura (km) · AUTO" else "Último horímetro · AUTO", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(if (ultima != null) "${nfmt.format(ultima)} $un$quando$os" else "— primeira leitura", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
         }
-        Column(Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 5.dp)) {
+        Column(Modifier.weight(1f).background(com.bragro.mobile.ui.theme.corTomCampo(0).second, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) /* v490 (lote14 #11) -- campo AUTO no verde apagado, sem o cinza */ {
             Text(if (tipo == "km") "Km rodados · AUTO" else "Horas trabalhadas · AUTO", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 when {
@@ -2330,7 +2330,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
             if (!contrato) {
                 com.bragro.mobile.ui.domain.OpcoesPadrao(
                     listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("s", "Sem ajuste"), com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desc.")),
-                    if (!abrirJuros) "s" else if (sinal == -1) "d" else "j", laranja = setOf("j"),
+                    if (!abrirJuros) "s" else if (sinal == -1) "d" else "j", laranja = setOf("j"), umaLinha = true,
                 ) { id -> if (id == "s") { abrirJuros = false; jurosTxt = "" } else { abrirJuros = true; sinal = if (id == "d") -1 else 1 } }
                 if (abrirJuros) CampoReais(jurosTxt, { jurosTxt = it }, Modifier.fillMaxWidth(), rotuloAcess = "Valor do juros ou desconto", sinal = if (sinal == -1) -1 else 1)
             }
@@ -2343,7 +2343,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
             }
             if (n > 1) {
                 rotulo("Distribuir", "Igual: o mesmo valor em cada parcela (compra parcelada). Pelo prazo: a parcela mais distante paga mais (custeio, Finame, financiamentos). Do contrato: digite o valor e o juros de cada parcela como estão no contrato do banco.")
-                com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("igual", "Igual"), com.bragro.mobile.ui.domain.OpcaoPadrao("prazo", "Pelo prazo"), com.bragro.mobile.ui.domain.OpcaoPadrao("contrato", "Do contrato")), modo) { modo = it }
+                com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("igual", "Igual"), com.bragro.mobile.ui.domain.OpcaoPadrao("prazo", "Pelo prazo"), com.bragro.mobile.ui.domain.OpcaoPadrao("contrato", "Do contrato")), modo, umaLinha = true) { modo = it }
             }
         }
         val fazSel = if (porItem) "item" else if (comItens && fazModo == "varias") "mesma" else fazModo
@@ -2357,6 +2357,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                     if (!comItens) com.bragro.mobile.ui.domain.OpcaoPadrao("varias", "Pela área") else null,
                 ),
                 fazSel,
+                umaLinha = true,
             ) { id -> onPorItem(id == "item"); fazModo = if (id == "item") "mesma" else id }
             if (fazSel == "mesma") {
                 val (corF, fundoF) = com.bragro.mobile.ui.theme.corTomCampo(0)

@@ -1814,7 +1814,29 @@ fun DomainListScreen(
                                 }
                             }
                             Column(modifier = Modifier.weight(1f).padding(12.dp)) {
-                                if (expanded) {
+                                if (domainId == "planejamentosafra") {
+                                    // v490 (lote17 #12) -- uma linha por informação, valores à direita e a
+                                    // variação de custo junto do Orçamento (antes duas colunas quebradas).
+                                    val variacao = record["variacaoCusto"]?.takeIf { it.isNotBlank() }?.let { displayValueFor("variacaoCusto", it, null) }
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        colsToShow.filter { it.key != "variacaoCusto" }.forEach { col ->
+                                            val v = record[col.key]!!
+                                            if (domainProgressCellInfo(domainId, col.key, record) != null) {
+                                                RecordFieldLine(col, v, record, domainId)
+                                            } else {
+                                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Text(if (isStatusLikeColumn(col.key)) "Orçamento" else col.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                                                    if (isStatusLikeColumn(col.key)) {
+                                                        StatusBadge(v)
+                                                        if (variacao != null) Text(variacao, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                                                    } else {
+                                                        Text(semQuebra(if (col.money) formatMoneyValue(v) else displayValueFor(col.key, v, col.type)), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else if (expanded) {
                                     // v23 -- medido por coluna: quebra linha em vez de cortar.
                                     CamposDuasColunas(
                                         itens = colsToShow,
@@ -2292,7 +2314,7 @@ fun ModuleCategoryTabs(blocks: List<ModuleBlockSpec>, modifier: Modifier = Modif
     // NFS-e), então o número de blocos pode variar entre recomposições.
     val safeSelected = selected.coerceIn(0, blocks.size - 1)
     // v467 (mockup v496 aprovado) -- um bloco por linha na metade; a lista abre ao lado.
-    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier, avisos = blocks.map { it.badgeCount }) { i -> blocks[i].content(); blocks[i].footer?.invoke() }
+    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier, avisos = blocks.map { it.badgeCount }, tons = blocks.map { if (it.title == "Operações") 1 else 0 } /* v490 (lote14 #3) -- Operações = pendências (amarelo); Dados = filtros (verde) */) { i -> blocks[i].content(); blocks[i].footer?.invoke() }
 }
 
 // "Editado por" + data/hora (pedido do usuário) -- sem `private` porque
@@ -2652,12 +2674,13 @@ private fun SprayAlertCard(alerta: kotlinx.serialization.json.JsonObject?, showH
                     val horas = (alerta["horas"] as? kotlinx.serialization.json.JsonArray).orEmpty()
 
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
-                        Icon(
-                            if (favoravelAgora) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
-                            contentDescription = null,
-                            tint = if (favoravelAgora) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(end = 6.dp),
-                        )
+                        com.bragro.mobile.ui.theme.IconeBalao(if (favoravelAgora) "Vento, chuva e temperatura dentro do limite para pulverizar agora." else "Fora do limite para pulverizar agora" + (motivoAgora?.let { ": $it" } ?: "."), Modifier.padding(end = 6.dp)) {
+                            Icon(
+                                if (favoravelAgora) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
+                                contentDescription = null,
+                                tint = if (favoravelAgora) MaterialTheme.colorScheme.primary else com.bragro.mobile.ui.domain.corAtencao(),
+                            )
+                        }
                         Text(
                             if (favoravelAgora) "Favorável agora" else "Desfavorável agora",
                             style = MaterialTheme.typography.bodyMedium,

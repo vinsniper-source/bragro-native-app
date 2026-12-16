@@ -691,12 +691,13 @@ private fun AccessLogsCard(logs: kotlinx.serialization.json.JsonArray?) {
             val reason = l["reason"]?.jsonPrimitive?.contentOrNull
             val createdAt = l["createdAt"]?.jsonPrimitive?.contentOrNull
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
-                Icon(
-                    if (success) Icons.Outlined.CheckCircle else Icons.Outlined.Cancel,
-                    contentDescription = null,
-                    tint = if (success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(end = 8.dp),
-                )
+                com.bragro.mobile.ui.theme.IconeBalao(if (success) "Acesso liberado." else "Acesso negado" + (reason?.let { ": $it" } ?: "."), Modifier.padding(end = 8.dp)) {
+                    Icon(
+                        if (success) Icons.Outlined.CheckCircle else Icons.Outlined.Cancel,
+                        contentDescription = null,
+                        tint = if (success) MaterialTheme.colorScheme.primary else com.bragro.mobile.ui.domain.corAtencao(),
+                    )
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(email, style = MaterialTheme.typography.bodySmall)
                     Text(reason ?: formatIso(createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

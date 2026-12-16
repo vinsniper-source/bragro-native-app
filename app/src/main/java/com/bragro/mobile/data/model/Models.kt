@@ -1587,7 +1587,12 @@ data class CertificadoDigitalRequest(
     val accessToken: String,
     val refreshToken: String,
     val save: CertificadoDigitalData? = null,
+    /** v490 (lote14 #6) -- certificado A1 (.pfx/.p12 em base64) + senha; o servidor guarda cifrado. */
+    val pfx: CertificadoPfx? = null,
 )
+
+@Serializable
+data class CertificadoPfx(val b64: String, val senha: String)
 
 @Serializable
 data class CertificadoDigitalResponse(
