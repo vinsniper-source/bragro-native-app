@@ -336,11 +336,12 @@ private fun ItemNotaLinhaRow(
                 onCreate = { raw -> viewModel.quickCreateLookupOption("itens_estoque", raw) { value -> value?.let { linha.descricao = it } } },
             )
         }
-        // v219 (mockup aprovado) -- um campo por linha.
+        // v488 (mockup A1 aprovado) -- Unid., Qtd. e Valor numa linha só; a fazenda (Por item) embaixo.
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
+          androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ItemFieldBlock(modifier = Modifier.weight(0.8f)) {
                 ItemStringDropdown(
-                    label = "Unidade",
+                    label = "Unid.",
                     value = unidadesOptions.firstOrNull { it.value == linha.unidade }?.label ?: linha.unidade.ifBlank { null },
                     options = unidadesOptions.map { it.label },
                     placeholder = "",
@@ -348,18 +349,18 @@ private fun ItemNotaLinhaRow(
                     onCreate = { raw -> viewModel.quickCreateLookupOption("unidades", raw) { value -> value?.let { linha.unidade = it } } },
                 )
             }
-            ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
+            ItemFieldBlock(modifier = Modifier.weight(1f)) {
                 OutlinedTextField(
                     value = linha.quantidade,
                     onValueChange = { linha.quantidade = it },
-                    label = { Text("Quantidade *") },
+                    label = { Text("Qtd. *") },
 
                     modifier = Modifier.fillMaxWidth(),
                     colors = appFieldColors(),
                 )
             }
             // v410 (mockup v405) -- Valor do item (o total da nota é a soma).
-            ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
+            ItemFieldBlock(modifier = Modifier.weight(1.2f)) {
                 // v422 -- R$ na frente, milhar enquanto digita e ,00 ao sair.
                 OutlinedTextField(
                     value = linha.valor,
@@ -371,6 +372,7 @@ private fun ItemNotaLinhaRow(
                     colors = appFieldColors(),
                 )
             }
+          }
             if (viewModel.porItem) {
                 ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
                     ItemStringDropdown(
@@ -466,10 +468,11 @@ fun FinanceiroItensInlineSection(
         // v484 (mockup aprovado) -- Doc/NF, Data, Local e Fornecedor em 4 blocos iguais (2 por linha),
         // verde apagado, preenchidos sozinhos pelos campos de cima.
         val autos = listOf(
-            "Doc/NF" to docNf.ifBlank { "—" },
-            "Data" to data.ifBlank { "—" },
-            "Local" to (if (viewModel.porItem) "Por item" else com.bragro.mobile.ui.domain.exibirTexto(local, true).ifBlank { "—" }),
-            "Fornec." to com.bragro.mobile.ui.domain.exibirTexto(entidade, true).ifBlank { "—" },
+            // v488 (mockup A1) -- sem "—" nos vazios.
+            "Doc/NF" to docNf,
+            "Data" to data,
+            "Local" to (if (viewModel.porItem) "Por item" else com.bragro.mobile.ui.domain.exibirTexto(local, true)),
+            "Fornec." to com.bragro.mobile.ui.domain.exibirTexto(entidade, true),
         )
         val (corAuto, fundoAuto) = com.bragro.mobile.ui.theme.corTomCampo(0)
         autos.chunked(2).forEach { par ->
@@ -487,14 +490,10 @@ fun FinanceiroItensInlineSection(
                 }
             }
         }
-        if (locais.isNotEmpty()) {
-            // v458 (mockup v460 aprovado) -- opções no padrão, dividindo a largura.
-            // v483 (mockup aprovado) -- sem título: a informação fica dentro dos botões (um embaixo do outro, mesma largura).
-            com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma fazenda", androidx.compose.material.icons.Icons.Outlined.Home), com.bragro.mobile.ui.domain.OpcaoPadrao("item", "Por item", androidx.compose.material.icons.Icons.Outlined.Warehouse)), if (viewModel.porItem) "item" else "mesma") /* v486 (item 8) -- na mesma linha, textos curtos */ { viewModel.porItem = it == "item" }
-        }
         viewModel.linhas.forEachIndexed { i, linha ->
             // v486 (mockup aprovado, item 8) -- título "1º item" com ＋ e 🗑 à direita, na mesma linha.
-            Column(Modifier.fillMaxWidth()) {
+            // v488 (mockup A1 aprovado) -- cada item num bloco com anel fino; a fazenda é escolhida no bloco Fazendas.
+            Column(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape).padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("${i + 1}º item", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     IconButton(onClick = { viewModel.addLinha() }, modifier = Modifier.size(36.dp)) {
@@ -521,12 +520,18 @@ fun FinanceiroItensInlineSection(
             }
         }
         val porFaz = viewModel.porFazenda(local, bruto)
-        Text(
-            "Total da nota: ${formatMoneyBrlLocal(total)}" +
-                if (viewModel.porItem && porFaz.size > 1) " (" + porFaz.entries.joinToString(" · ") { "${com.bragro.mobile.ui.domain.exibirTexto(it.key, true)} ${formatMoneyBrlLocal(it.value)}" } + ")" else "",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // v488 (mockup A1 aprovado) -- Total da nota numa faixa verde apagada.
+        val (corTot, fundoTot) = com.bragro.mobile.ui.theme.corTomCampo(0)
+        Row(
+            Modifier.fillMaxWidth().background(fundoTot, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Text("Total da nota", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = corTot, modifier = Modifier.weight(1f))
+            Text(formatMoneyBrlLocal(total), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = corTot)
+        }
+        if (viewModel.porItem && porFaz.size > 1) {
+            Text(porFaz.entries.joinToString(" · ") { "${com.bragro.mobile.ui.domain.exibirTexto(it.key, true)} ${formatMoneyBrlLocal(it.value)}" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         parcelas()
     }
     }

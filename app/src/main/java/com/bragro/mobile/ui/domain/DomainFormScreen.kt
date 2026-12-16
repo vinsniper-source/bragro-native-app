@@ -1378,7 +1378,7 @@ fun DomainFormScreen(
                     ajuste = viewModel.fields["ajuste"] ?: "",
                 ) {
                     val comItens = notaVm.linhasValidas().isNotEmpty()
-                    PlanoParcelasSecao(viewModel, locais, comItens = comItens, totalItens = if (comItens && notaVm.comValor()) notaVm.total(viewModel.fields["bruto"] ?: "") else null, fazendasItens = if (comItens) notaVm.porFazenda(viewModel.fields["local"] ?: "", viewModel.fields["bruto"] ?: "") else emptyMap())
+                    PlanoParcelasSecao(viewModel, locais, porItem = notaVm.porItem, onPorItem = { notaVm.porItem = it }, comItens = comItens, totalItens = if (comItens && notaVm.comValor()) notaVm.total(viewModel.fields["bruto"] ?: "") else null, fazendasItens = if (comItens) notaVm.porFazenda(viewModel.fields["local"] ?: "", viewModel.fields["bruto"] ?: "") else emptyMap())
                 }
             }
 
@@ -2204,7 +2204,7 @@ private fun ehFazendaApp(l: String) = ParcelasCalc.ehFazenda(l)
  * valor, sem sinal) e alimenta toda a operação (grava em fields["ajuste"]). */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<String>, comItens: Boolean = false, totalItens: Double? = null, fazendasItens: Map<String, Double> = emptyMap()) {
+private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<String>, porItem: Boolean = false, onPorItem: (Boolean) -> Unit = {}, comItens: Boolean = false, totalItens: Double? = null, fazendasItens: Map<String, Double> = emptyMap()) {
     val (meses, n) = periodoParcelas(viewModel.fields["periodo"].orEmpty())
     val semJuros = viewModel.opBanco() && viewModel.jurosSeparado
     // v481 -- começa no sinal do que já estava salvo (desconto continua desconto).
@@ -2307,59 +2307,70 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
     // v476 (mockup aprovado, igual à plataforma v510) -- títulos e opções centralizados.
     // v482 (mockup aprovado) -- 12 dp entre o título e os botões; 28 dp entre um grupo e outro.
     // v483 (mockup aprovado) -- tudo alinhado à esquerda; à vista recolhido num resumo (opção B).
-    var abrirJuros by remember { mutableStateOf(false) }
-    var abrirFaz by remember { mutableStateOf(false) }
+    var abrirJuros by remember { mutableStateOf(jurosTxt.isNotBlank()) }
+    // v488 (mockup A1 aprovado) -- Pagamento e Fazendas em dois blocos com anel fino, cada um com
+    // uma escolha só: Sem ajuste | + Juros | − Desc. (e o valor) e Uma | Por item | Por parcela | Pela área.
+    val anel = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)).padding(12.dp)
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.Start) {
-        // v481 (mockup aprovado) -- sem o rótulo "Juros / desconto": o ⓘ fica na frente do título
-        // e explica o à vista, o parcelamento e o juros/desconto.
-        Column(
-            if (n > 1) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().background(com.bragro.mobile.ui.theme.fundoCampo(false), RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
-        ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (n > 1) "Parcelas ($n)" else "À vista", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            com.bragro.mobile.ui.theme.DicaInfo(
-                (if (n > 1) "Parcelas ($n): o Período escolhido divide a operação em $n parcelas. " else "À vista = pagamento numa parcela só (o Período está vazio ou \"À vista\"). Para parcelar, escolha o Período (ex.: Mensal 3x) e aqui vira \"Parcelas (3)\". ") +
-                    "+ Juros soma e − Desconto abate: digite só o valor." +
-                    (if (n > 1) " Igual ou Proporcional espalham esse valor pelas parcelas; depois dá para mudar o juros ou o desconto de qualquer parcela, cada uma com o seu valor." else ""),
-            )
-            if (n <= 1) {
+        Column(anel, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Pagamento", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                com.bragro.mobile.ui.theme.DicaInfo(
+                    (if (n > 1) "Parcelas ($n): o Período escolhido divide a operação em $n parcelas. " else "À vista = pagamento numa parcela só. Para parcelar, escolha o Período (ex.: Mensal 3x). ") +
+                        "+ Juros soma e − Desconto abate: digite só o valor." +
+                        (if (n > 1) " Igual, Pelo prazo ou Do contrato espalham esse valor pelas parcelas; depois dá para mudar o de qualquer parcela." else ""),
+                )
                 Spacer(Modifier.weight(1f))
                 val v0 = linhas.firstOrNull()
-                Text("${v0?.first.orEmpty()} · ${brl(r2((valores.firstOrNull() ?: 0.0) + (v0?.third ?: 0.0)))}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (n > 1) "Parcelado · ${n}x" else "À vista · ${brl(r2((valores.firstOrNull() ?: 0.0) + (v0?.third ?: 0.0)))}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (!contrato) {
+                com.bragro.mobile.ui.domain.OpcoesPadrao(
+                    listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("s", "Sem ajuste"), com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desc.")),
+                    if (!abrirJuros) "s" else if (sinal == -1) "d" else "j", laranja = setOf("j"),
+                ) { id -> if (id == "s") { abrirJuros = false; jurosTxt = "" } else { abrirJuros = true; sinal = if (id == "d") -1 else 1 } }
+                if (abrirJuros) CampoReais(jurosTxt, { jurosTxt = it }, Modifier.fillMaxWidth(), rotuloAcess = "Valor do juros ou desconto", sinal = if (sinal == -1) -1 else 1)
+            }
+            if (viewModel.opBanco() && (n > 1 || abrirJuros)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    VistoCheck(checked = viewModel.jurosSeparado, onCheckedChange = { viewModel.jurosSeparado = it })
+                    Text("Lançar os juros em separado", style = MaterialTheme.typography.bodySmall)
+                    com.bragro.mobile.ui.theme.DicaInfo("Cria um lançamento à parte na categoria \"Juros e encargos\" com o valor dos juros (mesma data, fazenda, banco e documento). As parcelas ficam só com o valor principal.")
+                }
+            }
+            if (n > 1) {
+                rotulo("Distribuir", "Igual: o mesmo valor em cada parcela (compra parcelada). Pelo prazo: a parcela mais distante paga mais (custeio, Finame, financiamentos). Do contrato: digite o valor e o juros de cada parcela como estão no contrato do banco.")
+                com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("igual", "Igual"), com.bragro.mobile.ui.domain.OpcaoPadrao("prazo", "Pelo prazo"), com.bragro.mobile.ui.domain.OpcaoPadrao("contrato", "Do contrato")), modo) { modo = it }
             }
         }
-        // v483 (mockup aprovado, opção B) -- atalhos: abre só a parte tocada.
-        // v484 (mockup aprovado) -- atalhos em blocos do mesmo tamanho, sempre à vista; coloridos quando
-        // abertos (laranja = juros/desconto, verde = várias fazendas); tocar de novo fecha.
-        if (n <= 1 && (!contrato || !comItens)) {
-            // v486 (mockup aprovado, item 8) -- os dois atalhos na mesma linha, com a barra vertical no meio.
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!contrato) AtalhoAvista("± Juros/desconto", if (abrirJuros) 2 else null, Modifier.weight(1f)) { if (abrirJuros) jurosTxt = ""; abrirJuros = !abrirJuros }
-                if (!contrato && !comItens) Box(Modifier.padding(horizontal = 6.dp).width(1.5.dp).height(22.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)))
-                if (!comItens) AtalhoAvista("⌂ Várias fazendas", if (abrirFaz) 0 else null, Modifier.weight(1f)) { fazModo = if (abrirFaz) "mesma" else "varias"; abrirFaz = !abrirFaz }
+        val fazSel = if (porItem) "item" else if (comItens && fazModo == "varias") "mesma" else fazModo
+        Column(anel, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            rotulo("Fazendas", "Uma: usa o Local do lançamento. Por item: cada item escolhe a sua. Por parcela: cada parcela escolhe a sua. Pela área: o valor é dividido entre as fazendas escolhidas pela área (ha); entra no DRE como custo direto delas.")
+            com.bragro.mobile.ui.domain.OpcoesPadrao(
+                listOfNotNull(
+                    com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Uma"),
+                    if (locais.isNotEmpty()) com.bragro.mobile.ui.domain.OpcaoPadrao("item", "Por item") else null,
+                    if (!comItens && n > 1) com.bragro.mobile.ui.domain.OpcaoPadrao("parcela", "Por parcela") else null,
+                    if (!comItens) com.bragro.mobile.ui.domain.OpcaoPadrao("varias", "Pela área") else null,
+                ),
+                fazSel,
+            ) { id -> onPorItem(id == "item"); fazModo = if (id == "item") "mesma" else id }
+            if (fazSel == "mesma") {
+                val (corF, fundoF) = com.bragro.mobile.ui.theme.corTomCampo(0)
+                Row(
+                    Modifier.fillMaxWidth().height(40.dp).background(fundoF, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Fazenda", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = corF)
+                    Spacer(Modifier.weight(1f))
+                    Text(com.bragro.mobile.ui.domain.exibirTexto(localPadrao, true), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
             }
-        }
-        }
-        // v458 (mockup v460/v461 aprovado) -- opções no padrão (2 por linha) e o valor na linha de baixo.
-        val mostrarJuros = !contrato && (n > 1 || abrirJuros)
-        if (mostrarJuros) com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desconto")), if (sinal == -1) "d" else "j", laranja = setOf("j")) { sinal = if (it == "d") -1 else 1 }
-        if (mostrarJuros) CampoReais(jurosTxt, { jurosTxt = it }, Modifier.fillMaxWidth(), rotuloAcess = "Valor do juros ou desconto", sinal = if (sinal == -1) -1 else 1)
-        if (viewModel.opBanco() && (n > 1 || abrirJuros)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                VistoCheck(checked = viewModel.jurosSeparado, onCheckedChange = { viewModel.jurosSeparado = it })
-                Text("Lançar os juros em separado", style = MaterialTheme.typography.bodySmall)
-                com.bragro.mobile.ui.theme.DicaInfo("Cria um lançamento à parte na categoria \"Juros e encargos\" com o valor dos juros (mesma data, fazenda, banco e documento). As parcelas ficam só com o valor principal.")
-            }
-        }
-        if (n > 1) {
-            Spacer(Modifier.height(16.dp))
-            rotulo("Distribuir", "Igual: o mesmo valor em cada parcela (compra parcelada). Proporcional ao prazo: a parcela mais distante paga mais (custeio, Finame, financiamentos). Valores do contrato: digite o valor e o juros de cada parcela como estão no contrato do banco.")
-            com.bragro.mobile.ui.domain.OpcoesPadrao(listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("igual", "Igual"), com.bragro.mobile.ui.domain.OpcaoPadrao("prazo", "Pelo prazo"), com.bragro.mobile.ui.domain.OpcaoPadrao("contrato", "Do contrato")), modo) { modo = it }
-        }
-        if (!comItens && (n > 1 || abrirFaz)) {
-            Spacer(Modifier.height(16.dp))
-            rotulo("Fazenda das parcelas", "Mesma em todas: usa o Local do lançamento. Por parcela: cada parcela escolhe a sua fazenda. Várias fazendas: o valor é dividido entre as fazendas escolhidas pela área (ha); entra no DRE como custo direto delas.")
-            com.bragro.mobile.ui.domain.OpcoesPadrao(listOfNotNull(com.bragro.mobile.ui.domain.OpcaoPadrao("mesma", "Mesma fazenda"), if (n > 1) com.bragro.mobile.ui.domain.OpcaoPadrao("parcela", "Por parcela") else null, com.bragro.mobile.ui.domain.OpcaoPadrao("varias", "Várias (pela área)")), fazModo) { fazModo = it }
+            if (fazSel == "item") Text("Cada item escolhe a sua fazenda, no bloco do item.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (fazSel == "parcela") Text("Cada parcela escolhe a sua fazenda, na lista abaixo.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (varias) {
             Column(Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
