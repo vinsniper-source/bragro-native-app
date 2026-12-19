@@ -116,6 +116,14 @@ fun haloBloco(shape: Shape, tom: Int = -1): Modifier {
                 drawOutline(o, sombra.copy(alpha = passo))
             }
         }
+        // v493 (plataforma v551, regra geral) -- sombra curta também na borda de CIMA.
+        for (i in 2 downTo 1) {
+            val d = i * 1.1f * density
+            translate(-d * 0.5f, -d) {
+                val o = shape.createOutline(androidx.compose.ui.geometry.Size(size.width + d, size.height), layoutDirection, this)
+                drawOutline(o, sombra.copy(alpha = passo * 1.4f))
+            }
+        }
         // base mais escura (aparece só embaixo, o fundo do bloco cobre o resto)
         drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width, size.height + bh), layoutDirection, this), base)
         // fio fino em volta (metade fica para fora do fundo do bloco = 1 dp visível)
@@ -135,7 +143,7 @@ fun campo3d(tom: Int = -1, foco: Boolean = false, enabled: Boolean = true, shape
         tom == 0 -> if (dark) listOf(Color(0xFF2F5A43), Color(0xFF14281D), Color(0xFF1F3328), Color(0xFF17271E)) else listOf(Color(0xFFA9CBB7), Color(0xFF7FAE93), Color(0xFFF7FBF8), Color(0xFFE8F2EC))
         tom == 1 -> if (dark) listOf(Color(0xFF5F5226), Color(0xFF2B250F), Color(0xFF332D18), Color(0xFF262112)) else listOf(Color(0xFFE8D48C), Color(0xFFD4B549), Color(0xFFFEFBF1), Color(0xFFF8EFD2))
         tom == 2 -> if (dark) listOf(Color(0xFF6A4426), Color(0xFF2F1D10), Color(0xFF36261A), Color(0xFF291C13)) else listOf(Color(0xFFEFBD8E), Color(0xFFDF9550), Color(0xFFFEF8F2), Color(0xFFF9E6D4))
-        else -> if (dark) listOf(Color(0xFF3A413C), Color(0xFF0A0B0A), Color(0xFF262B28), Color(0xFF1C201D)) else listOf(Color(0xFFC7CEC9), Color(0xFFAAB3AD), Color(0xFFFFFFFF), Color(0xFFF1F3F2))
+        else -> if (dark) listOf(Color(0xFF3A413C), Color(0xFF0A0B0A), Color(0xFF262B28), Color(0xFF1C201D)) else listOf(Color(0xFFDDE2DE), Color(0xFFB9C1BB), Color(0xFFFAFBFA), Color(0xFFF6F7F6)) // v493 -- cinza ainda mais claro (#f8f9f8)
     }
     val sombra = if (dark) Color.Black.copy(alpha = 0.35f) else Color(0xFF142819).copy(alpha = 0.06f)
     val a = if (enabled) 1f else 0.6f
@@ -147,6 +155,10 @@ fun campo3d(tom: Int = -1, foco: Boolean = false, enabled: Boolean = true, shape
                 translate(-d, -d + bh) {
                     drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d), layoutDirection, this), sombra)
                 }
+            }
+            // v493 (plataforma v551) -- sombra também na borda de cima.
+            translate(0f, -1.2f * density) {
+                drawOutline(shape.createOutline(size, layoutDirection, this), sombra.copy(alpha = if (dark) 0.45f else 0.10f))
             }
             drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width, size.height + bh), layoutDirection, this), base.copy(alpha = a))
         }

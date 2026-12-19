@@ -2474,7 +2474,7 @@ private fun NoticeRowItem(n: NoticeData, tone: Color, onDelete: () -> Unit) {
 private val NOTICE_SETOR_OPTIONS = listOf(
     "dre" to "DRE / Custo por ha e sc",
     "livrocaixa" to "Livro Caixa Produtor Rural",
-    "analises" to "Análises",
+    "analises" to "Análises cruzadas",
     "pedidos" to "Pedidos",
     "cotacoesfornecedores" to "Cotações de preços",
     "orcamentos" to "Orçamentos",

@@ -844,7 +844,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
 
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Análises", color = MaterialTheme.colorScheme.onSurface)
+                        Text("Análises cruzadas", color = MaterialTheme.colorScheme.onSurface)
                     }
                 
                     }
@@ -879,7 +879,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                 val pctReal = if (orcado > 0) Math.round(realizado / orcado * 1000) / 10.0 else 0.0
                 com.bragro.mobile.ui.domain.PainelMonitoramento(
                     com.bragro.mobile.ui.domain.PainelModulo(
-                        titulo = "Análises" + (safra?.let { " · Safra $it" } ?: ""),
+                        titulo = "Análises cruzadas" + (safra?.let { " · Safra $it" } ?: ""),
                         subtitulo = "${data.entries.size} cruzamentos" + (cultura?.let { " · $it" } ?: ""),
                         kpis = listOf(
                             com.bragro.mobile.ui.domain.PainelKpi("Orçado", orcado, "moeda", null, "planejamento", "Gráficos"),

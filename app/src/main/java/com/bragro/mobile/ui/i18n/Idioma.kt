@@ -349,6 +349,7 @@ object Idioma {
     "Início" to "Inicio",
     "Ir para o painel" to "Ir al panel",
     "Análises" to "Análisis",
+    "Análises cruzadas" to "Análisis cruzados",
     "Financeiro" to "Finanzas",
     "Agronômico" to "Agronómico",
     "Pessoas" to "Personas",
