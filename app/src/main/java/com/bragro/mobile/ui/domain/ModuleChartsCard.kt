@@ -68,11 +68,16 @@ class ModuleChartsViewModel(app: Application) : AndroidViewModel(app) {
     var loaded = mutableStateOf(false)
         private set
 
-    fun load(domainId: String) {
+    private var chave: String? = null
+
+    /** v491 (plataforma v542) -- [sub] = categoria aberta: gráficos próprios dela. */
+    fun load(domainId: String, sub: String? = null) {
+        val k = "$domainId|${sub.orEmpty()}"
+        if (k != chave) { chave = k; loaded.value = false; data.value = null }
         if (loaded.value || loading.value) return
         loading.value = true
         viewModelScope.launch {
-            data.value = repo.fetch(domainId)
+            data.value = repo.fetch(domainId, sub = sub)
             loading.value = false
             loaded.value = true
         }
@@ -80,13 +85,13 @@ class ModuleChartsViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 @Composable
-fun ModuleChartsCard(domainId: String, viewModel: ModuleChartsViewModel = viewModel(), showHeader: Boolean = true) {
+fun ModuleChartsCard(domainId: String, viewModel: ModuleChartsViewModel = viewModel(), showHeader: Boolean = true, sub: String? = null) {
     // Quando chamado sem cabeçalho (showHeader = false), quem controla se
     // este bloco aparece ou não é a fileira de ícones do módulo
     // (ModuleIconRow) -- então já nasce "aberto", sem precisar de um
     // segundo toque no cabeçalho pra revelar o conteúdo.
     var open by remember { mutableStateOf(!showHeader) }
-    LaunchedEffect(open) { if (open) viewModel.load(domainId) }
+    LaunchedEffect(open, sub) { if (open) viewModel.load(domainId, sub) }
 
     val data by viewModel.data
     val loading by viewModel.loading

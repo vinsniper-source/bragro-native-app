@@ -559,13 +559,12 @@ private fun Secao(titulo: String, aberta: Boolean, extra: String? = null, onTogg
 
 @Composable
 private fun SecaoCard(titulo: String?, conteudo: @Composable () -> Unit) {
-    var aberto by remember { mutableStateOf(false) }
+    var aberto by remember { mutableStateOf(true) } // v491 (plataforma v539) -- Dossiê abre com todas as seções
     com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { // v468 -- mais recuo
             if (titulo != null) com.bragro.mobile.ui.domain.TituloRecolhivel(titulo, aberto) { aberto = !aberto }
             if (aberto || titulo == null) {
-                if (titulo != null) HorizontalDivider()
-                conteudo()
+                conteudo() // v491 -- sem faixa entre o título e o conteúdo
             }
         }
     }

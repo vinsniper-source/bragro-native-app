@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.Lock
+
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -234,6 +236,15 @@ class DomainFormViewModel(app: Application) : AndroidViewModel(app) {
 
     fun liberarTodas(key: String) {
         mostrarTodas.value = mostrarTodas.value + key
+    }
+
+    /** v491 (plataforma v539) -- RH: depois de 🔑/🔓/🔒 dentro do registro, busca de novo do
+     * servidor (com ou sem os dados protegidos) e recarrega o formulário. */
+    fun recarregarDoServidor(domainId: String, recordId: String?) {
+        viewModelScope.launch {
+            runCatching { recordRepository.refreshFromServer(domainId) }
+            load(domainId, recordId)
+        }
     }
 
     fun load(domainId: String, recordId: String?) {
@@ -898,9 +909,11 @@ fun DomainFormScreen(
                             // v278 (mockup v336) -- ícone "novo" antes do título.
                             if (recordId == null) com.bragro.mobile.ui.domain.NovoLancamentoIcone()
                             Text(
-                                (config?.label?.let { tituloCurto(com.bragro.mobile.ui.domain.exibirTexto(it)) } ?: if (recordId == null) "Novo registro" else "Editar registro") +
-                                    // v486 (mockup aprovado, item 14) -- RH com hífen e o setor do cadastro.
-                                    (if (domainId == "rh") " - " + when (Submodulos.atual["rh"] ?: "colaboradores") {
+                                // v491 (plataforma v542) -- "Novo · Módulo" / "Editar · Módulo".
+                                (if (recordId == null) "Novo · " else "Editar · ") +
+                                (config?.label?.let { tituloCurto(com.bragro.mobile.ui.domain.exibirTexto(it)) } ?: "registro") +
+                                    // v486 (mockup aprovado, item 14) -- RH com o setor do cadastro.
+                                    (if (domainId == "rh") " · " + when (Submodulos.atual["rh"] ?: "colaboradores") {
                                         "vencimentos" -> "Vencimentos"; "folha" -> "Folha de pagamento"; "beneficios" -> "Benefícios"; else -> "Colaboradores"
                                     } else ""),
                                 maxLines = 1,
@@ -937,6 +950,13 @@ fun DomainFormScreen(
                             }
                         }
                     }
+                    // v491 (plataforma v539) -- RH: 🔑 / 🔓 só dentro do registro (saíram da barra).
+                    if (domainId == "rh") Column {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            com.bragro.mobile.ui.domain.CadeadoRhApp(onMudou = { viewModel.recarregarDoServidor(domainId, recordId) })
+                        }
+                    }
                     // v278 (mockup v335) -- copiar item voltou para o bloco do item.
                     // v276 (mockup v333) -- o ícone com "+" fica só na página inicial do módulo.
                     if (config != null) Column {
@@ -950,7 +970,10 @@ fun DomainFormScreen(
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         val dispatcherFechar = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-                        com.bragro.mobile.ui.domain.FecharIcone(onClick = { dispatcherFechar?.onBackPressed() })
+                        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            com.bragro.mobile.ui.domain.DivisoriaCurta() // v491 -- divisória curta antes do ✕
+                            com.bragro.mobile.ui.domain.FecharIcone(onClick = { dispatcherFechar?.onBackPressed() })
+                        }
                         }
                         Column {
                             Spacer(modifier = Modifier.height(16.dp))
@@ -1167,6 +1190,22 @@ fun DomainFormScreen(
                     // v481 (mockup aprovado) -- editar parcela do Financeiro: juros ou desconto com + | −.
                     if (recordId != null && domainId == "financeiro" && col.key == "ajuste") {
                         JurosParcelaEdicao(viewModel)
+                        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = ESPACO_CAMPOS))
+                        return@forEach
+                    }
+                    // v491 (plataforma v539) -- RH: dado protegido (oculto) = cadeado à esquerda e os
+                    // pontinhos preenchendo pela direita; para ver, 🔑 na linha do título.
+                    if (viewModel.fields[col.key]?.contains("•") == true) {
+                        com.bragro.mobile.ui.theme.NomeAoLado(com.bragro.mobile.ui.i18n.Idioma.tr(col.label).replace(Regex("\\s*\\(R\\$\\)"), ""), col.required) {
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 38.dp).background(com.bragro.mobile.ui.theme.fundoCampo(false), RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Icons.Outlined.Lock, contentDescription = "Protegido", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.weight(1f))
+                                Text("••••••", letterSpacing = 2.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                         androidx.compose.foundation.layout.Spacer(Modifier.padding(top = ESPACO_CAMPOS))
                         return@forEach
                     }
@@ -2143,24 +2182,18 @@ private fun LeituraFrotaAuto(viewModel: DomainFormViewModel, tipo: String) {
     val atual = viewModel.fields[if (tipo == "km") "kmOdometro" else "horimetro"]?.replace(".", "")?.replace(",", ".")?.toDoubleOrNull()
     val diff = if (ultima != null && atual != null && atual > 0) atual - ultima else null
     val un = if (tipo == "km") "km" else "h"
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f).background(com.bragro.mobile.ui.theme.corTomCampo(0).second, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) /* v490 (lote14 #11) -- campo AUTO no verde apagado, sem o cinza */ {
-            Text(if (tipo == "km") "Última leitura (km) · AUTO" else "Último horímetro · AUTO", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(if (ultima != null) "${nfmt.format(ultima)} $un$quando$os" else "— primeira leitura", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-        }
-        Column(Modifier.weight(1f).background(com.bragro.mobile.ui.theme.corTomCampo(0).second, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) /* v490 (lote14 #11) -- campo AUTO no verde apagado, sem o cinza */ {
-            Text(if (tipo == "km") "Km rodados · AUTO" else "Horas trabalhadas · AUTO", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                when {
-                    diff == null -> "—"
-                    diff < 0 -> "menor que a última — confira"
-                    else -> "${nfmt.format(diff)} $un"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Bold,
-                color = if (diff != null && diff < 0) corAtencao() else MaterialTheme.colorScheme.onSurface,
-            )
-        }
+    // v491 (plataforma v536/v537) -- um campo por linha, automáticos em verde com ✓ (laranja se a leitura for menor).
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.bragro.mobile.ui.theme.CampoAutoLinha(if (tipo == "km") "Última leitura (km)" else "Último horímetro", if (ultima != null) "${nfmt.format(ultima)} $un$quando$os" else "primeira leitura")
+        com.bragro.mobile.ui.theme.CampoAutoLinha(
+            if (tipo == "km") "Km rodados" else "Horas trabalhadas",
+            when {
+                diff == null -> ""
+                diff < 0 -> "menor que a última — confira"
+                else -> "${nfmt.format(diff)} $un"
+            },
+            if (diff != null && diff < 0) 2 else 0,
+        )
     }
 }
 

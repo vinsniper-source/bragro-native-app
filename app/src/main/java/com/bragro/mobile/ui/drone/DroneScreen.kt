@@ -517,7 +517,7 @@ private fun NovoDroneRegistroDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // v275 (mockup v330) -- título numa linha; anexo, ✓ e ✕ na primeira linha.
                 com.bragro.mobile.ui.domain.NovoLancamentoIcone() // v281 -- "Novo" vira o ícone
-                Text("Voo", modifier = Modifier.weight(1f), maxLines = 1, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text("Novo · Voo", modifier = Modifier.weight(1f), maxLines = 1, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 IconButton(onClick = { filePicker.launch(arrayOf("image/*", "video/*")) }) {
                     com.bragro.mobile.ui.domain.IconeNegrito( // v285 (mockup v359 item 9) -- negrito
                         Icons.Outlined.AttachFile,

@@ -339,7 +339,8 @@ private fun CampoPercentual(
             )
             return@Column
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // v491 (plataforma v539) -- mesmo espaço entre o − e o campo e entre o campo e o +.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // Ícones Add/Remove (vetoriais) em vez de Text("+")/Text("−") --
             // bug real de auditoria ("faltou colocar os sinais de + e -"):
             // o glifo Unicode U+2212 (MINUS SIGN) usado antes não é coberto
@@ -402,7 +403,7 @@ private fun OutlinedTextField(
 @Composable
 private fun BlocoPassoBotao(icone: androidx.compose.ui.graphics.vector.ImageVector, descricao: String, onClick: () -> Unit) {
     androidx.compose.foundation.layout.Box(
-        Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+        Modifier.size(width = 48.dp, height = 40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
             .background(com.bragro.mobile.ui.theme.fundoCampo(false)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icone, contentDescription = descricao, tint = MaterialTheme.colorScheme.primary) }

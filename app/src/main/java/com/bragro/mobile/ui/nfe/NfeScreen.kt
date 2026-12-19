@@ -298,8 +298,15 @@ private fun InvoiceCard(
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(inv.emitenteNome ?: inv.destinatarioNome ?: "-", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp))
-                com.bragro.mobile.ui.domain.StatusBadge(inv.tipo ?: "ENTRADA")
-                com.bragro.mobile.ui.domain.StatusBadge(if (!inv.statusSefaz.isNullOrBlank()) inv.statusSefaz else inv.status)
+                // v491 (plataforma v539) -- tipo em texto neutro e a situação em ícone (toque mostra o nome).
+                Text(com.bragro.mobile.ui.domain.exibirTexto(inv.tipo ?: "ENTRADA"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val situacao = if (!inv.statusSefaz.isNullOrBlank()) inv.statusSefaz else inv.status
+                val tomSit = when (com.bragro.mobile.ui.domain.statusTone(situacao.orEmpty())) {
+                    com.bragro.mobile.ui.domain.Tone.GOOD -> 0; com.bragro.mobile.ui.domain.Tone.WARN -> 1; com.bragro.mobile.ui.domain.Tone.BAD -> 2; null -> 3
+                }
+                com.bragro.mobile.ui.theme.IconeBalao(com.bragro.mobile.ui.domain.exibirTexto(situacao.orEmpty())) {
+                    com.bragro.mobile.ui.domain.IconeStatus(tomSit, Modifier.padding(horizontal = 6.dp), 20.dp, situacao)
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Emitir só faz sentido pra SAIDA ainda não autorizada -- mesmo
                     // critério de emitirNotaFiscalAction/nfe-client.tsx no site.
@@ -420,7 +427,7 @@ private fun NovaNotaDialog(
                 com.bragro.mobile.ui.domain.NovoLancamentoIcone()
                 androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                     com.bragro.mobile.ui.domain.TituloJanela(
-                        "NF-e",
+                        "Nova · NF-e",
                         onFechar = onDismiss,
                         fecharEnabled = !pending,
                         dica = if (initial != null) "Copiada da última nota. Confira os dados." else "Lançamento manual. Preencha os dados da nota.",
@@ -704,17 +711,14 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
 
     val paraExcluir = confirmarExclusao
     if (paraExcluir != null) {
-        AlertDialog(
-            onDismissRequest = { confirmarExclusao = null },
-            title = { Text("Excluir nota fiscal?") },
-            text = { Text("Nº ${paraExcluir.numero}. Estoque e Financeiro ficam.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.excluir(paraExcluir.id) { erroMsg -> dialogErro = erroMsg }
-                    confirmarExclusao = null
-                }) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+        com.bragro.mobile.ui.domain.ConfirmarJanela(
+            titulo = "Excluir nota fiscal?",
+            texto = "Nº ${paraExcluir.numero}. Estoque e Financeiro ficam.",
+            onConfirmar = {
+                viewModel.excluir(paraExcluir.id) { erroMsg -> dialogErro = erroMsg }
+                confirmarExclusao = null
             },
-            dismissButton = { TextButton(onClick = { confirmarExclusao = null }) { Text("Cancelar") } },
+            onCancelar = { confirmarExclusao = null },
         )
     }
 

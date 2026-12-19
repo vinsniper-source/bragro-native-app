@@ -275,12 +275,16 @@ fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.End,
         ) {
+            // v491 (plataforma v537) -- sem o traço quando vazio; ícone do tom na ponta
+            // (✓ verde automático, relógio amarelo, triângulo laranja).
             Text(
-                if (valor.isBlank()) "—" else valor,
+                if (valor.isBlank() || valor == "—") "" else valor,
                 fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = texto,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f),
             )
+            androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+            com.bragro.mobile.ui.domain.IconeStatus(tom.coerceIn(0, 2), size = 17.dp)
         }
     }
 }
@@ -291,9 +295,9 @@ fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
 fun corTomCampo(tom: Int): Pair<Color, Color> {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return when (tom) {
-        1 -> (if (dark) Color(0xFFE2C35A) else Color(0xFF8A6A00)) to Color(0xFFD6A81E).copy(alpha = if (dark) 0.22f else 0.2f)
-        2 -> (if (dark) Color(0xFFF0A05A) else Color(0xFFBF5F0A)) to Color(0xFFE67E22).copy(alpha = if (dark) 0.22f else 0.18f)
-        else -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+        1 -> (if (dark) Color(0xFFE2C35A) else Color(0xFF8A6A00)) to Color(0xFFD6A81E).copy(alpha = if (dark) 0.2f else 0.13f)
+        2 -> (if (dark) Color(0xFFF0A05A) else Color(0xFFBF5F0A)) to Color(0xFFE67E22).copy(alpha = if (dark) 0.2f else 0.12f)
+        else -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.15f else 0.09f)
     }
 }
 
@@ -351,7 +355,7 @@ private fun DecoracaoLinha(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // v478 (mockup aprovado, igual à plataforma) -- campo vira bloco preenchido
             // (sem linha embaixo); no foco o fundo fica verde apagado, erro em laranja.
-            val fundo = if (isError) cs.error.copy(alpha = 0.12f) else fundoCampo(foco)
+            val fundo = if (isError) Color(0xFFE67E22).copy(alpha = 0.12f) else fundoCampo(foco)
             Row(
                 Modifier
                     .weight(1f)
@@ -376,6 +380,9 @@ private fun DecoracaoLinha(
                 // para dentro da linha, na ponta direita.
                 if (trailingIcon != null && !lista) {
                     Box(Modifier.offset(y = (-1).dp)) { Icone(trailingIcon) }
+                } else if (isError) {
+                    // v491 (plataforma v536) -- campo faltando: fundo laranja claro + triângulo.
+                    com.bragro.mobile.ui.domain.IconeStatus(2, size = 17.dp)
                 }
             }
             // v197 (mockup aprovado) -- sem ícone, a linha ocupa a largura toda
@@ -443,8 +450,8 @@ fun DicaInfo(texto: String, nivel: Int = 0) {
                 properties = androidx.compose.ui.window.PopupProperties(focusable = true),
             ) {
                 androidx.compose.material3.Surface(
-                    color = cs.background,
-                    contentColor = cs.onBackground,
+                    color = balaoCores().first,
+                    contentColor = balaoCores().second,
                     shape = RoundedCornerShape(7.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant),
                     shadowElevation = 6.dp,

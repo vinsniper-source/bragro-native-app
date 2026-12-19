@@ -1,5 +1,9 @@
 package com.bragro.mobile.ui.silos
 
+import androidx.compose.material.icons.outlined.FilterAlt
+
+import androidx.compose.material.icons.outlined.CheckCircle
+
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.text.font.FontWeight
@@ -673,7 +677,7 @@ private fun SiloCard(
                         }
                     }
                 }
-                icone(if (estimado && !dirty) Icons.Outlined.Check else com.bragro.mobile.ui.domain.IconesVazados.Salvar, if (estimado && !dirty) "Confirmar" else "Salvar", cs.primary, habilitado = !busy && (dirty || silo.leituraAtrasada || estimado)) { onSalvarRapido(pct.toDouble()) }
+                icone(if (estimado && !dirty) Icons.Outlined.CheckCircle else com.bragro.mobile.ui.domain.IconesVazados.Salvar, if (estimado && !dirty) "Confirmar" else "Salvar", cs.primary, habilitado = !busy && (dirty || silo.leituraAtrasada || estimado)) { onSalvarRapido(pct.toDouble()) }
                 icone(Icons.Outlined.Thermostat, "Lançar leitura", cs.onSurface, acao = onLeitura)
                 icone(Icons.Outlined.History, "Histórico", cs.onSurface, acao = onHistorico)
                 icone(Icons.Outlined.Edit, "Editar", cs.onSurface, acao = onEdit)
@@ -681,18 +685,26 @@ private fun SiloCard(
             }
             if (estimado && silo.movimentos.isNotEmpty()) {
                 // v294 (mockup v395) -- romaneios começam fechados; tocar no título abre/fecha.
-                var romAberto by androidx.compose.runtime.saveable.rememberSaveable(silo.id) { androidx.compose.runtime.mutableStateOf(false) }
-                androidx.compose.material3.HorizontalDivider(Modifier.padding(top = 6.dp), color = cs.outlineVariant.copy(alpha = 0.5f))
-                Row(Modifier.fillMaxWidth().clickable { romAberto = !romAberto }.padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                // v491 (plataforma v542) -- romaneios já abertos; título em negrito e filtro ⏷ à direita
+                // (todos → entrada → saída). Tocar no título abre/fecha.
+                var romAberto by androidx.compose.runtime.saveable.rememberSaveable(silo.id) { androidx.compose.runtime.mutableStateOf(true) }
+                var romTipo by androidx.compose.runtime.saveable.rememberSaveable(silo.id) { androidx.compose.runtime.mutableStateOf("todos") }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Romaneios (${silo.movimentos.size})") }
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Romaneios desde a última leitura (${silo.movimentos.size})") }
                             withStyle(SpanStyle(color = cs.onSurfaceVariant)) { append(" · base + ${"%.1f".format(Locale("pt", "BR"), silo.movimentos.sumOf { it.toneladas })} t") }
                         },
                         style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).clickable { romAberto = !romAberto },
                     )
-                    // v460 (mockup v469 aprovado) -- sem setinha: tocar na linha abre/fecha.
+                    val rotFiltro = when (romTipo) { "entrada" -> "Só entradas"; "saida" -> "Só saídas"; else -> "Todos" }
+                    com.bragro.mobile.ui.theme.IconeBalao(null) {
+                        androidx.compose.material3.IconButton(onClick = { romAberto = true; romTipo = when (romTipo) { "todos" -> "entrada"; "entrada" -> "saida"; else -> "todos" } }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Outlined.FilterAlt, contentDescription = "Filtrar romaneios: $rotFiltro", tint = if (romTipo == "todos") cs.onSurface else cs.primary, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    if (romTipo != "todos") Text(if (romTipo == "entrada") "entrada" else "saída", style = MaterialTheme.typography.labelSmall, color = cs.primary)
                 }
                 if (romAberto) {
                 var verTodos by androidx.compose.runtime.saveable.rememberSaveable(silo.id) { androidx.compose.runtime.mutableStateOf(false) }
@@ -714,7 +726,8 @@ private fun SiloCard(
                     }
                 }
                 val cmpRom = compareBy<com.bragro.mobile.data.model.SiloMovimentoData> { it.data.take(10) }
-                val ordenados = if (romAsc) silo.movimentos.sortedWith(cmpRom) else silo.movimentos.sortedWith(cmpRom.reversed())
+                val filtrados = when (romTipo) { "entrada" -> silo.movimentos.filter { it.toneladas >= 0 }; "saida" -> silo.movimentos.filter { it.toneladas < 0 }; else -> silo.movimentos }
+                val ordenados = if (romAsc) filtrados.sortedWith(cmpRom) else filtrados.sortedWith(cmpRom.reversed())
                 (if (verTodos) ordenados else ordenados.take(5)).forEach { m ->
                     val estilo = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
                     Row(Modifier.fillMaxWidth().clickable { onAbrirRomaneio(m.romaneioId) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {

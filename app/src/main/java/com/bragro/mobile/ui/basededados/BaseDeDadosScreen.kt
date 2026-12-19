@@ -1141,18 +1141,12 @@ private fun SectorCard(
         )
     }
     excluindo?.let { (idEx, nomeEx) ->
-        AlertDialog(
-            onDismissRequest = { excluindo = null },
-            title = { Text("Excluir “$nomeEx”?") },
-            text = { Text("Sai da lista. Registros com “$nomeEx” ficam.", style = MaterialTheme.typography.bodySmall) },
-            confirmButton = {
-                Button(
-                    onClick = { onDelete(idEx); excluindo = null },
-                    enabled = !busy,
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = com.bragro.mobile.ui.domain.corAtencao()),
-                ) { Text("Excluir") }
-            },
-            dismissButton = { TextButton(onClick = { excluindo = null }) { Text("Cancelar") } },
+        com.bragro.mobile.ui.domain.ConfirmarJanela(
+            titulo = "Excluir “$nomeEx”?",
+            texto = "Sai da lista. Registros com “$nomeEx” ficam.",
+            onConfirmar = { onDelete(idEx); excluindo = null },
+            onCancelar = { excluindo = null },
+            enabled = !busy,
         )
     }
     CollapsibleCard(label) {

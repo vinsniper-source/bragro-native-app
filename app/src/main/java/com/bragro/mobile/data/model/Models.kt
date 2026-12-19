@@ -487,7 +487,7 @@ data class HomeResponse(
 // AnalisesResponse.analises (JsonObject) acima: um domínio novo com um
 // formato de gráfico novo não quebra a serialização aqui.
 @Serializable
-data class ModuleChartsRequest(val accessToken: String, val refreshToken: String, val domainId: String, val safra: String? = null)
+data class ModuleChartsRequest(val accessToken: String, val refreshToken: String, val domainId: String, val safra: String? = null, val sub: String? = null) // v491 -- gráficos da categoria
 
 @Serializable
 data class GenericChartPoint(val name: String, val value: Double)

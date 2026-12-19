@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.home
 
+import androidx.compose.material.icons.outlined.CheckCircle
+
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1354,7 +1356,7 @@ fun HomeScreen(
                                 Text(" Restaurar padrão", style = MaterialTheme.typography.bodyMedium)
                             }
                             Row(Modifier.clickable { salvarNaConta(); reorganizando = false; selecionados = emptySet() }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                 Text(" Salvar", style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             }
                         }
@@ -1669,7 +1671,8 @@ fun HomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 8.dp)
-                                .background(BrOrange.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
+                                .background(com.bragro.mobile.ui.theme.blocoColorido(2).first, RoundedCornerShape(8.dp))
+                                .border(1.dp, com.bragro.mobile.ui.theme.blocoColorido(2).second, RoundedCornerShape(8.dp)) // v491 -- Proposta A
                                 .clickable { pendingDialogOpen = true }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -3722,7 +3725,7 @@ private fun ClimaCard(clima: com.bragro.mobile.data.model.WeatherData, onRefresh
                                     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
                                     androidx.compose.material3.TooltipBox(
                                         positionProvider = androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
-                                        tooltip = { PlainTooltip { Text("$rot: ${valor ?: "—"}") } },
+                                        tooltip = { PlainTooltip(containerColor = com.bragro.mobile.ui.theme.balaoCores().first, contentColor = com.bragro.mobile.ui.theme.balaoCores().second) { Text("$rot: ${valor ?: "—"}") } },
                                         state = androidx.compose.material3.rememberTooltipState(),
                                     ) {
                                         Row(
@@ -3827,7 +3830,8 @@ private fun AlertaInmetAviso(alertas: List<com.bragro.mobile.data.model.AlertaIn
         modifier = Modifier
             .fillMaxWidth()
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
-            .background(laranja.copy(alpha = 0.12f))
+            .background(com.bragro.mobile.ui.theme.blocoColorido(2).first) // v491 -- Proposta A
+            .border(1.dp, com.bragro.mobile.ui.theme.blocoColorido(2).second, androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
             .clickable { aberto = true }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.Top,
@@ -3912,7 +3916,7 @@ private fun AgroLinha(g: com.bragro.mobile.data.model.ClimaAgro, linha: androidx
                 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
                 androidx.compose.material3.TooltipBox(
                     positionProvider = androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
-                    tooltip = { PlainTooltip { Text("${c.rot}: ${c.dica}") } },
+                    tooltip = { PlainTooltip(containerColor = com.bragro.mobile.ui.theme.balaoCores().first, contentColor = com.bragro.mobile.ui.theme.balaoCores().second) { Text("${c.rot}: ${c.dica}") } },
                     state = androidx.compose.material3.rememberTooltipState(),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 1.dp), horizontalAlignment = Alignment.CenterHorizontally) {

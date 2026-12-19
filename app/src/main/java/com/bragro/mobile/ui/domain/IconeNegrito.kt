@@ -1,10 +1,15 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+
+import androidx.compose.material.icons.outlined.CheckCircle
+
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
@@ -66,7 +71,7 @@ fun SalvarIcone(onClick: () -> Unit, enabled: Boolean = true, loading: Boolean =
             // v473 (mockup aprovado, igual à plataforma v502) -- salvar = disquete;
             // o ✓ fica só para confirmar/aplicar/enviar.
             if (Regex("^(confirmar|aplicar|transferir|enviar|ok|concluir|emitir|publicar)", RegexOption.IGNORE_CASE).containsMatchIn(descricao))
-                androidx.compose.material.icons.Icons.Outlined.Check else com.bragro.mobile.ui.domain.IconesVazados.Salvar,
+                androidx.compose.material.icons.Icons.Outlined.CheckCircle else com.bragro.mobile.ui.domain.IconesVazados.Salvar,
             contentDescription = descricao,
             // v272 (site v315, itens 7 e 10) -- sempre no verde da plataforma.
             tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
@@ -90,20 +95,22 @@ fun FecharIcone(onClick: () -> Unit, enabled: Boolean = true) {
 
 /** Título de janela com as ações (✓ e ✕) na mesma linha, à direita. */
 @Composable
-fun TituloJanela(titulo: String, onFechar: (() -> Unit)? = null, fecharEnabled: Boolean = true, dica: String? = null, acoes: @Composable () -> Unit = {}) {
+fun TituloJanela(titulo: String, onFechar: (() -> Unit)? = null, fecharEnabled: Boolean = true, dica: String? = null, divisoria: Boolean = false, acoes: @Composable () -> Unit = {}) {
     // v273 (mockup v328) -- título numa linha só, ⓘ quando há mensagem e os
     // ícones na mesma linha, à direita.
     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Row(modifier = Modifier.weight(1f), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             // v281 (mockup v343) -- nas janelas, "Novo"/"Nova" vira o ícone novo + hífen.
             val novo = Regex("^Nov[oa] ", RegexOption.IGNORE_CASE).containsMatchIn(titulo)
-            val tituloExib = if (novo) titulo.substring(5).replaceFirstChar { it.uppercase() } else titulo
+            val tituloExib = if (novo) titulo.substring(0, 4) + " · " + titulo.substring(5).replaceFirstChar { it.uppercase() } else titulo // v491 -- "Novo · Módulo"
             if (novo) NovoLancamentoIcone()
             androidx.compose.material3.Text(tituloExib, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 17.sp /* v471 (mockup v502, itens 1/5) -- letra menor, título inteiro */, maxLines = 1, /* v283 (mockup v355 item 3) -- negrito */ overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (!dica.isNullOrBlank()) com.bragro.mobile.ui.theme.DicaInfo(dica)
         }
         androidx.compose.runtime.CompositionLocalProvider(LocalIconeNegrito provides true) {
             acoes()
+            // v491 (plataforma v536) -- divisória curta só antes do ✕.
+            if (divisoria && onFechar != null) DivisoriaCurta()
             if (onFechar != null) FecharIcone(onFechar, fecharEnabled)
         }
     }
@@ -198,7 +205,8 @@ fun VistoCheck(
         else androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
     val icone: @Composable () -> Unit = {
         // v469 (mockup v498, item 10) -- ✓ em negrito para destacar.
-        IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Check, contentDescription = if (checked) "Marcado" else "Desmarcado", tint = cor, size = 22.dp)
+        // v491 (plataforma v537) -- bolinha vazia desmarcado, bolinha com ✓ vazado marcado.
+        IconeNegrito(if (checked) androidx.compose.material.icons.Icons.Outlined.CheckCircle else androidx.compose.material.icons.Icons.Outlined.RadioButtonUnchecked, contentDescription = if (checked) "Marcado" else "Desmarcado", tint = cor, size = 22.dp)
     }
     if (onCheckedChange != null) {
         androidx.compose.material3.IconButton(onClick = { onCheckedChange(!checked) }, enabled = enabled, modifier = modifier) { icone() }
@@ -238,7 +246,8 @@ fun NovoLancamentoIcone(modifier: Modifier = Modifier) {
     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = modifier) {
         // v284 (mockup v356 itens 3/4) -- ícone e hífen em negrito, como o título.
         IconeNegrito(NovoLancamentoVetor, contentDescription = "Novo lançamento", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, size = 22.dp)
-        androidx.compose.material3.Text(" - ", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        // v491 (plataforma v542) -- sem o hífen: o título já traz "Novo · Módulo".
+        androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
     }
 }
 
@@ -274,4 +283,40 @@ fun EstrelaIA(modifier: Modifier = Modifier, tamanho: Dp = 10.dp, cor: Color = a
         }
         drawPath(p, cor)
     }
+}
+
+
+/** v491 (plataforma v536) -- divisória vertical curta (só dentro do bloco de ícones e antes do ✕). */
+@Composable
+fun DivisoriaCurta() {
+    androidx.compose.foundation.layout.Box(
+        Modifier.padding(horizontal = 4.dp).size(width = 1.dp, height = 20.dp)
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)),
+    )
+}
+
+/** v491 (plataforma v543) -- janela de confirmação com ícones na linha do título: lixeira
+ * laranja (excluir) ou bolinha com ✓ verde (confirmar), divisória curta e ✕ cancela. */
+@Composable
+fun ConfirmarJanela(
+    titulo: String,
+    texto: String?,
+    onConfirmar: () -> Unit,
+    onCancelar: () -> Unit,
+    excluir: Boolean = true,
+    enabled: Boolean = true,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onCancelar,
+        title = {
+            TituloJanela(titulo, onFechar = onCancelar, divisoria = true) {
+                androidx.compose.material3.IconButton(onClick = onConfirmar, enabled = enabled) {
+                    if (excluir) IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Delete, contentDescription = "Excluir", tint = corAtencao(), size = 22.dp)
+                    else IconeNegrito(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Confirmar", tint = androidx.compose.material3.MaterialTheme.colorScheme.primary, size = 22.dp)
+                }
+            }
+        },
+        text = { if (texto != null) androidx.compose.material3.Text(texto) },
+        confirmButton = {},
+    )
 }

@@ -26,20 +26,15 @@ import com.bragro.mobile.ui.i18n.Text
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TracoOpcoes(opcoes: List<Pair<String, String>>, selecionado: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, estilo: androidx.compose.ui.text.TextStyle? = null) {
-    val cs = MaterialTheme.colorScheme
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
-        opcoes.forEach { (valor, rotulo) ->
-            val ativo = valor == selecionado
-            Column(modifier = Modifier.width(IntrinsicSize.Max).clickable { onSelect(valor) }.padding(top = 4.dp)) {
-                Text(
-                    rotulo,
-                    color = cs.onSurface, // v276 (mockup v333) -- fonte branca/preta; só o traço é verde
-                    fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal,
-                    style = estilo ?: MaterialTheme.typography.bodySmall, // v281 -- no topo usa o tamanho do título
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
-                Box(modifier = Modifier.fillMaxWidth().height(if (ativo) 2.dp else 1.dp).background(if (ativo) cs.primary else cs.outlineVariant))
-            }
-        }
-    }
+    // v491 (regra geral do app, plataforma v539/v540) -- opções com traço embaixo viram BLOCOS:
+    // escolhida em verde apagado, as outras brancas com sombra suave, até a margem, sem traço entre elas.
+    @Suppress("UNUSED_VARIABLE") val semUso = estilo
+    OpcoesPadrao(
+        opcoes.map { OpcaoPadrao(it.first, it.second) },
+        selecionado,
+        modifier = modifier,
+        umaLinha = opcoes.size in 2..3,
+        empilhar = false,
+        onSelect = onSelect,
+    )
 }

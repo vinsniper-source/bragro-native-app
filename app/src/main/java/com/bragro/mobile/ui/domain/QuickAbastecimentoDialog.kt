@@ -14,6 +14,10 @@ import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,6 +102,11 @@ class QuickAbastecimentoViewModel(app: Application) : AndroidViewModel(app) {
     var unitario by mutableStateOf("")
     var horimetro by mutableStateOf("")
     var responsavel by mutableStateOf("")
+    // v491 (plataforma v536, item 11) -- Data, Unidade e Operação já vêm preenchidas (verde);
+    // ao mudar, viram campo comum (cinza).
+    var dataBr by mutableStateOf(SimpleDateFormat("dd/MM/yyyy", Locale("pt", "BR")).format(Date()))
+    var unidade by mutableStateOf("LT")
+    var operacao by mutableStateOf("ABASTECIMENTO")
 
     fun loadLookups() {
         viewModelScope.launch {
@@ -236,11 +245,11 @@ class QuickAbastecimentoViewModel(app: Application) : AndroidViewModel(app) {
         saving.value = true
         val hoje = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val fields = buildMap {
-            put("entrada", hoje)
+            put("entrada", brDateToIso(dataBr.trim()).takeIf { Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(it) } ?: hoje)
             put("frota", frota)
-            put("operacao", "ABASTECIMENTO")
+            put("operacao", operacao.trim().ifBlank { "ABASTECIMENTO" })
             put("item", item)
-            put("unidade", "LT")
+            put("unidade", unidade.trim().ifBlank { "LT" })
             put("qtd", qtd)
             if (unitario.isNotBlank()) put("unitario", unitario)
             if (horimetro.isNotBlank()) put("horimetro", horimetro)
@@ -420,6 +429,9 @@ fun QuickAbastecimentoDialog(onDismiss: () -> Unit, onSaved: () -> Unit, viewMod
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 if (copyMessage != null) Text(copyMessage!!, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                CampoPronto("Data", viewModel.dataBr) { viewModel.dataBr = it }
+                CampoPronto("Unidade", viewModel.unidade) { viewModel.unidade = it }
+                CampoPronto("Operação", viewModel.operacao) { viewModel.operacao = it }
                 LookupDropdown("Máquina/Frota *", frotas, viewModel.frota) { viewModel.frota = it }
                 if (qrMensagem != null) Text(qrMensagem ?: "", style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
                 if (cameraPermanentementeNegada) {
@@ -482,4 +494,36 @@ private fun LookupDropdown(label: String, options: List<LookupEntity>, value: St
         modifier = Modifier.fillMaxWidth(),
         emptyOptionLabel = null,
     )
+}
+
+
+/** v491 (plataforma v536, item 11) -- campo que já vem preenchido: verde com ✓ até a pessoa
+ * mudar o valor; depois vira campo comum (cinza), um por linha. */
+@Composable
+private fun CampoPronto(nome: String, valor: String, onChange: (String) -> Unit) {
+    val inicial = remember { valor }
+    val pronto = valor == inicial
+    val cs = androidx.compose.material3.MaterialTheme.colorScheme
+    val (corTexto, fundo) = if (pronto) com.bragro.mobile.ui.theme.corTomCampo(0) else cs.onSurface to com.bragro.mobile.ui.theme.fundoCampo(false)
+    com.bragro.mobile.ui.theme.NomeAoLado(nome) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 38.dp)
+                .background(fundo, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            androidx.compose.foundation.text.BasicTextField(
+                value = valor,
+                onValueChange = onChange,
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, color = corTexto, textAlign = androidx.compose.ui.text.style.TextAlign.End),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(cs.primary),
+                modifier = Modifier.weight(1f),
+            )
+            if (pronto) {
+                androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+                IconeStatus(0, size = 17.dp)
+            }
+        }
+    }
 }

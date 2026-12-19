@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.i18n.Text
@@ -288,8 +291,8 @@ fun StatusBadge(rawValue: String) {
         // baixo. secondaryContainer/onSecondaryContainer já são o par
         // "amarelo suave" do Material3 CORRETO por tema (claro: bg claro/fg
         // escuro; escuro: bg oliva/fg amarelo claro, ver Theme.kt).
-        Tone.WARN -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        Tone.BAD -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f) to MaterialTheme.colorScheme.error
+        Tone.WARN -> MaterialTheme.colorScheme.secondaryContainer to corStatus(1)
+        Tone.BAD -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f) to corStatus(2)
     }
     // v1.6.5 (mockup v106, item 1) -- o ⚠️ colorido vira um triângulo de
     // traço fino na mesma cor do texto (ícone minimalista).
@@ -301,14 +304,9 @@ fun StatusBadge(rawValue: String) {
     androidx.compose.foundation.layout.Row(
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        if (aviso) {
-            androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Outlined.WarningAmber,
-                contentDescription = null,
-                tint = fg,
-                modifier = Modifier.padding(end = 4.dp).size(14.dp),
-            )
-        }
+        // v491 (plataforma v536) -- status vira ícone: verde ok, amarelo pendente,
+        // laranja atenção (nunca vermelho/azul), seguido da palavra na mesma cor.
+        IconeStatus(when (tone) { Tone.GOOD -> 0; Tone.WARN -> 1; Tone.BAD -> 2 }, Modifier.padding(end = 4.dp), 14.dp)
         // v1.6.9 (mockup v110, item 1) -- nunca corta: se não couber, a
         // letra diminui até a etiqueta caber inteira numa linha.
         val base = MaterialTheme.typography.labelMedium
@@ -662,4 +660,32 @@ fun DomainProgressCell(colLabel: String, info: DomainProgressInfo) {
 fun progressGreen(): androidx.compose.ui.graphics.Color {
     val cs = MaterialTheme.colorScheme
     return if (cs.background.luminance() < 0.5f) androidx.compose.ui.graphics.Color(0xFF2F6B4A) else cs.primary
+}
+
+
+/** v491 (plataforma v536) -- cor de status do app: 0 verde (ok/automático), 1 amarelo
+ * (pendente/atenção leve), 2 laranja (falta/atenção), outro = neutro (preto/branco). */
+@Composable
+fun corStatus(tom: Int): Color {
+    val cs = MaterialTheme.colorScheme
+    val dark = cs.background.luminance() < 0.5f
+    return when (tom) {
+        0 -> cs.primary
+        1 -> if (dark) Color(0xFFE2C35A) else Color(0xFFB8860B)
+        2 -> if (dark) Color(0xFFF0A05A) else Color(0xFFD9822B)
+        else -> cs.onSurface
+    }
+}
+
+/** v491 (plataforma v536) -- ícone de status: ✓ em círculo verde, relógio amarelo,
+ * triângulo laranja; outro tom = círculo-info neutro. */
+@Composable
+fun IconeStatus(tom: Int, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 18.dp, descricao: String? = null) {
+    val icone = when (tom) {
+        0 -> androidx.compose.material.icons.Icons.Outlined.CheckCircle
+        1 -> androidx.compose.material.icons.Icons.Outlined.Schedule
+        2 -> androidx.compose.material.icons.Icons.Outlined.WarningAmber
+        else -> androidx.compose.material.icons.Icons.Outlined.Info
+    }
+    androidx.compose.material3.Icon(icone, contentDescription = descricao, tint = corStatus(tom), modifier = modifier.size(size))
 }

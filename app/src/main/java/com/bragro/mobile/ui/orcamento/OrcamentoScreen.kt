@@ -664,7 +664,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             // v280 (mockup v339 item 6) -- ícone novo e tracinho antes do título.
                             com.bragro.mobile.ui.domain.NovoLancamentoIcone()
-                            Text("Orçamento", color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                            Text("Novo · Orçamento", color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                             com.bragro.mobile.ui.theme.DicaInfo("Pendente até a nota ser conciliada no Financeiro.")
                         }
                     }

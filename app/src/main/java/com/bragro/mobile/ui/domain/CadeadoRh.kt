@@ -1,5 +1,9 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.Key
+
+import androidx.compose.material.icons.outlined.Lock
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,6 +50,7 @@ fun CadeadoRhApp(onMudou: () -> Unit) {
     var pode by remember { mutableStateOf(false) }
     var restante by remember { mutableStateOf(RhLiberacao.restanteMs()) }
     var aberto by remember { mutableStateOf(false) }
+    var semSenhaModo by remember { mutableStateOf(false) }
     var senha by remember { mutableStateOf("") }
     var erro by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -64,18 +69,26 @@ fun CadeadoRhApp(onMudou: () -> Unit) {
     }
     if (!pode) return
     val liberado = restante > 0
-    BotaoTopo(onClick = {
-        if (liberado) { RhLiberacao.limpar(); restante = 0L; onMudou() }
-        else { senha = ""; erro = null; aberto = true }
-    }, descricao = if (liberado) "Ocultar dados sensíveis" else "Mostrar dados sensíveis") {
-        IconeNegrito(if (liberado) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+    // v491 (plataforma v535/v539) -- só dentro do registro: 🔑 digitar a senha (10 min) e
+    // 🔓 deixar sem senha (30 dias); com os dados à mostra, 🔒 liga a proteção de novo.
+    if (liberado) {
+        BotaoTopo(onClick = { RhLiberacao.limpar(); restante = 0L; onMudou() }, descricao = "Ligar a proteção") {
+            IconeNegrito(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+        }
+    } else {
+        BotaoTopo(onClick = { senha = ""; erro = null; semSenhaModo = false; aberto = true }, descricao = "Digitar a senha") {
+            IconeNegrito(Icons.Outlined.Key, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+        }
+        BotaoTopo(onClick = { senha = ""; erro = null; semSenhaModo = true; aberto = true }, descricao = "Deixar sem senha (30 dias)") {
+            IconeNegrito(Icons.Outlined.LockOpen, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+        }
     }
     if (aberto) {
         fun liberar() {
             if (senha.isBlank() || busy) return
             busy = true
             scope.launch {
-                repo.run("rh_liberar", senha = senha)
+                repo.run("rh_liberar", senha = senha, semSenha = semSenhaModo.takeIf { it })
                     .onSuccess { r ->
                         val o = r?.jsonObject
                         val token = o?.get("token")?.jsonPrimitive?.contentOrNull
@@ -93,7 +106,7 @@ fun CadeadoRhApp(onMudou: () -> Unit) {
         AlertDialog(
             onDismissRequest = { aberto = false },
             title = {
-                TituloJanela("Confirme sua senha", onFechar = { aberto = false }) {
+                TituloJanela(if (semSenhaModo) "Deixar sem senha" else "Confirme sua senha", onFechar = { aberto = false }) {
                     IconButton(onClick = { liberar() }, enabled = !busy && senha.isNotBlank()) {
                         IconeNegrito(Icons.Outlined.LockOpen, contentDescription = "Liberar", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                     }
@@ -101,7 +114,7 @@ fun CadeadoRhApp(onMudou: () -> Unit) {
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Digite a senha da sua conta para ver e editar CPF, salário, folha, dados bancários e contato. Fica liberado por 10 minutos.", style = MaterialTheme.typography.bodySmall)
+                    Text(if (semSenhaModo) "Digite a senha da sua conta uma vez. CPF, salário, folha, dados bancários e contato ficam à mostra neste celular por 30 dias, até você ligar o cadeado de novo." else "Digite a senha da sua conta para ver e editar CPF, salário, folha, dados bancários e contato. Fica liberado por 10 minutos.", style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
                         value = senha,
                         onValueChange = { senha = it },

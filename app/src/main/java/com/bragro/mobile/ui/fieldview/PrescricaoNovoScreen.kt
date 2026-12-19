@@ -307,7 +307,7 @@ fun PrescricaoNovoScreen(onBack: () -> Unit, viewModel: PrescricaoNovoViewModel 
                         Spacer(modifier = Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             com.bragro.mobile.ui.domain.NovoLancamentoIcone()
-                            Text("Prescrição", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false)
+                            Text("Novo · Prescrição", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false)
                             com.bragro.mobile.ui.theme.DicaInfo("Importa ISO-XML. SHP só no site.")
                         }
                     }

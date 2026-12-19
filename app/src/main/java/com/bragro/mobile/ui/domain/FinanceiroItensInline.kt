@@ -338,10 +338,11 @@ private fun ItemNotaLinhaRow(
         }
         // v488 (mockup A1 aprovado) -- Unid., Qtd. e Valor numa linha só; a fazenda (Por item) embaixo.
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ItemFieldBlock(modifier = Modifier.weight(0.8f)) {
+          // v491 (plataforma v539, app: um campo por linha) -- Unidade, Quantidade e Valor empilhados.
+          Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
                 ItemStringDropdown(
-                    label = "Unid.",
+                    label = "Unidade",
                     value = unidadesOptions.firstOrNull { it.value == linha.unidade }?.label ?: linha.unidade.ifBlank { null },
                     options = unidadesOptions.map { it.label },
                     placeholder = "",
@@ -349,18 +350,18 @@ private fun ItemNotaLinhaRow(
                     onCreate = { raw -> viewModel.quickCreateLookupOption("unidades", raw) { value -> value?.let { linha.unidade = it } } },
                 )
             }
-            ItemFieldBlock(modifier = Modifier.weight(1f)) {
+            ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = linha.quantidade,
                     onValueChange = { linha.quantidade = it },
-                    label = { Text("Qtd. *") },
+                    label = { Text("Quantidade *") },
 
                     modifier = Modifier.fillMaxWidth(),
                     colors = appFieldColors(),
                 )
             }
             // v410 (mockup v405) -- Valor do item (o total da nota é a soma).
-            ItemFieldBlock(modifier = Modifier.weight(1.2f)) {
+            ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
                 // v422 -- R$ na frente, milhar enquanto digita e ,00 ao sair.
                 OutlinedTextField(
                     value = linha.valor,
@@ -475,7 +476,7 @@ fun FinanceiroItensInlineSection(
             "Fornec." to com.bragro.mobile.ui.domain.exibirTexto(entidade, true),
         )
         val (corAuto, fundoAuto) = com.bragro.mobile.ui.theme.corTomCampo(0)
-        autos.chunked(2).forEach { par ->
+        autos.chunked(1).forEach { par -> // v491 -- um por linha
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 par.forEach { (rot, v) ->
                     // v485 (mockup aprovado) -- rótulo à esquerda e o valor à direita, na mesma linha.

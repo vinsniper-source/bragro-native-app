@@ -40,7 +40,9 @@ val BrGreen = Color(0xFF2F6F4F)
 // igual nos modos claro e escuro.
 val VerdeBarra = Color(0xFF2E6B4A)
 val BrYellow = Color(0xFFF2C037)
-val BrBlue = Color(0xFF1E4B8A)
+// v491 (plataforma v536) -- sem azul no app: o antigo azul de apoio vira o laranja de atenção
+// (cores de status só verde, amarelo, laranja e preto/branco).
+val BrBlue = Color(0xFFD9822B)
 // Quarta cor de apoio (fora da bandeira) so pra diferenciar a 4a secao
 // ("Pessoas") das outras 3, que ja usam verde/amarelo/azul.
 val BrOrange = Color(0xFFD9822B)
@@ -63,7 +65,7 @@ val BrGreenPrimaryDark = Color(0xFF6FA98C)
 // pro tema escuro -- qualquer `Text`/`Icon` que usava BrBlue direto (não
 // MaterialTheme.colorScheme.tertiary) foi trocado pra usar o token do tema,
 // que agora resolve certo nos dois casos.
-val BrBlueTertiaryDark = Color(0xFF7FAEEA)
+val BrBlueTertiaryDark = Color(0xFFE5A35A) // v491 -- laranja no lugar do azul
 
 // Antes só `primary/secondary/tertiary` eram definidos -- lightColorScheme()/
 // darkColorScheme() NÃO derivam os outros ~20 tokens (surface, surfaceVariant,
@@ -127,22 +129,22 @@ private val LightColors = lightColorScheme(
     // sumia visualmente). Agora surface é um tom bem mais claro/branco
     // (só 6% de verde) -- os Cards ficam claramente mais claros que o
     // fundo verde da página, sem precisar trazer a borda de volta.
-    surface = Color(0xFFF7F9FA) /* v194 -- tudo no branco gelo */,
+    surface = Color(0xFFFFFFFF) /* v491 -- blocos brancos (plataforma v536) sobre o fundo gelo */,
     surfaceVariant = Color(0xFFF7F9FA),
     // Janelas (AlertDialog), menus suspensos e campos usam estes tokens --
     // sem defini-los ficavam no cinza/roxo padrão do Material3.
-    surfaceContainerLowest = Color(0xFFF7F9FA),
-    surfaceContainerLow = Color(0xFFF7F9FA),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFFFFFF),
     // v1.6.16 (mockup v119) -- listas suspensas na cor de onde abrem: fora
     // de bloco, na cor do fundo; dentro de um Card, o Card troca para a cor dele.
     surfaceContainer = Color(0xFFF7F9FA),
     // Janelas (AlertDialog/DatePicker): verde-acinzentado claro, um degrau
     // abaixo do campo (EFF1EE) -- campos se destacam dentro da janela,
     // igual ao Abastecimento rápido aprovado.
-    surfaceContainerHigh = Color(0xFFF7F9FA),
+    surfaceContainerHigh = Color(0xFFFFFFFF),
     surfaceContainerHighest = Color(0xFFF7F9FA),
     surfaceDim = Color(0xFFF7F9FA),
-    surfaceBright = Color(0xFFF7F9FA),
+    surfaceBright = Color(0xFFFFFFFF),
     outline = Color(0xFFC7C7C7),
     outlineVariant = Color(0xFFD4D4D4),
 )

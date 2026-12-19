@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bragro.mobile.ui.theme.BrBlue
+import com.bragro.mobile.ui.theme.BrOrange
 import com.bragro.mobile.ui.theme.BrGreen
 import com.bragro.mobile.ui.theme.BrYellow
 import java.text.NumberFormat
@@ -38,7 +39,7 @@ import java.util.Locale
  * TODAS as séries/categorias. */
 data class BarSeries(val label: String, val values: List<Double>, val color: Color)
 
-private val SERIES_COLORS = listOf(BrGreen, BrYellow, BrBlue)
+private val SERIES_COLORS = listOf(BrGreen, BrYellow, BrOrange) // v491 (plataforma v542) -- só verde, amarelo e laranja
 private val PT_BR = Locale("pt", "BR")
 
 private fun fmtChartValue(v: Double, isMoney: Boolean): String {

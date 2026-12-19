@@ -101,7 +101,7 @@ fun haloBloco(shape: Shape): Modifier {
     // v481 (mockup aprovado) -- sombra só no bloco de FORA, bem leve (~3 dp); bloco dentro
     // de bloco fica só com um fio fino na borda, sem sombra (não soma sombra com sombra).
     val dentro = LocalInsideCard.current
-    val passo = if (dark) 0.14f else 0.022f
+    val passo = if (dark) 0.14f else 0.03f // v491 -- sombra suave do bloco branco
     val anel = when {
         dentro && dark -> Color.White.copy(alpha = 0.07f)
         dentro -> base.copy(alpha = 0.08f)
@@ -161,6 +161,21 @@ val LocalBlocoItens = androidx.compose.runtime.compositionLocalOf { false }
 fun campoNoBlocoColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) Color(0xFF0E100F) else Color(0xFFF7F9FA)
+}
+
+/** v491 (plataforma v536, Proposta A) -- blocos coloridos: tom bem claro do status
+ * (0 verde, 1 amarelo, 2 laranja, outro = neutro) + fio na cor do tom. Retorna (fundo, fio). */
+@Composable
+fun blocoColorido(tom: Int): Pair<Color, Color> {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val base = when (tom) {
+        0 -> Color(0xFF2F6F4F)
+        1 -> Color(0xFFD6A81E)
+        2 -> Color(0xFFE67E22)
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    val bloco = blocoCor()
+    return androidx.compose.ui.graphics.lerp(bloco, base, if (dark) 0.16f else 0.07f) to base.copy(alpha = if (dark) 0.35f else 0.28f)
 }
 
 /** Card de bloco com campos dentro (itens de Pedido/Cotação/Orçamento etc.). */
@@ -441,7 +456,9 @@ fun appDatePickerColors() = androidx.compose.material3.DatePickerDefaults.colors
 fun blocoCor(): Color {
     val bg = MaterialTheme.colorScheme.background
     // v474 (mockup aprovado) -- mesmo tom de bloco da plataforma: escuro #161917, claro = fundo gelo.
-    return if (bg.luminance() < 0.5f) Color(0xFF161917) else bg
+    // v491 (plataforma v536, Proposta A) -- no claro os blocos são BRANCOS sobre o fundo
+    // gelo (mesma tonalidade dos blocos de insight), separados por sombra suave.
+    return if (bg.luminance() < 0.5f) Color(0xFF161917) else if (bg == Color(0xFFF7F9FA)) Color.White else bg
 }
 
 /** v474 -- sombra dos blocos: suave no claro, nenhuma no escuro (o tom separa). */

@@ -141,7 +141,11 @@ private fun Indicador(rotulo: String, valor: String, modifier: Modifier) {
     }
 }
 
-private class PiqueteEdit(nome: String = "", tipo: String = "PIQUETE", areaHa: String = "", capacidade: String = "", forrageira: String = "", val original: String? = null) {
+private class PiqueteEdit(nome: String = "", tipo: String = "PIQUETE", areaHa: String = "", capacidade: String = "", forrageira: String = "", val original: String? = null, fazenda: String = "", local: String = "") {
+    // v491 (plataforma) -- fazenda e localização guardadas (antes o app apagava ao salvar).
+    var fazenda by mutableStateOf(fazenda)
+    var lat by mutableStateOf(local.split(",").getOrNull(0)?.trim().orEmpty())
+    var lng by mutableStateOf(local.split(",").getOrNull(1)?.trim().orEmpty())
     var nome by mutableStateOf(nome)
     var tipo by mutableStateOf(tipo)
     var areaHa by mutableStateOf(areaHa)
@@ -165,7 +169,7 @@ fun PiquetesDialog(onFechar: (mudou: Boolean) -> Unit) {
                 val o = el.jsonObject
                 val dd = o["dados"]?.jsonObject
                 fun n(k: String) = dd?.get(k)?.jsonPrimitive?.doubleOrNull?.let { br(it, 2) } ?: ""
-                itens.add(PiqueteEdit(o.txt("label") ?: "", dd?.txt("tipo") ?: "PIQUETE", n("areaHa"), n("capacidade"), dd?.txt("forrageira") ?: "", original = o.txt("value")))
+                itens.add(PiqueteEdit(o.txt("label") ?: "", dd?.txt("tipo") ?: "PIQUETE", n("areaHa"), n("capacidade"), dd?.txt("forrageira") ?: "", original = o.txt("value"), fazenda = dd?.txt("fazenda") ?: "", local = dd?.txt("local") ?: ""))
             }
             if (itens.isEmpty()) itens.add(PiqueteEdit())
             carregado = true
@@ -176,7 +180,7 @@ fun PiquetesDialog(onFechar: (mudou: Boolean) -> Unit) {
         busy = true
         scope.launch {
             val lista = itens.filter { it.nome.isNotBlank() }.map {
-                mapOf("nome" to it.nome, "tipo" to it.tipo, "areaHa" to it.areaHa, "capacidade" to it.capacidade, "fazenda" to "", "forrageira" to it.forrageira, "local" to "")
+                mapOf("nome" to it.nome, "tipo" to it.tipo, "areaHa" to it.areaHa, "capacidade" to it.capacidade, "fazenda" to it.fazenda, "forrageira" to it.forrageira, "local" to (if (it.lat.isNotBlank() && it.lng.isNotBlank()) "${it.lat.replace(",", ".")}, ${it.lng.replace(",", ".")}" else ""))
             }
             repo.run("piquetes_salvar", itens = lista)
                 .onSuccess { onFechar(true) }
@@ -220,6 +224,18 @@ fun PiquetesDialog(onFechar: (mudou: Boolean) -> Unit) {
                                 Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Cap. (cab)") { OutlinedTextField(value = p.capacidade, onValueChange = { p.capacidade = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
                             }
                             if (p.tipo == "PIQUETE") com.bragro.mobile.ui.theme.NomeAoLado("Forrageira") { OutlinedTextField(value = p.forrageira, onValueChange = { p.forrageira = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                            // v491 (plataforma) -- Latitude e Longitude separadas; o alfinete preenche as duas.
+                            com.bragro.mobile.ui.theme.NomeAoLado("Localização", acoes = {
+                                com.bragro.mobile.ui.basededados.LocalizacaoBotoes(onLocal = { v ->
+                                    val partes = v.split(",")
+                                    p.lat = partes.getOrNull(0)?.trim().orEmpty()
+                                    p.lng = partes.getOrNull(1)?.trim().orEmpty()
+                                }, onAviso = { erro = it })
+                            }) {}
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Latitude") { OutlinedTextField(value = p.lat, onValueChange = { p.lat = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
+                                Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Longitude") { OutlinedTextField(value = p.lng, onValueChange = { p.lng = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
+                            }
                         }
                     }
                 }

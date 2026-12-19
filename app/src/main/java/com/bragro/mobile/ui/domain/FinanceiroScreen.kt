@@ -872,19 +872,14 @@ fun FinanceiroScreen(
     }
 
     if (recordPendingDelete != null) {
-        AlertDialog(
-            onDismissRequest = { recordPendingDelete = null },
-            title = { Text("Excluir registro?") },
-            text = { Text("Essa ação não pode ser desfeita.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteRecord("financeiro", recordPendingDelete!!)
-                    recordPendingDelete = null
-                }) { Text("Excluir") }
+        ConfirmarJanela(
+            titulo = "Excluir registro?",
+            texto = "Essa ação não pode ser desfeita.",
+            onConfirmar = {
+                viewModel.deleteRecord("financeiro", recordPendingDelete!!)
+                recordPendingDelete = null
             },
-            dismissButton = {
-                TextButton(onClick = { recordPendingDelete = null }) { Text("Cancelar") }
-            },
+            onCancelar = { recordPendingDelete = null },
         )
     }
     // Diálogo de leitura do ícone "Ver" -- mesmo padrão do módulo genérico

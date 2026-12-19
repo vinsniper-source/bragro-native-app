@@ -516,13 +516,13 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
             // linha por causa do seletor de calendário (precisa de mais
             // espaço horizontal pro ícone).
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) { // v491 -- um campo por linha
                     OutlinedTextField(
                         value = viewModel.noPedido,
                         onValueChange = { viewModel.noPedido = it },
                         label = { Text("Nº do pedido *") },
                         placeholder = { Text("Ex.: 12345") },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         colors = appFieldColors(),
                     )
                     OutlinedTextField(
@@ -530,14 +530,14 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                         onValueChange = { viewModel.nf = it },
                         label = { Text("NF") },
                         placeholder = { Text("Opcional") },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         colors = appFieldColors(),
                     )
                 }
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) { // v491 -- um campo por linha
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         StringDropdown(
                             label = "Setor",
                             value = lookupLabel(setoresOptions, viewModel.setor),
@@ -548,7 +548,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                             onCreate = { raw -> viewModel.quickCreateLookupOption("setores", raw) { value -> value?.let { viewModel.setor = it } } },
                         )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         StringDropdown(
                             label = "Fornecedor",
                             value = lookupLabel(fornecedoresOptions, viewModel.fornecedor),
@@ -562,8 +562,8 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                 }
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) { // v491 -- um campo por linha
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         StringDropdown(
                             label = "Safra",
                             value = lookupLabel(safrasOptions, viewModel.safra),
@@ -574,7 +574,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                             onCreate = { raw -> viewModel.quickCreateLookupOption("safras", raw) { value -> value?.let { viewModel.safra = it } } },
                         )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         StringDropdown(
                             label = "Cultura",
                             value = lookupLabel(culturasOptions, viewModel.cultura),

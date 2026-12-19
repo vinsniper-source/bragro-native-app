@@ -1,5 +1,8 @@
 package com.bragro.mobile.ui.theme
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.shadow
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -32,14 +35,24 @@ fun IconeBalao(info: String?, modifier: Modifier = Modifier, conteudo: @Composab
     Box(modifier.clickable { aberto = !aberto }) {
         conteudo()
         if (aberto) Popup(alignment = Alignment.TopStart, offset = IntOffset(0, 64), onDismissRequest = { aberto = false }) {
+            val (fundoB, textoB) = balaoCores()
             Text(
                 info,
-                color = Color.White,
+                color = textoB,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.widthIn(max = 260.dp)
-                    .background(Color(0xFF1D2420), RoundedCornerShape(8.dp))
+                    .shadow(4.dp, RoundedCornerShape(8.dp)).background(fundoB, RoundedCornerShape(8.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp),
             )
         }
     }
+}
+
+
+/** v491 (plataforma v542) -- balões de todo o app: no claro fundo branco e letra preta;
+ * no escuro o contrário (fundo preto e letra branca). Retorna (fundo, texto). */
+@Composable
+fun balaoCores(): Pair<Color, Color> {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (dark) Color(0xFF0B0C0B) to Color.White else Color.White to Color(0xFF111111)
 }

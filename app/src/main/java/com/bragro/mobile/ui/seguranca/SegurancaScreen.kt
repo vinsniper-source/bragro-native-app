@@ -1,5 +1,11 @@
 package com.bragro.mobile.ui.seguranca
 
+import androidx.compose.material.icons.outlined.Edit
+
+import androidx.compose.material.icons.outlined.Delete
+
+import androidx.compose.material.icons.outlined.AddCircleOutline
+
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Lock
@@ -735,9 +741,20 @@ private fun AuditLogsCard(auditLogs: kotlinx.serialization.json.JsonArray?) {
             val action = a["action"]?.jsonPrimitive?.contentOrNull ?: ""
             val domainId = a["domainId"]?.jsonPrimitive?.contentOrNull ?: ""
             val createdAt = a["createdAt"]?.jsonPrimitive?.contentOrNull
-            Row(modifier = Modifier.padding(vertical = 3.dp)) {
+            // v491 (plataforma v535/v539) -- ação em ícone (＋ verde, lápis amarelo, lixeira laranja),
+            // módulo com o nome em português ("Outros cadastros" quando não há tradução).
+            Row(modifier = Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                val (icAcao, corAcao, rotAcao) = when (action.uppercase()) {
+                    "INSERT", "CREATE" -> Triple(androidx.compose.material.icons.Icons.Outlined.AddCircleOutline, com.bragro.mobile.ui.domain.corStatus(0), "Criou")
+                    "DELETE" -> Triple(androidx.compose.material.icons.Icons.Outlined.Delete, com.bragro.mobile.ui.domain.corStatus(2), "Excluiu")
+                    else -> Triple(androidx.compose.material.icons.Icons.Outlined.Edit, com.bragro.mobile.ui.domain.corStatus(1), "Alterou")
+                }
+                com.bragro.mobile.ui.theme.IconeBalao(rotAcao) {
+                    androidx.compose.material3.Icon(icAcao, contentDescription = rotAcao, tint = corAcao, modifier = Modifier.padding(end = 8.dp).size(18.dp))
+                }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("$userEmail · $action · $domainId", style = MaterialTheme.typography.bodySmall)
+                    Text(nomeModuloHistorico(domainId), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                    Text(userEmail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(formatIso(createdAt), style = MaterialTheme.typography.labelSmall)
             }
@@ -780,3 +797,33 @@ private fun nomeAparelho(ua: String): String {
 private object NovoUsuarioPedido {
     var aberto by androidx.compose.runtime.mutableStateOf(false)
 }
+
+
+/** v491 (plataforma v535) -- nome em português do módulo/cadastro no Histórico. */
+private val NOMES_HISTORICO = mapOf(
+    "financeiro" to "Financeiro", "pedidos" to "Pedidos", "estoque" to "Estoque", "safra" to "Atividades",
+    "planejamentosafra" to "Planejamento de Safra", "colheita" to "Colheita", "romaneios" to "Romaneios",
+    "cotacoesfornecedores" to "Cotações de Fornecedores", "contratos" to "Contratos", "inventario" to "Inventário (Ativos)",
+    "frota" to "Frota", "rh" to "RH", "receituarios" to "Receituários", "pragas" to "Pragas",
+    "controleinterno" to "Controle Interno", "clima" to "Clima", "caixainterno" to "Caixa Interno",
+    "cobrancas" to "Cobranças", "nfse" to "NFS-e", "pecuaria" to "Pecuária", "pastagem" to "Pastagem",
+    "maodeobra" to "Mão de Obra", "pivos" to "Pivôs de Irrigação", "silos" to "Silos",
+    "organization" to "Organização", "platformInvoice" to "Fatura da plataforma", "appRelease" to "Versão do app", "profile" to "Perfil",
+    "membership" to "Acesso de membro", "accessLog" to "Acessos", "auditLog" to "Histórico", "recordLastEdit" to "Última edição",
+    "notification" to "Notificação", "device" to "Aparelho", "farm" to "Fazenda", "lookupOption" to "Base de Dados (listas)",
+    "lookupOptionExclusion" to "Base de Dados (itens removidos)", "notice" to "Aviso", "financeiroRecord" to "Financeiro", "pedido" to "Pedidos",
+    "estoqueMovimento" to "Estoque", "safraRegistro" to "Atividades (Safra)", "romaneio" to "Romaneios", "cotacaoFornecedor" to "Cotações de Fornecedores",
+    "contrato" to "Contratos", "inventarioItem" to "Inventário (Ativos)", "frotaRegistro" to "Frota", "rhColaborador" to "RH",
+    "receituario" to "Receituários", "praga" to "Pragas", "climaRegistro" to "Clima", "caixaInternoRegistro" to "Caixa Interno",
+    "pecuariaRegistro" to "Pecuária", "pastagemRegistro" to "Pastagem", "maoDeObraRegistro" to "Mão de Obra", "partner" to "Parceiro",
+    "invoice" to "Nota fiscal", "invoiceItem" to "Item da nota fiscal", "orcamento" to "Orçamentos", "orcamentoItem" to "Item do orçamento",
+    "cobranca" to "Cobranças", "droneRecord" to "Drone", "fieldBoundary" to "Contorno de talhão",
+    "prescricaoTaxaVariavel" to "Prescrição / Taxa Variável", "providerIntegration" to "Prestadora", "pivo" to "Pivôs de Irrigação",
+    "pivoTelemetriaLog" to "Leitura do pivô", "silo" to "Silos", "siloLeitura" to "Leitura do silo", "cotacaoCache" to "Cotações de mercado",
+    "limiteAcesso" to "Limite de acesso", "securityEvent" to "Evento de segurança", "erroRegistro" to "Erro registrado",
+    "climaDiario" to "Clima diário", "pushSubscription" to "Notificação no navegador", "user" to "Usuário", "invite" to "Convite",
+    "certificado" to "Certificado digital", "lcdpr" to "Dados do produtor rural",
+)
+
+private fun nomeModuloHistorico(id: String): String =
+    NOMES_HISTORICO[id] ?: NOMES_HISTORICO[id.replaceFirstChar { it.lowercase() }] ?: "Outros cadastros"

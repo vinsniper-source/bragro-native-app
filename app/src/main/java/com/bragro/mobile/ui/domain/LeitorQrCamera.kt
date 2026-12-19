@@ -2,6 +2,8 @@
 
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.CheckCircle
+
 import android.content.Context
 import android.graphics.SurfaceTexture
 import android.hardware.Camera
@@ -216,7 +218,7 @@ fun LeitorQrCameraDialog(
                         Box(
                             Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                             contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                        ) { Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                         Column {
                             Text(lido ?: "", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Text("Frota lida — voltando ao abastecimento…", color = Color(0xFF555555), fontSize = 13.sp)

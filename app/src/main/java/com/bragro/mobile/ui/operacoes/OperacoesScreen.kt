@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.operacoes
 
+import androidx.compose.material.icons.outlined.CheckCircle
+
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.outlined.Timeline
@@ -616,7 +618,7 @@ private fun OperacaoCard(
                                                 },
                                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                             ) {
-                                                Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(14.dp))
+                                                Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp))
                                                 Text(if (revisado) " Revisada · revisar e editar de novo" else " Revisar e editar", style = MaterialTheme.typography.labelMedium)
                                             }
                                         }

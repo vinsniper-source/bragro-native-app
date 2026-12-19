@@ -142,10 +142,10 @@ private fun SeloIcone(texto: String, cor: Color, ok: Boolean, info: String = tex
     ) {
         Text(
             info.ifBlank { if (ok) "Tudo certo." else "Precisa de atenção." },
-            color = Color.White,
+            color = com.bragro.mobile.ui.theme.balaoCores().second,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.widthIn(max = 260.dp)
-                .background(Color(0xFF1D2420), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                .background(com.bragro.mobile.ui.theme.balaoCores().first, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                 .padding(horizontal = 10.dp, vertical = 8.dp),
         )
     }
@@ -495,7 +495,7 @@ private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewMode
                                 androidx.compose.material3.OutlinedButton(border = null, onClick = { viewModel.prorrogar(orgId, 7) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+7 dias") }
                                 androidx.compose.material3.OutlinedButton(border = null, onClick = { viewModel.prorrogar(orgId, 15) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+15 dias") }
                                 androidx.compose.material3.IconButton(onClick = { viewModel.ativar(orgId) }, enabled = ocupado == null) {
-                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Check, contentDescription = "Ativar plano", tint = MaterialTheme.colorScheme.primary)
+                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Ativar plano", tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }

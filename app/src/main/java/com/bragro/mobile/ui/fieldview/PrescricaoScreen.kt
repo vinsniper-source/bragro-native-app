@@ -507,8 +507,8 @@ private fun PrescricaoMap(p: PrescricaoData) {
         modifier = Modifier.fillMaxWidth().height(280.dp).padding(vertical = 8.dp),
         factory = { ctx ->
             MapView(ctx).apply {
-                // v1.6.5 (mockup v106c, item 10) -- satélite Esri, igual a Talhões.
-                setTileSource(MapaBRAgro.satelite)
+                // v491 (plataforma v542) -- mapa comum (satélite só no cadastro de Fazendas).
+                setTileSource(MapaBRAgro.fonte)
                 setMultiTouchControls(true)
                 controller.setZoom(15.0)
             }

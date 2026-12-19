@@ -1169,8 +1169,8 @@ private fun BoundariesMap(
         modifier = Modifier.matchParentSize().clipToBounds(),
         factory = { ctx ->
             MapView(ctx).apply {
-                // v1.6.4 (mockup v105, item 8) -- satélite igual à plataforma.
-                MapaBRAgro.aplicarSatelite(this)
+                // v491 (plataforma v542) -- mapa comum; satélite só no cadastro de Fazendas.
+                setTileSource(MapaBRAgro.fonte)
                 MapaBRAgro.credito(this)
                 setMultiTouchControls(true)
                 zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)

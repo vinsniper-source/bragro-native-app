@@ -65,8 +65,8 @@ fun corTomAviso(tom: Int): androidx.compose.ui.graphics.Color = when (tom) {
     else -> MaterialTheme.colorScheme.primary
 }
 
-private val ALTURA_BLOCO = 38.dp // v469 (mockup v498, item 4) -- blocos mais baixos
-private val ESPACO_BLOCO = 12.dp // v481 (mockup aprovado) -- 12 dp entre os blocos de categorias
+private val ALTURA_BLOCO = 48.dp // v491 (plataforma v540) -- mesma altura do bloco de ícones // v469 (mockup v498, item 4) -- blocos mais baixos
+private val ESPACO_BLOCO = 10.dp // v481 (mockup aprovado) -- 12 dp entre os blocos de categorias
 
 private fun iconeCategoria(titulo: String): ImageVector = when (titulo.lowercase()) {
     "dados" -> Icons.Outlined.Storage
@@ -113,15 +113,15 @@ fun BarraCategoriasLista(
                         .height(ALTURA_BLOCO)
                         .then(com.bragro.mobile.ui.theme.haloBloco(forma)) // v478 -- halo discreto em volta
                         .clip(forma)
-                        .background(fundo)
-                        .border(1.dp, corAviso ?: if (on) verde else borda, forma)
+                        .background(if (on) com.bragro.mobile.ui.theme.corTomCampo(0).second else fundo) // v491 -- aberta em verde apagado
+                        .border(1.dp, corAviso ?: borda, forma)
                         .clickable { aberta = if (on) null else i }
                         .padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // v478 (mockup 6) -- com aviso laranja, ícone, nome e contador ficam laranja.
-                    val corTexto = corAviso ?: texto
+                    val corTexto = corAviso ?: if (on) verde else texto
                     Icon(iconeCategoria(t), contentDescription = null, tint = corTexto, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(5.dp))
                     Text(t, color = corTexto, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

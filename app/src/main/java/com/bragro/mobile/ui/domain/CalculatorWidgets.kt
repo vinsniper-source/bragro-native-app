@@ -74,15 +74,17 @@ fun fmtCalcBrl(n: Double?): String {
 
 @Composable
 fun CalcNumField(label: String, unit: String? = null, field: CalcFieldState) {
-    OutlinedTextField(
-        value = field.text,
-        onValueChange = { field.text = it },
-        label = { Text(if (unit != null) "$label ($unit)" else label) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-        colors = appFieldColors(),
-    )
+    // v491 (plataforma v545) -- nome em cima e o campo embaixo, um por linha (igual ao formulário).
+    com.bragro.mobile.ui.theme.NomeAoLado(if (unit != null) "$label ($unit)" else label) {
+        OutlinedTextField(
+            value = field.text,
+            onValueChange = { field.text = it },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            colors = appFieldColors(),
+        )
+    }
 }
 
 // Preenchimento igual ao dos campos manuais ao lado (CalcNumField, agora
@@ -129,9 +131,10 @@ fun CalcCard(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Strin
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // v239 (mockup aprovado) -- ícone e título em verde, com mais espaço até os campos.
-            Row(modifier = Modifier.padding(bottom = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = 20.dp)
-                Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Row(modifier = Modifier.padding(bottom = 2.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // v491 (plataforma v539/v545) -- cada calculadora com o seu ícone, título na cor do texto.
+                com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 20.dp)
+                Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             }
             content()
         }
@@ -182,6 +185,11 @@ fun CalculatorsCard(domainId: String, showHeader: Boolean = true) {
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
+                    // v491 (plataforma v539) -- ícone da calculadora no título do bloco.
+                    if (!showHeader) Row(Modifier.padding(start = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Calculate, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
+                        Text(" Calculadoras", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    }
                     when (domainId) {
                         "safra" -> SafraCalculators()
                         "colheita" -> ColheitaCalculators()

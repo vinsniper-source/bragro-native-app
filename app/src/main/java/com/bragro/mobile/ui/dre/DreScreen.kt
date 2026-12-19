@@ -1,5 +1,9 @@
 package com.bragro.mobile.ui.dre
 
+import androidx.compose.material.icons.outlined.TrendingDown
+
+import androidx.compose.material.icons.outlined.TrendingUp
+
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.outlined.RequestQuote
 import androidx.compose.foundation.layout.width
@@ -129,6 +133,8 @@ class DreViewModel(app: Application) : AndroidViewModel(app) {
     var expandedFarmIds = mutableStateOf<Set<String>>(emptySet())
         private set
 
+    private var abriuFazendas = false
+
     fun toggleFarm(farmId: String) {
         expandedFarmIds.value = if (farmId in expandedFarmIds.value) expandedFarmIds.value - farmId else expandedFarmIds.value + farmId
     }
@@ -147,7 +153,14 @@ class DreViewModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             repository.observeCached().collectLatest { entity ->
-                if (entity != null) dre.value = repository.parse(entity)
+                if (entity != null) {
+                    dre.value = repository.parse(entity)
+                    // v491 (plataforma v539/v542) -- o DRE já abre por fazenda (detalhe à mostra).
+                    if (!abriuFazendas) dre.value?.porFazenda?.takeIf { it.isNotEmpty() }?.let { lista ->
+                        abriuFazendas = true
+                        expandedFarmIds.value = lista.map { it.farmId }.toSet()
+                    }
+                }
             }
         }
         refresh()
@@ -396,18 +409,19 @@ private fun FarmCard(f: DreFazendaData, arvore: List<DreRamoItemData>, expanded:
                 // Selo LUCRO/PREJUÍZO (padrão da plataforma) -- verde/laranja, nunca vermelho.
                 val lucro = f.margem >= 0
                 val corSelo = if (lucro) com.bragro.mobile.ui.domain.corSucesso() else com.bragro.mobile.ui.domain.corAtencao()
-                Text(
-                    if (lucro) "lucro" else "prejuízo", // v275 (mockup v330) -- sem fundo, minúsculas
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = corSelo,
-                    modifier = Modifier.padding(end = 6.dp),
-                )
+                // v491 (plataforma v539) -- lucro/prejuízo vira ícone (toque mostra o nome).
+                com.bragro.mobile.ui.theme.IconeBalao(if (lucro) "Lucro" else "Prejuízo") {
+                    androidx.compose.material3.Icon(
+                        if (lucro) androidx.compose.material.icons.Icons.Outlined.TrendingUp else androidx.compose.material.icons.Icons.Outlined.TrendingDown,
+                        contentDescription = if (lucro) "Lucro" else "Prejuízo", tint = corSelo,
+                        modifier = Modifier.padding(end = 6.dp).size(22.dp),
+                    )
+                }
                 com.bragro.mobile.ui.domain.CantoL(expanded, onClick = onToggle)
             }
             // v42 -- recolhido mostra só o nome, a área e o selo.
             if (expanded) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+            Spacer(Modifier.height(8.dp)) // v491 -- detalhe no mesmo branco, sem faixas
             Row { Text("Custo total: "); Text(formatMoneyBrl(f.custoTotal), fontWeight = FontWeight.Bold) }
             Row { Text("Custo/ha: "); Text(formatMoneyBrl(f.custoPorHa), fontWeight = FontWeight.Bold) }
             if (f.custoPorSc != null) {
@@ -417,7 +431,7 @@ private fun FarmCard(f: DreFazendaData, arvore: List<DreRamoItemData>, expanded:
                 Row { Text("Custo/ton: "); Text(formatMoneyBrl(f.custoPorTon), fontWeight = FontWeight.Bold) }
             }
             Row { Text("Receita total: "); Text(formatMoneyBrl(f.receitaTotal), fontWeight = FontWeight.Bold) }
-            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+            Spacer(Modifier.height(8.dp)) // v491 -- detalhe no mesmo branco, sem faixas
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Margem", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
@@ -428,7 +442,7 @@ private fun FarmCard(f: DreFazendaData, arvore: List<DreRamoItemData>, expanded:
                 )
             }
             if (arvore.isNotEmpty()) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                Spacer(Modifier.height(8.dp)) // v491 -- detalhe no mesmo branco, sem faixas
                 Text("Detalhamento de custos", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 Column(modifier = Modifier.padding(top = 4.dp)) {
                     arvore.forEach { ramo -> DreTreeNode(ramo, 0) }

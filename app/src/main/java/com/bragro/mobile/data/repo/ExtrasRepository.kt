@@ -22,6 +22,8 @@ data class ExtrasRequest(
     val senha: String? = null,
     val value: String? = null,
     val itens: List<Map<String, String>>? = null,
+    // v491 -- RH: 🔓 deixar sem senha (30 dias), igual à plataforma.
+    val semSenha: Boolean? = null,
 )
 
 @Serializable
@@ -42,10 +44,11 @@ class ExtrasRepository(context: Context) {
         senha: String? = null,
         value: String? = null,
         itens: List<Map<String, String>>? = null,
+        semSenha: Boolean? = null,
     ): Result<JsonElement?> {
         val tokens = tokenStore.current() ?: return Result.failure(IllegalStateException("Sessão expirada. Entre novamente."))
         var (accessToken, refreshToken) = tokens
-        fun body() = ExtrasRequest(accessToken, refreshToken, action, safra, cultura, id, domainId, campo, ligado, senha, value, itens)
+        fun body() = ExtrasRequest(accessToken, refreshToken, action, safra, cultura, id, domainId, campo, ligado, senha, value, itens, semSenha)
         return try {
             var response = NetworkModule.mobileApi.extras(body())
             if (response.code() == 401) {

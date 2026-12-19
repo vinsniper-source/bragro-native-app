@@ -52,6 +52,9 @@ import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.PlaylistAdd
+import androidx.compose.material.icons.outlined.PlaylistRemove
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -730,9 +733,11 @@ fun DomainListScreen(
                                         }
                                     }
                                 }
-                                "pecuaria" -> atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (balança/RFID Bluetooth)") { showIntegracaoDialog = true }
+                                // v491 (plataforma v536) -- prestadora (balança/RFID) só em Rebanho e Peso e Confino.
+                                "pecuaria" -> if ((Submodulos.atual["pecuaria"] ?: "rebanho") in setOf("rebanho", "pesagens")) atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (balança/RFID Bluetooth)") { showIntegracaoDialog = true }
                                 // v473 (mockup aprovado) -- RH: 👁 pede a senha para mostrar os dados sensíveis.
-                                "rh" -> com.bragro.mobile.ui.domain.CadeadoRhApp(onMudou = { viewModel.refresh(domainId) })
+                                // v491 (plataforma v539) -- o cadeado do RH saiu da barra: fica só dentro do registro.
+                                "rh" -> {}
                                 "colheita" -> if (onOpenColheitaQr != null) atalho(com.bragro.mobile.ui.domain.IconesVazados.QrCode, "QR Code de Rastreabilidade", onOpenColheitaQr)
                                 // v468 (mockup v497, item 6) -- Estoque sem ⚡ e sem Físico x Fiscal no topo
                                 // (o ⚡ é dos Silos; o Físico x Fiscal foi para a lista de Operações).
@@ -1913,47 +1918,36 @@ fun DomainListScreen(
     // Confirmação antes de excluir -- ação destrutiva, pedido implícito de
     // segurança (excluir não pode ser desfeito depois de sincronizar).
     lancPedidoPendingDelete?.let { l ->
-        AlertDialog(
-            onDismissRequest = { lancPedidoPendingDelete = null },
-            title = { Text("Excluir ${l.titulo}?") },
-            text = { Text("Exclui ${l.linhas.size} itens e as entradas no Estoque.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    l.linhas.mapNotNull { it["id"] }.forEach { viewModel.deleteRecord(domainId, it) }
-                    lancPedidoPendingDelete = null
-                }) { Text("Excluir") }
+        ConfirmarJanela(
+            titulo = "Excluir ${l.titulo}?",
+            texto = "Exclui ${l.linhas.size} itens e as entradas no Estoque.",
+            onConfirmar = {
+                l.linhas.mapNotNull { it["id"] }.forEach { viewModel.deleteRecord(domainId, it) }
+                lancPedidoPendingDelete = null
             },
-            dismissButton = { TextButton(onClick = { lancPedidoPendingDelete = null }) { Text("Cancelar") } },
+            onCancelar = { lancPedidoPendingDelete = null },
         )
     }
     osPendingDelete?.let { os ->
-        AlertDialog(
-            onDismissRequest = { osPendingDelete = null },
-            title = { Text("Excluir ${os.titulo}?") },
-            text = { Text("Exclui ${os.itens.size} itens e devolve ao Estoque.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    os.itens.mapNotNull { it["id"] }.forEach { viewModel.deleteRecord(domainId, it) }
-                    osPendingDelete = null
-                }) { Text("Excluir") }
+        ConfirmarJanela(
+            titulo = "Excluir ${os.titulo}?",
+            texto = "Exclui ${os.itens.size} itens e devolve ao Estoque.",
+            onConfirmar = {
+                os.itens.mapNotNull { it["id"] }.forEach { viewModel.deleteRecord(domainId, it) }
+                osPendingDelete = null
             },
-            dismissButton = { TextButton(onClick = { osPendingDelete = null }) { Text("Cancelar") } },
+            onCancelar = { osPendingDelete = null },
         )
     }
     if (recordPendingDelete != null) {
-        AlertDialog(
-            onDismissRequest = { recordPendingDelete = null },
-            title = { Text("Excluir registro?") },
-            text = { Text("Essa ação não pode ser desfeita.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteRecord(domainId, recordPendingDelete!!)
-                    recordPendingDelete = null
-                }) { Text("Excluir") }
+        ConfirmarJanela(
+            titulo = "Excluir registro?",
+            texto = "Essa ação não pode ser desfeita.",
+            onConfirmar = {
+                viewModel.deleteRecord(domainId, recordPendingDelete!!)
+                recordPendingDelete = null
             },
-            dismissButton = {
-                TextButton(onClick = { recordPendingDelete = null }) { Text("Cancelar") }
-            },
+            onCancelar = { recordPendingDelete = null },
         )
     }
     // Resultado de "Emitir NFS-e" -- pode ser sucesso (AUTORIZADA), "ainda
@@ -1982,9 +1976,34 @@ fun DomainListScreen(
         // nullable, visível na função inteira) direto, com fallback.
         val viewedConfig = config
         val viewedRecord = records.firstOrNull { it["id"] == recordBeingViewed }
+        // v491 (plataforma v543/v544) -- Histórico e Ver mais viram ícones na linha do título.
+        var verHistorico by remember(recordBeingViewed) { mutableStateOf(false) }
+        var verTudoView by remember(recordBeingViewed) { mutableStateOf(false) }
+        val camposViewTotal = if (viewedRecord == null || viewedConfig == null || domainId == "rh") 0
+            else viewedConfig.columns.count { it.type != "textarea" && !viewedRecord[it.key].isNullOrBlank() }
+        val ocultosView = (camposViewTotal - LIMITE_VIEW).coerceAtLeast(0)
         AlertDialog(
             onDismissRequest = { recordBeingViewed = null },
-            title = { TituloJanela(viewedConfig?.label ?: domainId, onFechar = { recordBeingViewed = null }) {
+            title = { TituloJanela("Ver · " + (viewedConfig?.label ?: domainId), onFechar = { recordBeingViewed = null }, divisoria = true) {
+                    // v491 (plataforma v543) -- status do registro em ícone (toque mostra o texto).
+                    val colStatus = viewedConfig?.columns?.firstOrNull { isStatusLikeColumn(it.key) && !viewedRecord?.get(it.key).isNullOrBlank() }
+                    if (viewedRecord != null && colStatus != null) {
+                        val txt = displayValueFor(colStatus.key, viewedRecord[colStatus.key].orEmpty(), colStatus.type)
+                        val tom = when (statusTone(txt)) { Tone.GOOD -> 0; Tone.WARN -> 1; Tone.BAD -> 2; null -> 3 }
+                        com.bragro.mobile.ui.theme.IconeBalao("${colStatus.label}: ${exibirTexto(txt)}", Modifier.padding(horizontal = 10.dp)) { IconeStatus(tom, size = 22.dp, descricao = txt) }
+                    }
+                    if (viewedRecord?.get("id")?.startsWith("local") == false) IconButton(onClick = { verHistorico = !verHistorico }) {
+                        IconeNegrito(Icons.Outlined.History, contentDescription = "Histórico", tint = if (verHistorico) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, size = 22.dp)
+                    }
+                    if (ocultosView > 0) IconButton(onClick = { verTudoView = !verTudoView }) {
+                        Box {
+                            IconeNegrito(if (verTudoView) Icons.Outlined.PlaylistRemove else Icons.Outlined.PlaylistAdd, contentDescription = if (verTudoView) "Ver menos" else "Ver mais", tint = if (verTudoView) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, size = 22.dp)
+                            if (!verTudoView) Text(
+                                "$ocultosView", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-5).dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)).padding(horizontal = 4.dp),
+                            )
+                        }
+                    }
                     // v1.6.59 (site v302) -- Copiar para um novo lançamento, ✕ fechar.
                     // v438 -- RH: ✎ editar direto da ficha.
                     // v441 -- RH: 🖨 imprimir e PDF da ficha (folha deitada).
@@ -1998,7 +2017,7 @@ fun DomainListScreen(
                             IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf, contentDescription = "PDF", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                         }
                     }
-                    if (viewedRecord != null && domainId == "rh") IconButton(onClick = { val id = recordBeingViewed; recordBeingViewed = null; id?.let { onEditRecord(it) } }) {
+                    if (viewedRecord != null) IconButton(onClick = { val id = recordBeingViewed; recordBeingViewed = null; id?.let { onEditRecord(it) } }) { // v491 -- editar em todos os módulos
                         IconeNegrito(Icons.Outlined.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                     }
                     if (viewedRecord != null) IconButton(onClick = {
@@ -2032,7 +2051,7 @@ fun DomainListScreen(
                         // que não aparecem na tabela), em duas colunas.
                         // v438 (mockup aprovado) -- RH: ficha organizada no lugar da lista de campos.
                         if (domainId == "rh") FichaRhConteudo(viewedRecord, viewedConfig.columns)
-                        val visiveis = if (domainId == "rh") emptyList() else ordem.filter { !viewedRecord[it.key].isNullOrBlank() }
+                        val visiveis = if (domainId == "rh") emptyList() else ordem.filter { !viewedRecord[it.key].isNullOrBlank() }.let { if (verTudoView) it else it.take(LIMITE_VIEW) }
                         fun secaoDe(c: com.bragro.mobile.data.model.ColumnConfig): String {
                             if (!c.computed) return secaoDoCampo(c.key, domainId)
                             val i = ordem.indexOf(c)
@@ -2086,7 +2105,7 @@ fun DomainListScreen(
                         // v452 (mockups v449/v453 aprovados) -- 🕘 Histórico: quem, quando e o que mudou.
                         // v452 (mockup v453 aprovado, item 4) -- rastreabilidade do lote no Romaneio.
                         if (domainId == "romaneios") viewedRecord["id"]?.takeIf { !it.startsWith("local") }?.let { rid -> RastreioLoteBloco(rid) }
-                        viewedRecord["id"]?.takeIf { !it.startsWith("local") }?.let { rid -> HistoricoLancamento(domainId, rid) }
+                        viewedRecord["id"]?.takeIf { !it.startsWith("local") }?.let { rid -> if (verHistorico) HistoricoLancamento(domainId, rid) }
                         // v1.6.23 (mockup v128c, item 4) -- Safra/Pedidos: todos os itens da
                         // mesma O.S. / do mesmo lançamento do pedido, com os totais.
                         if (domainId == "safra" || domainId == "pedidos") {
@@ -2136,14 +2155,16 @@ fun DomainListScreen(
     }
 
     if (expandedBlocks["charts"] == true) {
+        // v491 (plataforma v542) -- cada categoria (submódulo) com os seus gráficos.
+        val subGraf = Submodulos.doModulo(domainId)?.let { subs -> subs.firstOrNull { it.id == Submodulos.atual[domainId] } ?: subs.firstOrNull() }
         AlertDialog(
             onDismissRequest = { expandedBlocks["charts"] = false },
             modifier = Modifier.fillMaxWidth(0.96f),
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
-            title = { com.bragro.mobile.ui.domain.TituloJanela("Gráficos · ${config?.label ?: domainId}", onFechar = { expandedBlocks["charts"] = false }) }, // v276 (mockup v333) -- ✕ no título
+            title = { com.bragro.mobile.ui.domain.TituloJanela("Gráficos · ${subGraf?.label ?: config?.label ?: domainId}", onFechar = { expandedBlocks["charts"] = false }) }, // v276 (mockup v333) -- ✕ no título
             text = {
                 Column(modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
-                    ModuleChartsCard(domainId, showHeader = false)
+                    ModuleChartsCard(domainId, showHeader = false, sub = subGraf?.id)
                 }
             },
             confirmButton = {},
@@ -2928,10 +2949,14 @@ private fun conteudoNulo(domainId: String) = domainId != "financeiro"
 
 
 /** v452 (mockups v449/v453 aprovados) -- 🕘 Histórico do lançamento (janela "Ver"). */
+/** v491 -- limite de campos da janela Ver antes do "Ver mais" (igual à plataforma). */
+private const val LIMITE_VIEW = 15
+
 @Composable
 private fun HistoricoLancamento(domainId: String, recordId: String) {
     val context = LocalContext.current
-    var aberto by remember(recordId) { mutableStateOf(false) }
+    // v491 (plataforma v544) -- abre pelo ícone 🕘 da linha do título; aqui só a lista.
+    val aberto = true
     var itens by remember(recordId) { mutableStateOf<List<com.bragro.mobile.data.model.HistoricoItem>?>(null) }
     var carregou by remember(recordId) { mutableStateOf(false) }
     LaunchedEffect(aberto) {
@@ -2942,11 +2967,10 @@ private fun HistoricoLancamento(domainId: String, recordId: String) {
     }
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Text(
-            "🕘 Histórico", // v480 -- sem setinha
+            "Histórico",
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable { aberto = !aberto }.padding(vertical = 4.dp),
+            modifier = Modifier.padding(vertical = 4.dp),
         )
         if (aberto) {
             val lista = itens

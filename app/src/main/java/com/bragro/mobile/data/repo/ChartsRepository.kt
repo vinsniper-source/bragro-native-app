@@ -22,16 +22,16 @@ import kotlinx.serialization.json.booleanOrNull
 class ChartsRepository(context: Context) {
     private val tokenStore = TokenStore(context)
 
-    suspend fun fetch(domainId: String, safra: String? = null): ModuleChartsResponse? {
+    suspend fun fetch(domainId: String, safra: String? = null, sub: String? = null): ModuleChartsResponse? {
         val tokens = tokenStore.current() ?: return null
         var (accessToken, refreshToken) = tokens
         return try {
-            var response = NetworkModule.mobileApi.moduleCharts(ModuleChartsRequest(accessToken, refreshToken, domainId, safra))
+            var response = NetworkModule.mobileApi.moduleCharts(ModuleChartsRequest(accessToken, refreshToken, domainId, safra, sub))
             if (response.code() == 401) {
                 val newAccess = TokenRefresher.refreshAccessToken(tokenStore, refreshToken)
                 if (newAccess != null) {
                     accessToken = newAccess
-                    response = NetworkModule.mobileApi.moduleCharts(ModuleChartsRequest(accessToken, refreshToken, domainId, safra))
+                    response = NetworkModule.mobileApi.moduleCharts(ModuleChartsRequest(accessToken, refreshToken, domainId, safra, sub))
                 }
             }
             val body = response.body()

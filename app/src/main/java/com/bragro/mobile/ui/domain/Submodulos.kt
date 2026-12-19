@@ -122,19 +122,21 @@ fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modi
         // v490 (mockup A1) -- umaLinha: todas as opções na mesma linha (ex.: Sem ajuste | + Juros | − Desc.).
         val porLinha = if (empilhar) 1 else if (umaLinha) opcoes.size.coerceAtLeast(1) else 2
         opcoes.chunked(porLinha).forEach { linha ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // v491 (plataforma v542) -- sem divisória vertical entre os blocos; só o espaço.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (i in 0 until porLinha) {
-                    if (i >= 1) Box(Modifier.padding(horizontal = 6.dp).width(1.5.dp).height(22.dp).background(divisoria))
                     val o = linha.getOrNull(i)
                     if (o == null) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); continue }
                     val ativo = marcadas?.contains(o.id) ?: (o.id == selecionada)
                     val (corTexto, fundo) = when {
                         ativo && o.id in laranja -> com.bragro.mobile.ui.theme.corTomCampo(2)
                         ativo -> com.bragro.mobile.ui.theme.corTomCampo(0)
-                        else -> cs.onSurface to com.bragro.mobile.ui.theme.fundoCampo(false)
+                        // v491 (plataforma v540, regra do app: abas com traço viram blocos) -- não
+                        // escolhida = bloco branco com sombra suave; escolhida = verde apagado.
+                        else -> cs.onSurface to com.bragro.mobile.ui.theme.blocoCor()
                     }
                     Row(
-                        Modifier.weight(1f).clip(forma).background(fundo, forma).clickable { onSelect(o.id) }.padding(horizontal = if (porLinha > 2) 4.dp else 8.dp, vertical = 9.dp),
+                        Modifier.weight(1f).heightIn(min = 46.dp).then(if (ativo) Modifier else com.bragro.mobile.ui.theme.haloBloco(forma)).clip(forma).background(fundo, forma).clickable { onSelect(o.id) }.padding(horizontal = if (porLinha > 2) 4.dp else 8.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                     ) {
                         if (o.icone != null) {
