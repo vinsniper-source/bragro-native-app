@@ -16,6 +16,7 @@ class BRAgroApplication : Application() {
         com.bragro.mobile.data.ErroReporter.instalar(this)
         com.bragro.mobile.ui.i18n.Idioma.init(this)
         com.bragro.mobile.ui.i18n.MoedaApp.init(this)
+        com.bragro.mobile.data.RhLiberacao.init(this) // v492 -- "deixar sem senha" (30 dias) guardado
         // Tenta esvaziar a fila de sincronizacao pendente toda vez que o app
         // abre (o WorkManager so executa de fato quando ha rede, ver
         // SyncWorker) -- cobre o caso comum de campo: usuario lancou dados

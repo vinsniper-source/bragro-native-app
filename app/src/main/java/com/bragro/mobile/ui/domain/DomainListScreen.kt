@@ -719,10 +719,14 @@ fun DomainListScreen(
                                 // v486 (mockup aprovado, item 1) -- Prioridade (peso da melhor proposta) vale para
                                 // todas as cotações: ícone ao lado do título, fora do novo registro.
                                 "cotacoesfornecedores" -> atalho(androidx.compose.material.icons.Icons.Outlined.Tune, "Prioridade da melhor proposta") { prioridadeAberta = true }
-                                "romaneios" -> if (onOpenRomaneioQuick != null) {
-                                    // v470 (mockup v499, item 5) -- só os ícones da opção escolhida (em Fretes não há balança).
-                                    if (subAtual?.id?.contains("frete") != true) atalho(Icons.Outlined.MonitorWeight, "Romaneio rápido (balança)", onOpenRomaneioQuick)
-                                    atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (balança)") { showIntegracaoDialog = true }
+                                "romaneios" -> {
+                                    if (onOpenRomaneioQuick != null) {
+                                        // v470 (mockup v499, item 5) -- só os ícones da opção escolhida (em Fretes não há balança).
+                                        if (subAtual?.id?.contains("frete") != true) atalho(Icons.Outlined.MonitorWeight, "Romaneio rápido (balança)", onOpenRomaneioQuick)
+                                        atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (balança)") { showIntegracaoDialog = true }
+                                    }
+                                    // v492 (plataforma v528, pendência 1) -- % recalcular descontos, antes do ＋.
+                                    RecalcularDescontosApp(onFeito = { viewModel.refresh(domainId) })
                                 }
                                 "pragas" -> if (onOpenPragaFoto != null) {
                                     // v286 (mockup v362b) -- inseto com a estrela de 4 pontas elevada (IA).

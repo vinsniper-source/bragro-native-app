@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -348,6 +349,8 @@ fun ModuleIconRow(items: List<ModuleIconItem>, onClick: (String) -> Unit) {
  * tem uma contagem diferente e variável; este Layout mede quantos filhos
  * realmente vieram e divide a largura igualmente entre eles.
  */
+private val formaBlocoIcones = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+
 @Composable
 fun EqualWidthBlockRow(modifier: Modifier = Modifier, drawBackground: Boolean = true, divisoriasCurtas: Boolean = false, content: @Composable () -> Unit) {
     // Retângulo reto (SEM cantos arredondados) com fundo preenchido -- pedido
@@ -381,7 +384,9 @@ fun EqualWidthBlockRow(modifier: Modifier = Modifier, drawBackground: Boolean = 
         content = content,
         modifier = modifier
             .fillMaxWidth()
-            .then(if (drawBackground && !solto) Modifier.background(blockBg) else Modifier)
+            // v492 (plataforma v540/v548, pendência 4) -- bloco de ícones no formato das categorias:
+            // branco, cantos arredondados, relevo 3D e divisórias curtas por dentro.
+            .then(if (drawBackground && !solto) com.bragro.mobile.ui.theme.haloBloco(formaBlocoIcones).background(com.bragro.mobile.ui.theme.blocoCor(), formaBlocoIcones) else Modifier)
             // v64 -- divisoriasCurtas: sem borda própria (quem usa já tem a
             // moldura por fora) e linhas curtas centralizadas entre os itens.
             .then(if (solto || divisoriasCurtas) Modifier else Modifier.border(1.dp, androidx.compose.ui.graphics.Color.Transparent)) // v474 -- sem borda cinza
@@ -393,8 +398,8 @@ fun EqualWidthBlockRow(modifier: Modifier = Modifier, drawBackground: Boolean = 
                     val strokeWidthPx = 1.dp.toPx()
                     for (i in 1 until n) {
                         val x = itemWidthPx * i
-                        if (divisoriasCurtas) drawLine(dividerColor, Offset(x, size.height * 0.25f), Offset(x, size.height * 0.75f), strokeWidth = strokeWidthPx)
-                        else drawLine(dividerColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = strokeWidthPx)
+                        // v492 -- sempre a divisória curta (sem linha de ponta a ponta).
+                        drawLine(dividerColor, Offset(x, size.height * 0.28f), Offset(x, size.height * 0.72f), strokeWidth = strokeWidthPx)
                     }
                 }
             },

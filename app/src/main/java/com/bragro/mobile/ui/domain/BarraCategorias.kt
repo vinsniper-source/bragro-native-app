@@ -111,10 +111,10 @@ fun BarraCategoriasLista(
                     modifier = Modifier
                         .weight(1f)
                         .height(ALTURA_BLOCO)
-                        .then(com.bragro.mobile.ui.theme.haloBloco(forma)) // v478 -- halo discreto em volta
+                        .then(com.bragro.mobile.ui.theme.haloBloco(forma, if (on) 0 else -1)) // v492 -- relevo 3D (verde na aberta)
                         .clip(forma)
                         .background(if (on) com.bragro.mobile.ui.theme.corTomCampo(0).second else fundo) // v491 -- aberta em verde apagado
-                        .border(1.dp, corAviso ?: borda, forma)
+                        .then(if (corAviso != null) Modifier.border(1.dp, corAviso, forma) else Modifier)
                         .clickable { aberta = if (on) null else i }
                         .padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.Center,

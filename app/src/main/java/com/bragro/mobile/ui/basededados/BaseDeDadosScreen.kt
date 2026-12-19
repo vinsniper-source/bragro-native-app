@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.basededados
 
+import androidx.compose.material.icons.outlined.CheckCircle
+
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Block
@@ -541,7 +543,12 @@ fun BaseDeDadosScreen(
         if (showDeclineConfirm) {
             AlertDialog(
                 onDismissRequest = { showDeclineConfirm = false },
-                title = { Text("Recusar estes $missingCount item(ns) padrão?") },
+                // v492 (pendência 3) -- ✓ verde e ✕ na linha do título, sem botões de texto.
+                title = {
+                    com.bragro.mobile.ui.domain.TituloJanela("Recusar estes $missingCount item(ns) padrão?", onFechar = { showDeclineConfirm = false }, divisoria = true) {
+                        androidx.compose.material3.IconButton(onClick = { showDeclineConfirm = false; viewModel.declineDefaults() }) { com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Sim, recusar", tint = MaterialTheme.colorScheme.primary, size = 22.dp) }
+                    }
+                },
                 text = {
                     Column {
                         Text("Esses itens deixam de ser sugeridos. Nada é apagado.")
@@ -550,15 +557,7 @@ fun BaseDeDadosScreen(
                         }
                     }
                 },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showDeclineConfirm = false
-                        viewModel.declineDefaults()
-                    }) { Text("Sim, recusar") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showDeclineConfirm = false }) { Text("Cancelar") }
-                },
+                confirmButton = {},
             )
         }
     }

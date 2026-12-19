@@ -95,31 +95,63 @@ private fun greenShadow(shape: Shape): Modifier {
  * finas que vão sumindo), então funciona em qualquer Android e nunca aparece por
  * baixo de um bloco translúcido. */
 @Composable
-fun haloBloco(shape: Shape): Modifier {
+fun haloBloco(shape: Shape, tom: Int = -1): Modifier {
+    // v492 (plataforma v548, mockup blocos3d aprovado) -- todos os blocos em RELEVO (3D): fio fino
+    // em volta, base mais escura embaixo (externo 4 dp, interno 3 dp) e uma sombra curta.
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val base = if (dark) Color.Black else Color(0xFF142819)
-    // v481 (mockup aprovado) -- sombra só no bloco de FORA, bem leve (~3 dp); bloco dentro
-    // de bloco fica só com um fio fino na borda, sem sombra (não soma sombra com sombra).
     val dentro = LocalInsideCard.current
-    val passo = if (dark) 0.14f else 0.03f // v491 -- sombra suave do bloco branco
-    val anel = when {
-        dentro && dark -> Color.White.copy(alpha = 0.07f)
-        dentro -> base.copy(alpha = 0.08f)
-        dark -> Color.White.copy(alpha = 0.035f)
-        else -> base.copy(alpha = 0.05f)
-    }
+    val sombra = if (dark) Color.Black else Color(0xFF142819)
+    // tom 0 = escolhido (aba/categoria/opção aberta): relevo verde.
+    val fio = if (tom == 0) (if (dark) Color(0xFF2F5A43) else Color(0xFFA9CBB7)) else if (dark) Color(0xFF2C322E) else if (dentro) Color(0xFFDDE2DE) else Color(0xFFD3D9D5)
+    val base = if (tom == 0) (if (dark) Color(0xFF14281D) else Color(0xFF7FAE93)) else if (dark) Color(0xFF050605) else if (dentro) Color(0xFFC3CBC5) else Color(0xFFB3BCB6)
+    val baseDp = if (dentro) 3.dp else 4.dp
+    val passo = if (dark) 0.16f else 0.035f
     return Modifier.drawBehind {
-        if (!dentro) {
-            for (i in 2 downTo 1) {
-                val d = i * 1.5f * density
-                translate(-d, -d) {
-                    val o = shape.createOutline(androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d), layoutDirection, this)
-                    drawOutline(o, base.copy(alpha = passo))
-                }
+        val bh = baseDp.toPx()
+        // sombra curta (anéis que vão sumindo, puxados para baixo)
+        for (i in 3 downTo 1) {
+            val d = i * 1.5f * density
+            translate(-d, -d + bh) {
+                val o = shape.createOutline(androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d), layoutDirection, this)
+                drawOutline(o, sombra.copy(alpha = passo))
             }
         }
-        drawOutline(shape.createOutline(size, layoutDirection, this), anel, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        // base mais escura (aparece só embaixo, o fundo do bloco cobre o resto)
+        drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width, size.height + bh), layoutDirection, this), base)
+        // fio fino em volta (metade fica para fora do fundo do bloco = 1 dp visível)
+        drawOutline(shape.createOutline(size, layoutDirection, this), fio, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
     }
+}
+
+/** v492 (plataforma v548, Proposta B) -- campo em relevo: fio + base de 3 dp na cor do tom
+ * (0 verde automático, 1 amarelo atenção, 2 laranja faltando, outro = normal), fundo com luz
+ * em cima e sombra curta. [foco] = contorno verde. Já inclui o fundo do campo. */
+@Composable
+fun campo3d(tom: Int = -1, foco: Boolean = false, enabled: Boolean = true, shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(7.dp)): Modifier {
+    val cs = MaterialTheme.colorScheme
+    val dark = cs.background.luminance() < 0.5f
+    val (fio, base, topo, fundo) = when {
+        foco -> listOf(cs.primary, androidx.compose.ui.graphics.lerp(cs.primary, Color.Black, 0.25f), if (dark) Color(0xFF263029) else Color(0xFFF7FBF8), if (dark) Color(0xFF1F2A23) else Color(0xFFECF4EF))
+        tom == 0 -> if (dark) listOf(Color(0xFF2F5A43), Color(0xFF14281D), Color(0xFF1F3328), Color(0xFF17271E)) else listOf(Color(0xFFA9CBB7), Color(0xFF7FAE93), Color(0xFFF7FBF8), Color(0xFFE8F2EC))
+        tom == 1 -> if (dark) listOf(Color(0xFF5F5226), Color(0xFF2B250F), Color(0xFF332D18), Color(0xFF262112)) else listOf(Color(0xFFE8D48C), Color(0xFFD4B549), Color(0xFFFEFBF1), Color(0xFFF8EFD2))
+        tom == 2 -> if (dark) listOf(Color(0xFF6A4426), Color(0xFF2F1D10), Color(0xFF36261A), Color(0xFF291C13)) else listOf(Color(0xFFEFBD8E), Color(0xFFDF9550), Color(0xFFFEF8F2), Color(0xFFF9E6D4))
+        else -> if (dark) listOf(Color(0xFF3A413C), Color(0xFF0A0B0A), Color(0xFF262B28), Color(0xFF1C201D)) else listOf(Color(0xFFC7CEC9), Color(0xFFAAB3AD), Color(0xFFFFFFFF), Color(0xFFF1F3F2))
+    }
+    val sombra = if (dark) Color.Black.copy(alpha = 0.35f) else Color(0xFF142819).copy(alpha = 0.06f)
+    val a = if (enabled) 1f else 0.6f
+    return Modifier
+        .drawBehind {
+            val bh = 3.dp.toPx()
+            for (i in 2 downTo 1) {
+                val d = i * 1.2f * density
+                translate(-d, -d + bh) {
+                    drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d), layoutDirection, this), sombra)
+                }
+            }
+            drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width, size.height + bh), layoutDirection, this), base.copy(alpha = a))
+        }
+        .border(1.dp, fio.copy(alpha = a), shape)
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(topo.copy(alpha = a), fundo.copy(alpha = a))), shape)
 }
 
 /** Bloco/campo padrão do app (referência: card "Acesso automático via
@@ -465,3 +497,18 @@ fun blocoCor(): Color {
 @Composable
 fun sombraBloco(): androidx.compose.ui.unit.Dp =
     0.dp // v478 -- a separação agora é o halo (haloBloco), igual nos dois modos
+
+/** v492 (plataforma v548) -- bloco colorido (Proposta A) em relevo: fundo bem claro do tom,
+ * fio no tom e base de 3 dp mais forte no tom. tom: 0 verde, 1 amarelo, 2 laranja. */
+@Composable
+fun blocoColorido3d(tom: Int, shape: Shape = RoundedCornerShape(9.dp)): Modifier {
+    val (fundo, fio) = blocoColorido(tom)
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val base = fio.copy(alpha = if (dark) 0.6f else 0.55f)
+    return Modifier
+        .drawBehind {
+            drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width, size.height + 3.dp.toPx()), layoutDirection, this), base)
+        }
+        .border(1.dp, fio, shape)
+        .background(androidx.compose.ui.graphics.lerp(fundo, Color.White, if (dark) 0f else 0.3f), shape)
+}

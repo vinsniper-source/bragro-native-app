@@ -475,18 +475,20 @@ fun FinanceiroItensInlineSection(
             "Local" to (if (viewModel.porItem) "Por item" else com.bragro.mobile.ui.domain.exibirTexto(local, true)),
             "Fornec." to com.bragro.mobile.ui.domain.exibirTexto(entidade, true),
         )
-        val (corAuto, fundoAuto) = com.bragro.mobile.ui.theme.corTomCampo(0)
+        val corAuto = com.bragro.mobile.ui.theme.corTomCampo(0).first
         autos.chunked(1).forEach { par -> // v491 -- um por linha
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 par.forEach { (rot, v) ->
                     // v485 (mockup aprovado) -- rótulo à esquerda e o valor à direita, na mesma linha.
                     Row(
-                        Modifier.weight(1f).height(40.dp).background(fundoAuto, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 12.dp),
+                        // v492 (pendência 8) -- nome à esquerda, valor à direita, relevo verde com ✓.
+                        Modifier.weight(1f).height(38.dp).then(com.bragro.mobile.ui.theme.campo3d(tom = 0)).padding(horizontal = 12.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(rot, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = corAuto, maxLines = 1)
                         Text(v, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
+                        IconeStatus(0, size = 16.dp)
                     }
                 }
             }
@@ -494,7 +496,8 @@ fun FinanceiroItensInlineSection(
         viewModel.linhas.forEachIndexed { i, linha ->
             // v486 (mockup aprovado, item 8) -- título "1º item" com ＋ e 🗑 à direita, na mesma linha.
             // v488 (mockup A1 aprovado) -- cada item num bloco com anel fino; a fazenda é escolhida no bloco Fazendas.
-            Column(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape).padding(horizontal = 12.dp, vertical = 8.dp)) {
+            // v492 -- bloco do item em relevo (interno, 3 dp).
+            Column(Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.haloBloco(shape)).background(com.bragro.mobile.ui.theme.blocoCor(), shape).padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("${i + 1}º item", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     IconButton(onClick = { viewModel.addLinha() }, modifier = Modifier.size(36.dp)) {

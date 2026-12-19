@@ -1198,7 +1198,7 @@ fun DomainFormScreen(
                     if (viewModel.fields[col.key]?.contains("•") == true) {
                         com.bragro.mobile.ui.theme.NomeAoLado(com.bragro.mobile.ui.i18n.Idioma.tr(col.label).replace(Regex("\\s*\\(R\\$\\)"), ""), col.required) {
                             Row(
-                                Modifier.fillMaxWidth().heightIn(min = 38.dp).background(com.bragro.mobile.ui.theme.fundoCampo(false), RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 7.dp),
+                                Modifier.fillMaxWidth().heightIn(min = 38.dp).then(com.bragro.mobile.ui.theme.campo3d()).padding(horizontal = 10.dp, vertical = 7.dp), // v492 -- relevo
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(Icons.Outlined.Lock, contentDescription = "Protegido", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))

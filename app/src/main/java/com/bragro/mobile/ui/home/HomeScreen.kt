@@ -1364,11 +1364,10 @@ fun HomeScreen(
                     if (confirmarRestaurar) {
                         AlertDialog(
                             onDismissRequest = { confirmarRestaurar = false },
-                            title = { Text("Voltar ao layout padrão?") },
-                            text = { Text("Blocos, espaços e ícones do cabeçalho voltam como vieram. Vale para esta conta em qualquer celular.", style = MaterialTheme.typography.bodySmall) },
-                            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmarRestaurar = false }) { Text("Cancelar") } },
-                            confirmButton = {
-                                androidx.compose.material3.TextButton(onClick = {
+                            // v492 (pendência 3) -- ✓ verde e ✕ na linha do título.
+                            title = {
+                                com.bragro.mobile.ui.domain.TituloJanela("Voltar ao layout padrão?", onFechar = { confirmarRestaurar = false }, divisoria = true) {
+                                    androidx.compose.material3.IconButton(onClick = {
                                     confirmarRestaurar = false
                                     run {
                                         run {
@@ -1381,8 +1380,11 @@ fun HomeScreen(
                                             escopoLayout.launch { layoutConta.enviar(null) } // v423 -- volta ao padrão na conta também
                                         }
                                     }
-                                }) { Text("Restaurar", color = com.bragro.mobile.ui.domain.corAtencao(), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
+                                    }) { com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Restaurar", tint = MaterialTheme.colorScheme.primary, size = 22.dp) }
+                                }
                             },
+                            text = { Text("Blocos, espaços e ícones do cabeçalho voltam como vieram. Vale para esta conta em qualquer celular.", style = MaterialTheme.typography.bodySmall) },
+                            confirmButton = {},
                         )
                     }
                     if (selIc != null) {
@@ -1671,8 +1673,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 8.dp)
-                                .background(com.bragro.mobile.ui.theme.blocoColorido(2).first, RoundedCornerShape(8.dp))
-                                .border(1.dp, com.bragro.mobile.ui.theme.blocoColorido(2).second, RoundedCornerShape(8.dp)) // v491 -- Proposta A
+                                .then(com.bragro.mobile.ui.theme.blocoColorido3d(2, RoundedCornerShape(8.dp))) // v492 -- Proposta A em relevo
                                 .clickable { pendingDialogOpen = true }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -3829,9 +3830,8 @@ private fun AlertaInmetAviso(alertas: List<com.bragro.mobile.data.model.AlertaIn
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(com.bragro.mobile.ui.theme.blocoColorido3d(2)) // v492 -- Proposta A em relevo
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
-            .background(com.bragro.mobile.ui.theme.blocoColorido(2).first) // v491 -- Proposta A
-            .border(1.dp, com.bragro.mobile.ui.theme.blocoColorido(2).second, androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
             .clickable { aberto = true }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.Top,

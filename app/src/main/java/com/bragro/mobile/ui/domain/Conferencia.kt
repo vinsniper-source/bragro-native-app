@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.CheckCircle
+
 import com.bragro.mobile.data.local.FarmEntity
 import com.bragro.mobile.data.local.LookupEntity
 import com.bragro.mobile.data.model.ColumnConfig
@@ -245,15 +247,21 @@ fun ConferenciaCard(
     if (confirmar) {
         com.bragro.mobile.ui.theme.JanelaApp(
             onDismissRequest = { confirmar = false },
-            title = { Text("Corrigir ${corrigiveis.size} campo(s)?") },
+            // v492 (pendência 3) -- ✓ verde e ✕ na linha do título.
+            title = {
+                TituloJanela("Corrigir ${corrigiveis.size} campo(s)?", onFechar = { confirmar = false }, divisoria = true) {
+                    androidx.compose.material3.IconButton(onClick = { confirmar = false; onAplicar(corrigiveis.map { (id, p, _) -> Triple(id, p.campo, p.sugestao!!) }) }) {
+                        IconeNegrito(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Confirmar", tint = androidx.compose.material3.MaterialTheme.colorScheme.primary, size = 22.dp)
+                    }
+                }
+            },
             text = {
                 androidx.compose.foundation.layout.Column(M.heightIn(max = 380.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
                     Text("Confira as mudanças. Vazios e divergências: abra o registro.", fontSize = 12.sp, color = cs.onSurfaceVariant)
                     corrigiveis.forEach { (_, p, t) -> Text("$t — ${p.rotulo}: ${p.atual} → ${p.sugestao}", fontSize = 12.sp) }
                 }
             },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmar = false; onAplicar(corrigiveis.map { (id, p, _) -> Triple(id, p.campo, p.sugestao!!) }) }) { Text("Confirmar") } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmar = false }) { Text("Cancelar") } },
+            confirmButton = {},
         )
     }
 }

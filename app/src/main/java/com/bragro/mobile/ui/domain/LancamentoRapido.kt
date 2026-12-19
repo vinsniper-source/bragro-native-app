@@ -1,5 +1,11 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.foundation.background
+
+import androidx.compose.ui.draw.clip
+
+import androidx.compose.foundation.layout.heightIn
+
 import android.app.Application
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -207,11 +213,17 @@ fun LancamentoRapidoDialog(modulosPermitidos: Set<String>, onDismiss: () -> Unit
         onDismissRequest = onDismiss,
         title = { TituloJanela("Rápido", onFechar = onDismiss, dica = "Só o essencial. O resto vem do último lançamento e pode ser completado depois.") },
         text = {
-            Column {
-                tarefas.forEachIndexed { i, tr ->
-                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // v492 (plataforma v539, pendência 5) -- "Lançar — escolha": cada opção num bloco em relevo,
+            // um por linha na largura toda, sem traços; a janela fica do tamanho das opções.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 4.dp)) {
+                tarefas.forEach { tr ->
+                    val forma = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
                     Row(
-                        modifier = Modifier.fillMaxWidth().clickable { escolhida = tr }.padding(vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .then(com.bragro.mobile.ui.theme.haloBloco(forma))
+                            .clip(forma)
+                            .background(com.bragro.mobile.ui.theme.blocoCor(), forma)
+                            .clickable { escolhida = tr }.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {

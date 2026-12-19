@@ -103,10 +103,10 @@ private val STATUS_OPTIONS = listOf("RUNNING_WATER" to "Irrigando", "RUNNING_DRY
 private val SENTIDO_OPTIONS = listOf("CLOCKWISE" to "Horário", "COUNTER_CLOCKWISE" to "Anti-horário")
 private val MARCAS = listOf("Lindsay FieldNET", "Valley 365/AgSense", "Reinke ReinCloud", "Outro")
 
-// Cores do balanço hídrico iguais às da plataforma.
-private val COR_LAMINA = androidx.compose.ui.graphics.Color(0xFF2563EB)
-private val COR_CHUVA = androidx.compose.ui.graphics.Color(0xFF16A34A)
-private val COR_CHUVA_CLIMA = androidx.compose.ui.graphics.Color(0xFF7DD3FC)
+// v492 (regra geral, sem azul) -- balanço hídrico em verde, amarelo e laranja.
+private val COR_LAMINA = androidx.compose.ui.graphics.Color(0xFF2F6F4F)
+private val COR_CHUVA = androidx.compose.ui.graphics.Color(0xFFD6A81E)
+private val COR_CHUVA_CLIMA = androidx.compose.ui.graphics.Color(0xFFE67E22)
 
 private fun statusLabel(status: String?): String = STATUS_OPTIONS.firstOrNull { it.first == status }?.second ?: "Offline"
 private fun todayBr(): String = SimpleDateFormat("dd/MM/yyyy", Locale("pt", "BR")).format(java.util.Date())

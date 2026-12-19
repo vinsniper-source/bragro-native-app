@@ -504,11 +504,11 @@ private fun CampoPronto(nome: String, valor: String, onChange: (String) -> Unit)
     val inicial = remember { valor }
     val pronto = valor == inicial
     val cs = androidx.compose.material3.MaterialTheme.colorScheme
-    val (corTexto, fundo) = if (pronto) com.bragro.mobile.ui.theme.corTomCampo(0) else cs.onSurface to com.bragro.mobile.ui.theme.fundoCampo(false)
+    val corTexto = if (pronto) com.bragro.mobile.ui.theme.corTomCampo(0).first else cs.onSurface
     com.bragro.mobile.ui.theme.NomeAoLado(nome) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 38.dp)
-                .background(fundo, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                .then(com.bragro.mobile.ui.theme.campo3d(tom = if (pronto) 0 else -1)) // v492 -- relevo
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {

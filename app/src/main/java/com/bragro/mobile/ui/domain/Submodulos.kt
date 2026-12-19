@@ -136,7 +136,7 @@ fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modi
                         else -> cs.onSurface to com.bragro.mobile.ui.theme.blocoCor()
                     }
                     Row(
-                        Modifier.weight(1f).heightIn(min = 46.dp).then(if (ativo) Modifier else com.bragro.mobile.ui.theme.haloBloco(forma)).clip(forma).background(fundo, forma).clickable { onSelect(o.id) }.padding(horizontal = if (porLinha > 2) 4.dp else 8.dp, vertical = 9.dp),
+                        Modifier.weight(1f).heightIn(min = 46.dp).then(com.bragro.mobile.ui.theme.haloBloco(forma, if (ativo) 0 else -1)) // v492 -- relevo (verde na escolhida).clip(forma).background(fundo, forma).clickable { onSelect(o.id) }.padding(horizontal = if (porLinha > 2) 4.dp else 8.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                     ) {
                         if (o.icone != null) {

@@ -263,14 +263,14 @@ fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
     // bloco no verde apagado (o dos itens selecionados); não dá para digitar.
     // v478 (mockups 1 e 4) -- sem a etiqueta AUTO, valor à direita como nos outros
     // campos; campos de status ganham a cor do status: 0 verde, 1 amarelo, 2 laranja.
-    val (texto, fundo) = corTomCampo(tom)
+    val (texto, _) = corTomCampo(tom)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(nome, fontSize = 11.5.sp, color = texto)
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 38.dp)
-                .background(fundo, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                .then(campo3d(tom = tom.coerceIn(0, 2))) // v492 -- relevo verde/amarelo/laranja
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.End,
@@ -355,12 +355,12 @@ private fun DecoracaoLinha(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // v478 (mockup aprovado, igual à plataforma) -- campo vira bloco preenchido
             // (sem linha embaixo); no foco o fundo fica verde apagado, erro em laranja.
-            val fundo = if (isError) Color(0xFFE67E22).copy(alpha = 0.12f) else fundoCampo(foco)
             Row(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 38.dp)
-                    .background(if (enabled) fundo else fundo.copy(alpha = fundo.alpha * 0.6f), RoundedCornerShape(6.dp))
+                    // v492 (plataforma v548, Proposta B) -- campo em relevo: fio + base de 3 dp, luz em cima.
+                    .then(campo3d(tom = if (isError) 2 else -1, foco = foco, enabled = enabled))
                     .padding(start = 10.dp, end = if (trailingIcon != null && !lista) 6.dp else 10.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
