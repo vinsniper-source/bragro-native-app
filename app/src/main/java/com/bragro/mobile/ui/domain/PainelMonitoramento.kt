@@ -724,92 +724,44 @@ fun CartaoGrupo(
     conteudo: (@Composable () -> Unit)? = null,
 ) {
     val primary = MaterialTheme.colorScheme.primary
-    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onToggle() }) {
-    Column {
-    // v1.6.5 (mockup v106, item 8) -- bloco homogêneo: título na largura
-    // toda, embaixo local + etiqueta, e por último uma faixa de números em
-    // células iguais (Lançamentos, total do módulo e os demais números).
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp)) { // v260 -- margem 16dp (regra geral)
-        // v1.6.22 (mockup v127b) -- 1ª linha: título (uma linha) + situação à
-        // direita; 2ª: local/safra · período · contagem; 3ª: valor principal.
-        Row(verticalAlignment = Alignment.Top) {
-            Text(titulo, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (pendentes > 0 && onPendentes != null) {
-                Text(
-                    "$pendentes pendente${if (pendentes > 1) "s" else ""}", // v289 (mockup v378) -- sem maiúsculas
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = corAtencao(),
-                    maxLines = 1,
-                    modifier = Modifier
-                        .padding(start = 6.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(corAtencao().copy(alpha = if (soPendentes) 0.28f else 0.14f))
-                        .clickable { onPendentes() }
-                        .padding(horizontal = 7.dp, vertical = 1.dp),
-                )
-            } else if (selo != null) {
-                val cor = when (selo.second) { "ok" -> primary; "pend" -> corAtencao(); else -> MaterialTheme.colorScheme.onSurfaceVariant }
-                Text(
-                    exibirTexto(selo.first), // v289 (mockup v378)
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = cor,
-                    maxLines = 1,
-                    softWrap = false, // v1.6.24 -- selo sempre numa linha
-                    modifier = Modifier.padding(start = 6.dp),
-                )
-            }
-        }
-        val contagem = rotuloQtd ?: if (qtdOs != null) "$qtdOs O.S. · $qtd ${if (qtd == 1) "item" else "itens"}" else "$qtd ${if (qtd == 1) "lançamento" else "lançamentos"}"
-        Text(
-            listOfNotNull(onde?.takeIf { it.isNotBlank() }, contagem).joinToString(" · "),
-            fontSize = 11.5.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 3.dp),
-        )
-        if (total != null) {
-            Row(Modifier.fillMaxWidth().padding(top = 5.dp), verticalAlignment = Alignment.Bottom) {
-                Text(totalRotulo.orEmpty(), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.weight(1f))
-                Text(kgCurtoApp(total), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
-        }
-        if (aberto && numeros.isNotEmpty()) {
-            val linha = MaterialTheme.colorScheme.outlineVariant
-            HorizontalDivider(Modifier.padding(top = 8.dp, bottom = 6.dp), color = linha)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                numeros.chunked(3).forEach { fila ->
-                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-                        fila.forEachIndexed { i, (l, v) ->
-                            if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(linha))
-                            Column(Modifier.weight(1f).padding(start = if (i > 0) 7.dp else 0.dp, end = 4.dp)) {
-                                Text(l, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                ValorUmaLinha(kgCurtoApp(v), MaterialTheme.colorScheme.onSurface, maxSp = 13.5f, minSp = 9f)
-                            }
-                        }
-                        repeat(3 - fila.size) { Spacer(Modifier.weight(1f)) }
+    // v580 (mockup aprovado) -- UM contorno por bloco; tudo o que abre vem em blocos internos 3D aqui dentro.
+    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().clickable { onToggle() }.padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            TituloBloco(titulo) {
+                if (pendentes > 0 && onPendentes != null) {
+                    // situação em ícone: tocar filtra só os pendentes.
+                    Row(
+                        Modifier.clip(RoundedCornerShape(8.dp))
+                            .then(if (soPendentes) Modifier.background(com.bragro.mobile.ui.theme.corTomOpaco(2).second) else Modifier)
+                            .clickable { onPendentes() }.padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        IconeStatus(1, size = 18.dp, descricao = "$pendentes pendente${if (pendentes > 1) "s" else ""}")
+                        Text("$pendentes", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = corStatus(1))
                     }
+                } else if (selo != null) {
+                    if (selo.first.startsWith("Melhor")) Text(exibirTexto(selo.first, true), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = primary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
+                    else SeloIcone(selo.first, selo.second)
                 }
             }
+            val contagem = rotuloQtd ?: if (qtdOs != null) "$qtdOs O.S. · $qtd ${if (qtd == 1) "item" else "itens"}" else "$qtd ${if (qtd == 1) "lançamento" else "lançamentos"}"
+            Text(
+                listOfNotNull(onde?.takeIf { it.isNotBlank() && !it.equals(titulo, ignoreCase = true) }, contagem).joinToString(" · "),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (total != null) LinhaValor(totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }, kgCurtoApp(total), tamanho = 14.5f)
         }
-    }
-    // v1.6.23 (mockup v128b, itens 4/6/10) -- sem rodapé: tocar no bloco abre e fecha.
-    if (soPendentes) {
-        Row(
-            Modifier.fillMaxWidth().background(corAtencao().copy(alpha = 0.10f)).padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text("Mostrando só os $pendentes pendente${if (pendentes > 1) "s" else ""}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = corAtencao())
-            Text("Ver todos", fontSize = 11.5.sp, color = primary, modifier = Modifier.clickable { onPendentes?.invoke() })
+        if (aberto) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (numeros.isNotEmpty()) GradeValores(numeros.map { (n, v) -> n to kgCurtoApp(v) }, colunas = 3, emBlocos = true)
+            if (soPendentes) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Só os $pendentes pendente${if (pendentes > 1) "s" else ""}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = corAtencao())
+                Text("Ver todos", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = primary, modifier = Modifier.clickable { onPendentes?.invoke() })
+            }
+            conteudo?.invoke()
         }
-    }
-    if (aberto && conteudo != null) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        conteudo()
-    }
-    }
     }
 }
 
@@ -830,8 +782,8 @@ fun numerosGrupoColheita(rows: List<Map<String, String?>>): List<Pair<String, St
     return listOf(
         // v1.6.4 -- os 3 primeiros aparecem com o bloco fechado.
         "Área" to "${nf.format(ha)} ha",
-        "Produtividade" to if (ha > 0) "${nf.format(kg / 60 / ha)} sc/ha" else "—",
-        "% colhido" to if (plan > 0) "${nf.format(kg / plan * 100)}%" else "—",
+        "Produtiv." to if (ha > 0) "${nf.format(kg / 60 / ha)} sc/ha" else "—",
+        "Colhido" to if (plan > 0) "${nf.format(kg / plan * 100)}%" else "—",
         // v1.6.22 (mockup v127b) -- em t e numa linha só.
         "Planejado" to if (plan > 0) "${nf.format(plan / 1000)} t" else "—",
         "Peso líquido" to if (liq > 0) "${nf.format(liq / 1000)} t" else "—",
@@ -1077,34 +1029,14 @@ fun itemDaOs(r: Map<String, String?>): String {
 
 @Composable
 fun CartaoOs(os: OsDaOperacao, onEdit: () -> Unit, onDelete: () -> Unit, onVerItem: (Map<String, String?>) -> Unit) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp)) { // v478 (mockup 10) -- 12 dp entre os blocos
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(com.bragro.mobile.ui.domain.exibirTexto(os.titulo), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    if (os.sub.isNotBlank()) Text(os.sub, fontSize = 11.5.sp, color = muted)
-                }
-                Text(fmtMoeda(os.total), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                androidx.compose.material3.IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
-                    androidx.compose.material3.Icon(Icons.Outlined.Edit, contentDescription = "Editar O.S.", modifier = Modifier.size(16.dp))
-                }
-                androidx.compose.material3.IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
-                    androidx.compose.material3.Icon(Icons.Outlined.Delete, contentDescription = "Excluir O.S.", tint = corAtencao(), modifier = Modifier.size(16.dp))
-                }
-            }
-            val linha = MaterialTheme.colorScheme.outlineVariant
-            os.itens.forEach { it ->
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 3.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min).clickable { onVerItem(it) },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.width(2.dp).fillMaxHeight().background(linha))
-                    Text(itemDaOs(it), fontSize = 11.5.sp, color = muted, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                    val v = painelNum(it["realizado"])
-                    if (v != 0.0) Text(fmtMoeda(v), fontSize = 11.5.sp, color = muted)
-                }
-            }
+    // v580 -- bloco interno: título + lápis/lixeira; período à esquerda e total à direita; itens em linhas.
+    BlocoInterno(espaco = 7.dp) {
+        TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(os.titulo, true), tamanho = 14f) { EditarExcluir(onEditar = onEdit, onExcluir = onDelete, confirmarNaLinha = false) }
+        LinhaValor(os.sub, fmtMoeda(os.total), tamanho = 12.5f)
+        os.itens.forEach { r ->
+            LinhaFina()
+            val v = painelNum(r["realizado"])
+            LinhaValor(itemDaOs(r), if (v != 0.0) fmtMoeda(v) else "", modifier = Modifier.clickable { onVerItem(r) }.padding(vertical = 1.dp), tamanho = 12.5f, peso = FontWeight.Medium)
         }
     }
 }
@@ -1166,79 +1098,48 @@ fun resumoPedido(chave: String, rows: List<Map<String, String?>>): ResumoPedido 
 fun CartaoResumoPedido(res: ResumoPedido, onEdit: (String) -> Unit, onDelete: (LancPedido) -> Unit, onVer: (String) -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val nf = java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { maximumFractionDigits = 2 }
-    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp)) { // v478 (mockup 10) -- 12 dp entre os blocos
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
-            // v1.6.21 (mockup v126) -- fase aberta: o quadro mostra só os produtos dela.
-            var faseAberta by androidx.compose.runtime.saveable.rememberSaveable(res.chave) { mutableStateOf<String?>(null) }
-            val daFase = faseAberta?.let { fa -> res.fases.firstOrNull { it.fase == fa }?.entregas?.flatMap { e -> e.linhas.map { it["item"]?.uppercase().orEmpty() } }?.toSet() }
-            val itensVis = if (daFase != null) res.itens.filter { it.item in daFase } else res.itens
-            if (faseAberta != null) {
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Mostrando: ${exibirTexto(faseAberta.orEmpty())} · ${itensVis.size} de ${res.itens.size} itens", fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text("ver todos", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { faseAberta = null })
+    // v580 (mockup aprovado, tela 37) -- cada item é um bloco interno; situação em ícone.
+    var faseAberta by androidx.compose.runtime.saveable.rememberSaveable(res.chave) { mutableStateOf<String?>(null) }
+    val daFase = faseAberta?.let { fa -> res.fases.firstOrNull { it.fase == fa }?.entregas?.flatMap { e -> e.linhas.map { it["item"]?.uppercase().orEmpty() } }?.toSet() }
+    val itensVis = if (daFase != null) res.itens.filter { it.item in daFase } else res.itens
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TituloBloco("Itens do pedido", tamanho = 14f) {
+            if (faseAberta != null) Text("Ver todos", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { faseAberta = null })
+        }
+        if (faseAberta != null) Text("${exibirTexto(faseAberta.orEmpty())} · ${itensVis.size} de ${res.itens.size} itens", fontSize = 12.sp, color = muted)
+        itensVis.forEach { it ->
+            BlocoInterno {
+                TituloBloco(exibirTexto(it.item, true), tamanho = 14f) {
+                    val tom = if (it.status == "ATENDIDO") 0 else if (it.status == "PARCIAL") 1 else 2
+                    com.bragro.mobile.ui.theme.IconeBalao(exibirTexto(it.status)) { IconeStatus(tom, size = 18.dp, descricao = exibirTexto(it.status)) }
                 }
+                GradeValores(listOf("Pedida" to "${nf.format(it.pedida)} ${it.unidade}".trim(), "Entregue" to nf.format(it.entregue), "Saldo" to nf.format(it.saldo)), colunas = 3)
             }
-            Row(Modifier.fillMaxWidth()) {
-                listOf("Item" to 2.2f, "Pedida" to 1.2f, "Entregue" to 1f, "Saldo" to 0.9f).forEach { (t, w) ->
-                    // v486 (mockup aprovado, item 9) -- números e títulos das colunas à direita.
-                    Text(t, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = muted, modifier = Modifier.weight(w), textAlign = if (t == "Item") androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)
+        }
+        @Composable
+        fun blocoLanc(l: LancPedido, comItens: Boolean) {
+            BlocoInterno(espaco = 5.dp) {
+                TituloBloco(exibirTexto(l.titulo, true), Modifier.clickable { l.linhas.firstOrNull()?.get("id")?.let(onVer) }, tamanho = 13.5f) {
+                    EditarExcluir(onEditar = { l.linhas.firstOrNull()?.get("id")?.let(onEdit) }, onExcluir = { onDelete(l) }, confirmarNaLinha = false)
                 }
-            }
-            itensVis.forEach { it ->
-                Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(2.2f)) {
-                        Text(exibirTexto(it.item, true), fontSize = 11.5.sp)
-                        val cor = if (it.status == "ATENDIDO") MaterialTheme.colorScheme.primary else corAtencao()
-                        Text(exibirTexto(it.status), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = cor)
-                    }
-                    Text("${nf.format(it.pedida)} ${it.unidade}", fontSize = 11.5.sp, modifier = Modifier.weight(1.2f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                    Text(nf.format(it.entregue), fontSize = 11.5.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                    Text(nf.format(it.saldo), fontSize = 11.5.sp, modifier = Modifier.weight(0.9f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                }
-            }
-            @Composable
-            fun linhaLanc(l: LancPedido, comItens: Boolean) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).clickable { l.linhas.firstOrNull()?.get("id")?.let(onVer) }) {
-                        Text(exibirTexto(l.titulo), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text(exibirTexto(l.sub), fontSize = 11.sp, color = muted)
-                    }
-                    androidx.compose.material3.IconButton(onClick = { l.linhas.firstOrNull()?.get("id")?.let(onEdit) }, modifier = Modifier.size(30.dp)) {
-                        androidx.compose.material3.Icon(Icons.Outlined.Edit, contentDescription = "Editar", modifier = Modifier.size(16.dp))
-                    }
-                    androidx.compose.material3.IconButton(onClick = { onDelete(l) }, modifier = Modifier.size(30.dp)) {
-                        androidx.compose.material3.Icon(Icons.Outlined.Delete, contentDescription = "Excluir", tint = corAtencao(), modifier = Modifier.size(16.dp))
-                    }
-                }
+                Text(exibirTexto(l.sub, true), fontSize = 12.sp, color = muted)
                 if (comItens) l.linhas.forEach { r ->
-                    Text("${com.bragro.mobile.ui.domain.exibirTexto(r["item"].orEmpty(), true)} · ${nf.format(painelNum(r["qtdEntregue"]))} ${r["unidade"].orEmpty()}", fontSize = 11.sp, color = muted, modifier = Modifier.padding(start = 8.dp))
+                    LinhaFina()
+                    LinhaValor(exibirTexto(r["item"].orEmpty(), true), "${nf.format(painelNum(r["qtdEntregue"]))} ${r["unidade"].orEmpty()}".trim(), tamanho = 12.5f, peso = FontWeight.Medium)
                 }
             }
-            HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            Text("Pedido completo", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = muted)
-            res.lancamentos.filter { it.completo }.forEach { linhaLanc(it, false) }
-            // v1.6.20 (mockup v125) -- entregas por fase; só uma fase aberta por vez.
-            if (res.fases.isNotEmpty()) {
-                HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                Text("Entregas por fase", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = muted)
+        }
+        if (res.lancamentos.any { it.completo }) TituloBloco("Pedido completo", tamanho = 14f)
+        res.lancamentos.filter { it.completo }.forEach { blocoLanc(it, false) }
+        if (res.fases.isNotEmpty()) TituloBloco("Entregas por fase", tamanho = 14f)
+        res.fases.forEach { f ->
+            val aberta = faseAberta == f.fase
+            BlocoInterno(onClick = { faseAberta = if (aberta) null else f.fase }, espaco = 4.dp) {
+                TituloBloco(exibirTexto(f.fase), tamanho = 13.5f)
+                Text("${f.entregas.size} ${if (f.entregas.size == 1) "entrega" else "entregas"}${if (f.periodo.isNotBlank()) " · ${f.periodo}" else ""}", fontSize = 12.sp, color = muted)
+                Text("Total: ${exibirTexto(f.total, true)}", fontSize = 12.sp, color = muted)
             }
-            res.fases.forEach { f ->
-                val aberta = faseAberta == f.fase
-                Column(Modifier.fillMaxWidth().clickable { faseAberta = if (aberta) null else f.fase }.padding(vertical = 5.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            androidx.compose.ui.text.buildAnnotatedString {
-                                pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(exibirTexto(f.fase)); pop()
-                                append(" · ${f.entregas.size} ${if (f.entregas.size == 1) "entrega" else "entregas"}${if (f.periodo.isNotBlank()) " · ${f.periodo}" else ""}")
-                            },
-                            fontSize = 12.sp, modifier = Modifier.weight(1f),
-                        )
-                        // v1.6.24 -- sem setinha na fase.
-                    }
-                    Text("Total da fase: ${exibirTexto(f.total, true)}", fontSize = 11.sp, color = muted)
-                }
-                if (aberta) Column(Modifier.padding(start = 10.dp)) { f.entregas.forEach { linhaLanc(it, true) } }
-            }
+            if (aberta) f.entregas.forEach { blocoLanc(it, true) }
         }
     }
 }
@@ -1265,35 +1166,19 @@ fun agruparFasesSafra(rows: List<Map<String, String?>>): List<FaseSafra> =
 
 @Composable
 fun CartaoFasesSafra(dados: FasesDaFazenda, onEdit: (String) -> Unit, onDelete: (OsDaOperacao) -> Unit, onVer: (String) -> Unit) {
-    // v1.6.27 (mockup v131) -- fases como LINHAS dentro do bloco da fazenda
-    // (não mais cartões soltos); tocou na fase, abre as O.S. dela.
-    var aberta by androidx.compose.runtime.saveable.rememberSaveable(dados.chave) { mutableStateOf<String?>(null) }
-    // v478 (mockups 10 e 12) -- cada fase é um bloco (mesma cor e halo), recolhido, sem setinha (toque abre);
-    // 10 dp entre as fases e 12 dp entre as O.S.
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // v580 (mockup aprovado, telas 11/12) -- a fase é uma linha com o total à direita (sem mais um bloco em
+    // volta); as O.S. da fase aberta são blocos internos. Uma fase aberta por vez.
+    var aberta by androidx.compose.runtime.saveable.rememberSaveable(dados.chave) { mutableStateOf(dados.fases.firstOrNull()?.fase) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         dados.fases.forEach { f ->
             val estaAberta = aberta == f.fase
-            com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    Modifier.fillMaxWidth()
-                        .clickable { aberta = if (estaAberta) null else f.fase }
-                        .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        androidx.compose.ui.text.buildAnnotatedString {
-                            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(f.titulo); pop()
-                            val oss = if (f.os.size == 1) f.os[0].titulo.substringBefore(" · ") else "${f.os.size} O.S."
-                            append(" · $oss${if (f.periodo.isNotBlank()) " · ${f.periodo}" else ""} · ${fmtMoeda(f.total)}")
-                        },
-                        fontSize = 12.5.sp, modifier = Modifier.weight(1f),
-                    )
-                }
-                if (estaAberta) Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 6.dp)) {
-                    f.os.forEach { os ->
-                        CartaoOs(os = os, onEdit = { os.itens.firstOrNull()?.get("id")?.let(onEdit) }, onDelete = { onDelete(os) }, onVerItem = { r -> r["id"]?.let(onVer) })
-                    }
-                }
+            Column(Modifier.fillMaxWidth().clickable { aberta = if (estaAberta) null else f.fase }.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                TituloBloco(f.titulo, tamanho = 14f) { Text(fmtMoeda(f.total), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                val oss = if (f.os.size == 1) f.os[0].titulo.substringBefore(" · ") else "${f.os.size} O.S."
+                Text("$oss${if (f.periodo.isNotBlank()) " · ${f.periodo}" else ""}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (estaAberta) f.os.forEach { os ->
+                CartaoOs(os = os, onEdit = { os.itens.firstOrNull()?.get("id")?.let(onEdit) }, onDelete = { onDelete(os) }, onVerItem = { r -> r["id"]?.let(onVer) })
             }
         }
     }
@@ -1317,7 +1202,7 @@ fun numerosGrupoFinanceiro(rows: List<Map<String, String?>>): List<Pair<String, 
     val entidades = rows.mapNotNull { it["entidade"]?.trim()?.takeIf { e -> e.isNotEmpty() } }.distinct().size
     return listOf(
         (if (receita) "Recebidos" else "Pagos") to "${rows.count(::quitado)}/${rows.size}",
-        "Próx. vencimento" to (prox?.let { "${it.substring(8, 10)}/${it.substring(5, 7)}/${it.substring(0, 4)}" } ?: "—"),
+        "Próx. venc." to (prox?.let { "${it.substring(8, 10)}/${it.substring(5, 7)}/${it.substring(2, 4)}" } ?: "—"),
         "Entidades" to (if (entidades > 0) entidades.toString() else "—"),
     )
 }
@@ -1326,28 +1211,20 @@ fun numerosGrupoFinanceiro(rows: List<Map<String, String?>>): List<Pair<String, 
  *  com o valor DELA (líquido), o vencimento e o lápis de editar. */
 @Composable
 fun LinhasParcelasFinanceiro(rows: List<Map<String, String?>>, onVer: (String) -> Unit, onEdit: (String) -> Unit) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth()) {
-        rows.sortedWith(compareBy({ it["vcto"].orEmpty() }, { it["data"].orEmpty() })).forEachIndexed { i, r ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-            Row(
-                Modifier.fillMaxWidth().clickable { r["id"]?.let(onVer) }.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    val parcela = r["parcelaS"]?.takeIf { it.isNotBlank() && it != "1/1" }?.let { " · parcela $it" } ?: ""
-                    Text(exibirTexto(listOfNotNull(r["entidade"]?.takeIf { it.isNotBlank() }, r["subcategoria"]?.takeIf { it.isNotBlank() }?.lowercase()?.replaceFirstChar { it.uppercase() }).joinToString(" · ")) + parcela, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                    val pago = r["dataPgto"] ?: r["dataReceb"]
-                    val d = (pago ?: r["vcto"])?.take(10)?.let { if (it.length == 10) "${it.substring(8, 10)}/${it.substring(5, 7)}/${it.substring(0, 4)}" else it }
-                    Text(listOfNotNull(r["local"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it) }, d?.let { if (pago != null) "pago $it" else "vence $it" }).joinToString(" · "), fontSize = 11.5.sp, color = muted)
+    // v580 (mockup aprovado, tela 1) -- cada parcela é um bloco interno.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        rows.sortedWith(compareBy({ it["vcto"].orEmpty() }, { it["data"].orEmpty() })).forEach { r ->
+            val parcela = r["parcelaS"]?.takeIf { it.isNotBlank() && it != "1/1" }?.let { " · parcela $it" } ?: ""
+            val pago = r["dataPgto"]?.takeIf { it.isNotBlank() } ?: r["dataReceb"]?.takeIf { it.isNotBlank() }
+            val d = (pago ?: r["vcto"])?.take(10)?.let { if (it.length == 10) "${it.substring(8, 10)}/${it.substring(5, 7)}/${it.substring(0, 4)}" else it }
+            val v = painelNum(r["liquido"]?.takeIf { it.isNotBlank() } ?: r["bruto"])
+            BlocoInterno(onClick = { r["id"]?.let(onVer) }, espaco = 5.dp) {
+                TituloBloco(exibirTexto(listOfNotNull(r["entidade"]?.takeIf { it.isNotBlank() }, r["subcategoria"]?.takeIf { it.isNotBlank() }?.lowercase()?.replaceFirstChar { it.uppercase() }).joinToString(" · ").ifBlank { "Lançamento" }, true) + parcela, tamanho = 13.5f) {
+                    EditarExcluir(onEditar = { r["id"]?.let(onEdit) }, onExcluir = null)
                 }
-                val v = painelNum(r["liquido"]?.takeIf { it.isNotBlank() } ?: r["bruto"])
-                Text(fmtMoeda(v), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"))
-                androidx.compose.material3.IconButton(onClick = { r["id"]?.let(onEdit) }, modifier = Modifier.size(34.dp)) {
-                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Edit, contentDescription = "Editar", modifier = Modifier.size(16.dp))
-                }
+                LinhaValor(r["local"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it, true) } ?: "Valor", fmtMoeda(v))
+                if (!d.isNullOrBlank()) Text(if (pago != null) "Pago em $d" else "Vence $d", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
-

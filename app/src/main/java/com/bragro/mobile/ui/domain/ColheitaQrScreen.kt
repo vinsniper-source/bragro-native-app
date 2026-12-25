@@ -115,19 +115,20 @@ fun ColheitaQrScreen(onBack: () -> Unit, viewModel: ColheitaQrViewModel = viewMo
                 title = { androidx.compose.material3.ProvideTextStyle(androidx.compose.material3.LocalTextStyle.current.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) {
                     // v21 -- ícone verde do módulo ao lado do título.
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
- Text("QR Code de Rastreabilidade", color = MaterialTheme.colorScheme.onSurface) 
+ Text("Rastreabilidade", color = MaterialTheme.colorScheme.onSurface) 
                     }
                 } },
-                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { com.bragro.mobile.ui.domain.HomeNavButton() } },
+                actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
+                    com.bragro.mobile.ui.domain.AtalhoTopo(com.bragro.mobile.ui.domain.IconesVazados.Print, "Imprimir") { val items = lotes.mapNotNull { l -> bitmaps[l.id]?.let { l.label to it } }; if (items.isNotEmpty()) HtmlPrinter.printQrCodes(context, "QR Code de Rastreabilidade", items) }
+                    com.bragro.mobile.ui.domain.AtalhoTopo(com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf, "PDF") { val items = lotes.mapNotNull { l -> bitmaps[l.id]?.let { l.label to it } }; if (items.isNotEmpty()) { android.widget.Toast.makeText(context, "Na próxima tela, escolha \"Salvar como PDF\".", android.widget.Toast.LENGTH_LONG).show(); HtmlPrinter.printQrCodes(context, "QR Code de Rastreabilidade", items) } }
+                    com.bragro.mobile.ui.domain.HomeNavButton()
+                } },
             )
         },
     ) { padding0 ->
         // v19 -- ícones do cabeçalho movidos para a faixa Ações.
         Column(Modifier.fillMaxSize().padding(padding0)) {
-            com.bragro.mobile.ui.domain.AcoesFaixa {
-                com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.Print, label = "Imprimir", onClick = { val items = lotes.mapNotNull { l -> bitmaps[l.id]?.let { l.label to it } }; if (items.isNotEmpty()) HtmlPrinter.printQrCodes(context, "QR Code de Rastreabilidade", items) })
-                com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf, label = "PDF", onClick = { val items = lotes.mapNotNull { l -> bitmaps[l.id]?.let { l.label to it } }; if (items.isNotEmpty()) { android.widget.Toast.makeText(context, "Na próxima tela, escolha \"Salvar como PDF\".", android.widget.Toast.LENGTH_LONG).show(); HtmlPrinter.printQrCodes(context, "QR Code de Rastreabilidade", items) } })
-            }
+            
             val padding = PaddingValues(0.dp)
             Box(Modifier.fillMaxWidth().weight(1f)) {
         if (carregando) {
@@ -151,27 +152,24 @@ fun ColheitaQrScreen(onBack: () -> Unit, viewModel: ColheitaQrViewModel = viewMo
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            items(lotes, key = { it.id }) { l ->
-                val bmp = bitmaps[l.id]
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    if (bmp != null) {
-                        Image(
-                            bitmap = bmp.asImageBitmap(),
-                            contentDescription = "QR Code de ${l.label}",
-                            modifier = Modifier.size(140.dp),
-                        )
+                items(lotes, key = { it.id }) { x ->
+                    val bmp = bitmaps[x.id]
+                    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (bmp != null) Image(bitmap = bmp.asImageBitmap(), contentDescription = "QR Code de ${x.label}", modifier = Modifier.size(118.dp))
+                            Text("${com.bragro.mobile.ui.domain.exibirTexto(x.cultura)} · ${x.safra}", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                            Text(com.bragro.mobile.ui.domain.exibirTexto(x.local, true), style = MaterialTheme.typography.bodySmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = TextAlign.Center)
+                        }
                     }
-                    Text(com.bragro.mobile.ui.domain.exibirTexto(l.label), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 }
-            }
         }
     }
         }

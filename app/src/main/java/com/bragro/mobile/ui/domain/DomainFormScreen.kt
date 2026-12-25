@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Lock
 
 import androidx.compose.material.icons.outlined.Save
@@ -35,19 +36,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.WaterDrop
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -906,23 +906,16 @@ fun DomainFormScreen(
                     Column(Modifier.padding(start = 4.dp)) { // v281 (mockup v343) -- título mais à esquerda
                         Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            // v278 (mockup v336) -- ícone "novo" antes do título.
-                            if (recordId == null) com.bragro.mobile.ui.domain.NovoLancamentoIcone()
-                            Text(
-                                // v491 (plataforma v542) -- "Novo · Módulo" / "Editar · Módulo".
+                            // v580 (mockup aprovado) -- só o ícone (folha = novo, lápis = editar), sem a palavra; quando há um tipo
+                            // dentro do módulo ele vira o subtítulo (RH / Benefícios).
+                            val subForm = Submodulos.doModulo(domainId)?.let { subs -> subs.firstOrNull { it.id == Submodulos.atual[domainId] } ?: subs.firstOrNull() }?.label
+                            com.bragro.mobile.ui.domain.TituloDuplo(
                                 (if (recordId == null) "Novo · " else "Editar · ") +
-                                (config?.label?.let { tituloCurto(com.bragro.mobile.ui.domain.exibirTexto(it)) } ?: "registro") +
-                                    // v486 (mockup aprovado, item 14) -- RH com o setor do cadastro.
-                                    (if (domainId == "rh") " · " + when (Submodulos.atual["rh"] ?: "colaboradores") {
-                                        "vencimentos" -> "Vencimentos"; "folha" -> "Folha de pagamento"; "beneficios" -> "Benefícios"; else -> "Colaboradores"
-                                    } else ""),
-                                maxLines = 1,
-                                softWrap = false, // v275 (mockup v330) -- palavra relevante, sem cortar nem "…"
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, // v283 (mockup v355 item 10)
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f, fill = false),
+                                    (config?.label?.let { tituloCurto(com.bragro.mobile.ui.domain.exibirTexto(it)) } ?: "Registro") +
+                                    (subForm?.let { " · $it" } ?: ""),
+                                maxSp = 19f,
+                                dica = config?.notice?.takeIf { it.isNotBlank() },
                             )
-                            config?.notice?.takeIf { it.isNotBlank() }?.let { com.bragro.mobile.ui.theme.DicaInfo(it) }
                         }
                     }
                 } },
@@ -1252,7 +1245,7 @@ fun DomainFormScreen(
                                         Text("Item 1", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                         // v460 (mockup v469 aprovado) -- ＋ verde ao lado do título (novo item logo abaixo).
                                         if (multi != null) IconButton(onClick = { viewModel.inserirItemExtra(0) }, modifier = Modifier.size(36.dp)) {
-                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                                         }
                                     }
                                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
@@ -1271,7 +1264,7 @@ fun DomainFormScreen(
                             if (multi != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Text("Item 1", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                 IconButton(onClick = { viewModel.inserirItemExtra(0) }, modifier = Modifier.size(36.dp)) {
-                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                                         }
                             }
                             camposDaSecao()
@@ -1537,7 +1530,7 @@ internal fun CampoReais(valor: String, onChange: (String) -> Unit, modifier: Mod
             .semantics { contentDescription = rotuloAcess }
             .onFocusChanged { foco = it.isFocused; if (!it.isFocused && valor.isNotEmpty()) onChange(finalizeMoneyMask(valor)) }
             .heightIn(min = 38.dp)
-            .background(fundoSinal, RoundedCornerShape(6.dp))
+            .then(com.bragro.mobile.ui.theme.campo3d(tom = when (sinal) { -1 -> 0; 1 -> 2; else -> -1 }, foco = foco))
             .padding(horizontal = 10.dp, vertical = 7.dp),
         decorationBox = { inner ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1827,9 +1820,9 @@ private fun FormField(col: ColumnConfig, options: List<LookupEntity>?, viewModel
                     // existente diferente do texto digitado.
                     if (canCreate) {
                         DropdownMenuItem(
-                            text = { Text(if (creating) "Cadastrando..." else "+ Criar \"$trimmedQuery\"", color = MaterialTheme.colorScheme.primary) },
+                            text = { Text(if (creating) "Cadastrando..." else "Criar \"$trimmedQuery\"", color = MaterialTheme.colorScheme.primary) },
                             enabled = !creating,
-                            leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            leadingIcon = { IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = 18.dp) },
                             onClick = {
                                 creating = true
                                 viewModel.quickCreateLookupOption(creatableCategory!!, trimmedQuery) { created ->
@@ -1853,7 +1846,7 @@ private fun FormField(col: ColumnConfig, options: List<LookupEntity>?, viewModel
                             })
                             continue
                         }
-                        DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(optLabel)) }, onClick = {
+                        DropdownMenuItem(selecionado = optValue == value, text = { Text(com.bragro.mobile.ui.domain.exibirTexto(optLabel)) }, onClick = {
                             try {
                                 viewModel.setField(col.key, optValue)
                                 query = optLabel
@@ -2093,7 +2086,7 @@ private fun ItensExtrasSection(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text("Item ${i + 2}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         IconButton(onClick = { viewModel.inserirItemExtra(i + 1) }, modifier = Modifier.size(36.dp)) {
-                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+                                            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                                         }
                         IconButton(onClick = { viewModel.removeItemExtra(i) }, modifier = Modifier.size(36.dp)) {
                             com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 22.dp)
@@ -2393,9 +2386,9 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                 umaLinha = true,
             ) { id -> onPorItem(id == "item"); fazModo = if (id == "item") "mesma" else id }
             if (fazSel == "mesma") {
-                val (corF, fundoF) = com.bragro.mobile.ui.theme.corTomCampo(0)
+                val (corF, _) = com.bragro.mobile.ui.theme.corTomCampo(0)
                 Row(
-                    Modifier.fillMaxWidth().height(40.dp).background(fundoF, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp),
+                    Modifier.fillMaxWidth().height(40.dp).then(com.bragro.mobile.ui.theme.campo3d(tom = 0)).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("Fazenda", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = corF)
@@ -2449,10 +2442,10 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                 if (fora.isNotEmpty()) {
                     var abrir by remember { mutableStateOf(false) }
                     Box {
-                        Text("+ fazenda", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.clickable { abrir = true }.padding(vertical = 4.dp))
+                        IconButton(onClick = { abrir = true }, modifier = Modifier.size(34.dp)) { IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar fazenda ao rateio", tint = MaterialTheme.colorScheme.primary, size = 20.dp) }
                         DropdownMenu(expanded = abrir, onDismissRequest = { abrir = false }) {
                             fora.forEach { f ->
-                                androidx.compose.material3.DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(f.name, true)) }, onClick = { escolhidas.add(f.name); abrir = false })
+                                com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(f.name, true)) }, onClick = { escolhidas.add(f.name); abrir = false })
                             }
                         }
                     }
@@ -2516,7 +2509,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                         DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
                             // v422 -- por parcela só entram fazendas (sítio, rancho...): rateio direto.
                             locais.filter { ehFazendaApp(it) }.forEach { f ->
-                                androidx.compose.material3.DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(f, true)) }, onClick = { locaisP[i] = f; aberto = false })
+                                com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(f, true)) }, onClick = { locaisP[i] = f; aberto = false })
                             }
                         }
                     }
@@ -2574,12 +2567,12 @@ private fun SinalMini(sinal: Int, onChange: (Int) -> Unit) {
             if (k == 1) Box(Modifier.padding(horizontal = 5.dp).width(1.5.dp).height(20.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)))
             val ativo = sinal == s
             val (cor, fundo) = when {
-                ativo && s > 0 -> com.bragro.mobile.ui.theme.corTomCampo(2)
-                ativo -> com.bragro.mobile.ui.theme.corTomCampo(0)
-                else -> MaterialTheme.colorScheme.onSurface to com.bragro.mobile.ui.theme.fundoCampo(false)
+                ativo && s > 0 -> com.bragro.mobile.ui.theme.corTomOpaco(2)
+                ativo -> com.bragro.mobile.ui.theme.corEscolhido()
+                else -> MaterialTheme.colorScheme.onSurface to com.bragro.mobile.ui.theme.blocoCor()
             }
             Box(
-                Modifier.width(40.dp).height(34.dp).clip(forma).background(fundo, forma).clickable { onChange(s) },
+                Modifier.width(40.dp).height(34.dp).then(com.bragro.mobile.ui.theme.haloBloco(forma, if (!ativo) -1 else if (s > 0) 2 else 0)).clip(forma).background(fundo, forma).clickable { onChange(s) },
                 contentAlignment = Alignment.Center,
             ) { Text(if (s > 0) "+" else "−", color = cor, fontWeight = FontWeight.Bold) }
         }
@@ -2609,8 +2602,8 @@ private fun JurosParcelaEdicao(viewModel: DomainFormViewModel) {
             Text(if (pago) "$salvo · pago" else salvo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (pago) {
-            val (cor, fundo) = if (inicial == 0.0) MaterialTheme.colorScheme.onSurfaceVariant to com.bragro.mobile.ui.theme.fundoCampo(false) else com.bragro.mobile.ui.theme.corTomCampo(if (inicial > 0) 2 else 0)
-            Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).background(fundo.copy(alpha = fundo.alpha * 0.6f), RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            val (cor, _) = if (inicial == 0.0) MaterialTheme.colorScheme.onSurfaceVariant to com.bragro.mobile.ui.theme.fundoCampo(false) else com.bragro.mobile.ui.theme.corTomCampo(if (inicial > 0) 2 else 0)
+            Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).then(com.bragro.mobile.ui.theme.campo3d(tom = if (inicial == 0.0) -1 else if (inicial > 0) 2 else 0)).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (inicial < 0) "− R$" else if (inicial > 0) "+ R$" else "R$", color = cor, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
                 Text(fmt2.format(kotlin.math.abs(inicial)), color = cor)

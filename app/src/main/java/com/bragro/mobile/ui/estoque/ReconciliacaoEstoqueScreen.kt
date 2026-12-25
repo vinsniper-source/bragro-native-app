@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -163,10 +164,11 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
                     // v40 -- título fixo (sem letreiro), quebrando em duas
                     // linhas quando não couber numa.
                     Column {
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             "Ajustar Físico x Fiscal",
-                            maxLines = 2,
+                            fontSize = 17.sp, // v580 -- uma linha só
+                            maxLines = 1,
                             overflow = TextOverflow.Clip,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -180,7 +182,10 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
-                        com.bragro.mobile.ui.domain.HomeNavButton()
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            com.bragro.mobile.ui.domain.AtalhoTopo(androidx.compose.material.icons.Icons.Outlined.TableRows, "Lista", cor = MaterialTheme.colorScheme.primary, ativo = listaAberta) { listaAberta = !listaAberta }
+                            com.bragro.mobile.ui.domain.HomeNavButton()
+                        }
                     }
                 } },
             )
@@ -207,10 +212,10 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item(key = "painel") {
+            if (!com.bragro.mobile.ui.domain.MONITORAMENTO_DESLIGADO) item(key = "painel") {
                 val conferidos = itens.size - divergentes.size
                 com.bragro.mobile.ui.domain.PainelMonitoramento(
                     com.bragro.mobile.ui.domain.PainelModulo(
@@ -238,15 +243,14 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
                         androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                             com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.FilterAlt, label = fCategoria ?: "Categoria", active = fCategoria != null, onClick = { catMenu = true })
                             com.bragro.mobile.ui.theme.MenuSuspenso(expanded = catMenu, onDismissRequest = { catMenu = false }) {
-                                androidx.compose.material3.DropdownMenuItem(text = { Text("Todas") }, onClick = { fCategoria = null; catMenu = false })
+                                com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text("Todas") }, onClick = { fCategoria = null; catMenu = false })
                                 categorias.forEach { c ->
-                                    androidx.compose.material3.DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(c)) }, onClick = { fCategoria = c; catMenu = false })
+                                    com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(c)) }, onClick = { fCategoria = c; catMenu = false })
                                 }
                             }
                         }
                     },
                     operacoes = {
-                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.TableRows, label = "Lista", active = listaAberta, onClick = { listaAberta = !listaAberta }) // v438
                         com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", onClick = { viewModel.carregar() })
                         com.bragro.mobile.ui.domain.NuvemButton()
                     },
@@ -260,7 +264,7 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
                     },
                 )
             }
-            if (listaAberta) item(key = "lista-header") {
+            if (false && listaAberta) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "lista-header") {
                 com.bragro.mobile.ui.domain.CabecalhoLancamentos(
                     total = visiveis.size,
                     aberto = listaAberta,
@@ -291,29 +295,19 @@ private fun ReconciliacaoItemCard(i: ReconciliacaoEstoqueItemData) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(modifier = Modifier.fillMaxWidth().clickable { aberto = !aberto }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(com.bragro.mobile.ui.domain.exibirTexto(i.item), style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) // v438 -- sem caixa alta
-                    if (!i.categoria.isNullOrBlank()) Text(com.bragro.mobile.ui.domain.exibirTexto(i.categoria), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(com.bragro.mobile.ui.domain.exibirTexto(i.item), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    if (!i.categoria.isNullOrBlank()) Text(com.bragro.mobile.ui.domain.exibirTexto(i.categoria), fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(
-                    if (divergente) (if (i.diferenca > 0) "+" else "") + formatoNumero(i.diferenca) + un else "confere",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                    color = cor,
-                    modifier = Modifier,
-                )
-                com.bragro.mobile.ui.domain.CantoL(aberto)
+                if (divergente) Text((if (i.diferenca > 0) "+" else "") + formatoNumero(i.diferenca) + un, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = cor, maxLines = 1, softWrap = false)
+                else com.bragro.mobile.ui.domain.SeloIcone("Confere", "ok")
             }
             if (aberto) {
-                @Composable
-                fun linha(rotulo: String, valor: String, c: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface) {
-                    com.bragro.mobile.ui.domain.RotuloValor(rotulo = rotulo, valor = valor, corValor = c, estiloRotulo = MaterialTheme.typography.bodySmall, estiloValor = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
-                }
-                linha("Saldo fiscal", formatoNumero(i.saldoFiscal) + un)
-                linha("Saldo real", formatoNumero(i.saldoFisico) + un)
-                linha("Diferença", formatoNumero(i.diferenca) + un, cor)
-                if (i.origensNaoFiscais.isNotEmpty()) {
-                    linha("Sem nota", i.origensNaoFiscais.joinToString(" · ") { "${it.origem.lowercase()} ${formatoNumero(it.liquido)}" })
+                com.bragro.mobile.ui.domain.BlocoInterno(espaco = 6.dp) {
+                    com.bragro.mobile.ui.domain.LinhaValor("Saldo fiscal", formatoNumero(i.saldoFiscal) + un)
+                    com.bragro.mobile.ui.domain.LinhaValor("Saldo real", formatoNumero(i.saldoFisico) + un)
+                    com.bragro.mobile.ui.domain.LinhaValor("Diferença", formatoNumero(i.diferenca) + un, cor = cor)
+                    i.origensNaoFiscais.forEach { com.bragro.mobile.ui.domain.LinhaValor("Sem nota · " + com.bragro.mobile.ui.domain.exibirTexto(it.origem), formatoNumero(it.liquido) + un) }
                 }
             }
         }

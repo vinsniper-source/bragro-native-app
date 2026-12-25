@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.csvimport
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.UploadFile
 import android.app.Application
@@ -19,13 +20,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TopAppBar
@@ -272,7 +273,7 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
 
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Migração de Dados (CSV)", color = MaterialTheme.colorScheme.onSurface)
+                        Text("Migração de Dados (CSV)", maxLines = 1, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                 
                     }
@@ -286,8 +287,8 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
                 Text(
@@ -304,7 +305,7 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
                 CsvStep.ESCOLHER -> {
                     item {
                         Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                                 Text("1. Módulo de destino e arquivo", fontWeight = FontWeight.Bold)
                                 val domainOptions = remember(domains) { domains.map { it.id to it.label } }
                                 SearchableDropdownField(
@@ -328,13 +329,7 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
                                 if (!hint.isNullOrBlank()) {
                                     Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                OutlinedButton(border = null, 
-                                    onClick = { filePicker.launch("*/*") },
-                                    enabled = !busy && domainId.isNotBlank(),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text("Escolher arquivo CSV")
-                                }
+                                com.bragro.mobile.ui.domain.BotaoBloco("Escolher arquivo CSV", Icons.Outlined.UploadFile, enabled = !busy && domainId.isNotBlank()) { filePicker.launch("*/*") }
                                 if (busy) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
@@ -352,7 +347,7 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
                         val domainLabel = domains.firstOrNull { it.id == domainId }?.label ?: domainId
                         item {
                             Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("2. Conferir o mapeamento", fontWeight = FontWeight.Bold)
                                     Text(
                                         "${fileName ?: "arquivo"} -- ${a.totalRows} linha(s) -> $domainLabel. Associe as colunas; * é obrigatório.",
@@ -366,7 +361,7 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
                             // Primeiro valor não vazio da coluna, só de exemplo.
                             val example = a.sampleRows.firstNotNullOfOrNull { row -> row[col]?.takeIf { it.isNotBlank() } }
                             Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Text(col, fontWeight = FontWeight.Bold)
                                     Text(
                                         "Exemplo: ${example ?: "(vazio)"}",
@@ -393,20 +388,8 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
                                         Text("Importando...", style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
-                                Button(
-                                    onClick = { viewModel.confirm() },
-                                    enabled = !busy && mapping.values.any { it.isNotBlank() },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text("Importar ${a.totalRows} linha(s)")
-                                }
-                                OutlinedButton(border = null, 
-                                    onClick = { viewModel.backToChoose() },
-                                    enabled = !busy,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text("Voltar")
-                                }
+                                com.bragro.mobile.ui.domain.BotaoBloco("Importar ${a.totalRows} linha(s)", Icons.Outlined.UploadFile, enabled = !busy && mapping.values.any { it.isNotBlank() }) { viewModel.confirm() }
+                                com.bragro.mobile.ui.domain.BotaoBloco("Voltar", null, enabled = !busy, destaque = false) { viewModel.backToChoose() }
                             }
                         }
                     }
@@ -417,7 +400,7 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
                     if (r != null) {
                         item {
                             Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Text("3. Resultado", fontWeight = FontWeight.Bold)
                                     Text("${r.criados} registro(s) criado(s).", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     Text("${r.lookupsReaproveitados} item(ns) reaproveitado(s).", style = MaterialTheme.typography.bodyMedium)

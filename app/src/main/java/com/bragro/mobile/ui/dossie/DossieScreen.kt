@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.dossie
 
+import androidx.compose.material.icons.outlined.TrendingDown
+import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Summarize
 import androidx.compose.material.icons.outlined.Agriculture
@@ -39,7 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -352,12 +354,12 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), // v460 (mockup v469) -- conteúdo mais largo // v281 (mockup v342) // v278 (mockup v335) -- largura dos formulários
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 26.dp), // v460 (mockup v469) -- conteúdo mais largo // v281 (mockup v342) // v278 (mockup v335) -- largura dos formulários
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             var n = 0 // v275 -- a frase do topo foi para o ⓘ do título
             if (dre != null) {
-                item(key = "painel") {
+                if (!com.bragro.mobile.ui.domain.MONITORAMENTO_DESLIGADO) item(key = "painel") {
                     com.bragro.mobile.ui.domain.PainelMonitoramento(
                         com.bragro.mobile.ui.domain.PainelModulo(
                             titulo = "Dossiê · exercício $ano",
@@ -384,22 +386,17 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                         ),
                     )
                 }
-                n++
+                if (!com.bragro.mobile.ui.domain.MONITORAMENTO_DESLIGADO) n++
             }
             item(key = "acoes") {
-                var anoAberto by rememberSaveable { mutableStateOf(false) }
-                com.bragro.mobile.ui.domain.BlocoComFaixa("Ações") {
-                    Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    run { // v580 -- sem bloco por fora: anos e opções direto na tela
+                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         // v9: "Ano-Calendário / Exercício" com duas listas lado a lado
                         // (exercício = ano-calendário + 1; mudar uma ajusta a outra).
                         val anoAtual = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
                         val anos = (anoAtual downTo anoAtual - 9).toList()
                         // v20 -- setinha para recolher o bloco.
-                        Row(Modifier.fillMaxWidth().clickable { anoAberto = !anoAberto }, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Ano-calendário / exercício", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                            com.bragro.mobile.ui.domain.CantoL(anoAberto)
-                        }
-                        if (anoAberto) {
+                        run {
                         // v488 (mockup aprovado, item 9) -- Ano-calendário e Exercício na mesma linha.
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             SearchableDropdownField(
@@ -458,8 +455,6 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
 
             if (dre != null) {
                 indiceSecao["resumo"] = n
-                item(key = "sec-resumo") { Secao("Resumo executivo", aberta("resumo")) { abertas["resumo"] = !aberta("resumo") } }
-                n++
                 if (aberta("resumo")) {
                     item {
                         SecaoCard(titulo = null) {
@@ -474,8 +469,6 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                 }
 
                 indiceSecao["fazendas"] = n
-                item(key = "sec-fazendas") { Secao("Resultado por fazenda", aberta("fazendas"), "${dre.porFazenda.size}") { abertas["fazendas"] = !aberta("fazendas") } }
-                n++
                 if (aberta("fazendas")) {
                     if (dre.porFazenda.isEmpty()) {
                         item { Text("Nenhuma fazenda cadastrada.", style = MaterialTheme.typography.bodyMedium) }
@@ -489,11 +482,9 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
 
             if (livroCaixa != null) {
                 indiceSecao["caixa"] = n
-                item(key = "sec-caixa") { Secao("Livro Caixa · $ano", aberta("caixa"), "regime de caixa") { abertas["caixa"] = !aberta("caixa") } }
-                n++
                 if (aberta("caixa")) {
                     item {
-                        SecaoCard(titulo = null) {
+                        SecaoCard(titulo = "Livro caixa · $ano") {
                             LinhaResumo("Entradas", formatMoneyBrl(livroCaixa.totalEntradas), destaquePositivo = true)
                             LinhaResumo("Saídas", formatMoneyBrl(livroCaixa.totalSaidas), destaquePositivo = false)
                             LinhaResumo("Saldo do ano", formatMoneyBrl(livroCaixa.saldoFinal), destaquePositivo = livroCaixa.saldoFinal >= 0)
@@ -504,10 +495,6 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
             }
 
             indiceSecao["contratos"] = n
-            item(key = "sec-contratos") {
-                Secao("Contratos ativos", aberta("contratos"), "${d.contratosAtivos.size} · ${formatMoneyBrl(d.contratosValorTotal)}") { abertas["contratos"] = !aberta("contratos") }
-            }
-            n++
             if (aberta("contratos")) {
                 if (d.contratosAtivos.isEmpty()) {
                     item { Text("Nenhum contrato ativo cadastrado.", style = MaterialTheme.typography.bodyMedium) }
@@ -520,15 +507,11 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
 
             if (patrimonio != null) {
                 indiceSecao["patrimonio"] = n
-                item(key = "sec-patrimonio") {
-                    Secao("Patrimônio (ativos)", aberta("patrimonio"), "${patrimonio.totalItens} item(ns)") { abertas["patrimonio"] = !aberta("patrimonio") }
-                }
-                n++
                 if (aberta("patrimonio")) {
                     // Resumo + itens num cartão só (item único da lista): ao
                     // recolher a seção some tudo junto, sem itens soltos.
                     item(key = "patrimonio-corpo") {
-                        SecaoCard(titulo = null) {
+                        SecaoCard(titulo = "Patrimônio") {
                             LinhaResumo("Valor de aquisição (total)", formatMoneyBrl(patrimonio.valorAquisicaoTotal))
                             LinhaResumo("Depreciação acumulada", formatMoneyBrl(patrimonio.deprecAcumTotal))
                             LinhaResumo("Valor contábil (atual)", formatMoneyBrl(patrimonio.valorContabilTotal), destaquePositivo = true)
@@ -559,13 +542,10 @@ private fun Secao(titulo: String, aberta: Boolean, extra: String? = null, onTogg
 
 @Composable
 private fun SecaoCard(titulo: String?, conteudo: @Composable () -> Unit) {
-    var aberto by remember { mutableStateOf(true) } // v491 (plataforma v539) -- Dossiê abre com todas as seções
-    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { // v468 -- mais recuo
-            if (titulo != null) com.bragro.mobile.ui.domain.TituloRecolhivel(titulo, aberto) { aberto = !aberto }
-            if (aberto || titulo == null) {
-                conteudo() // v491 -- sem faixa entre o título e o conteúdo
-            }
+    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (titulo != null) com.bragro.mobile.ui.domain.TituloBloco(titulo)
+            conteudo()
         }
     }
 }
@@ -577,68 +557,36 @@ private fun LinhaResumo(label: String, valor: String, destaquePositivo: Boolean?
         false -> com.bragro.mobile.ui.domain.corAtencao()
         null -> MaterialTheme.colorScheme.onSurface
     }
-    com.bragro.mobile.ui.domain.RotuloValor(rotulo = label, valor = valor, corValor = cor, estiloRotulo = MaterialTheme.typography.bodyMedium, estiloValor = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+    com.bragro.mobile.ui.domain.LinhaValor(label, valor, cor = cor, tamanho = 14f)
 }
 
 @Composable
 private fun FazendaDreCard(f: DossieDreFazendaData) {
-    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { // v468 -- mais recuo
-            val lucro = f.margem >= 0
-            val corSelo = if (lucro) com.bragro.mobile.ui.domain.corSucesso() else com.bragro.mobile.ui.domain.corAtencao()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(com.bragro.mobile.ui.domain.exibirTexto(f.farmName, true), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                // Selo LUCRO/PREJUÍZO (padrão da plataforma).
-                Text(
-                    if (lucro) "lucro" else "prejuízo",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = corSelo,
-                    modifier = Modifier,
-                )
-            }
-            // v44 -- os quatro valores em duas linhas (2 × 2): em uma linha só
-            // eles se encavalavam com valores grandes.
-            @Composable
-            fun celula(rotulo: String, valor: String, mod: Modifier, destaque: Boolean = false) {
-                Column(mod) {
-                    Text(rotulo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        valor,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (destaque) FontWeight.Bold else null,
-                        color = if (destaque) corSelo else MaterialTheme.colorScheme.onSurface,
-                    )
+    val lucro = f.margem >= 0
+    val corSelo = if (lucro) com.bragro.mobile.ui.domain.corSucesso() else com.bragro.mobile.ui.domain.corAtencao()
+    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(f.farmName, true)) {
+                com.bragro.mobile.ui.theme.IconeBalao(if (lucro) "Lucro" else "Prejuízo") {
+                    com.bragro.mobile.ui.domain.IconeNegrito(if (lucro) Icons.Outlined.TrendingUp else Icons.Outlined.TrendingDown, contentDescription = if (lucro) "Lucro" else "Prejuízo", tint = corSelo, size = 20.dp)
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                celula("Área", formatArea(f.areaHa), Modifier.weight(1f))
-                celula("Custo", formatMoneyBrl(f.custoTotal), Modifier.weight(1f))
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                celula("Receita", formatMoneyBrl(f.receitaTotal), Modifier.weight(1f))
-                celula("Margem", formatMoneyBrl(f.margem), Modifier.weight(1f), destaque = true)
-            }
+            com.bragro.mobile.ui.domain.GradeValores(
+                listOf("Área" to formatArea(f.areaHa), "Custo" to formatMoneyBrl(f.custoTotal), "Receita" to formatMoneyBrl(f.receitaTotal), "Margem" to formatMoneyBrl(f.margem)),
+                colunas = 2, emBlocos = true, espaco = 10.dp,
+            ) { n, _ -> if (n == "Margem") corSelo else androidx.compose.ui.graphics.Color.Unspecified }
         }
     }
 }
 
 @Composable
 private fun ContratoCard(c: DossieContratoData) {
-    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { // v468 -- mais recuo
-            Text(c.descricao.split(" · ").mapIndexed { i, seg -> com.bragro.mobile.ui.domain.exibirTexto(seg, proprio = i == 1) }.joinToString(" · "), style = MaterialTheme.typography.bodyLarge) /* v285 -- sem caixa alta; v486 (item 20) -- contraparte (Camda, Cargill) com inicial maiúscula */
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(c.tipo?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—", style = MaterialTheme.typography.labelSmall)
-                Text(c.contraparte?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—", style = MaterialTheme.typography.labelSmall)
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(formatMoneyBrl(c.valorR), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    c.vencimento?.let { it.substring(0, 10).split("-").reversed().joinToString("/") } ?: "Vitalício/sem vencimento",
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
+    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.bragro.mobile.ui.domain.TituloBloco(c.descricao.split(" · ").mapIndexed { i, seg -> com.bragro.mobile.ui.domain.exibirTexto(seg, proprio = i == 1) }.joinToString(" · "))
+            com.bragro.mobile.ui.domain.LinhaValor(c.tipo?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "Contrato", c.contraparte?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—")
+            com.bragro.mobile.ui.domain.LinhaValor("Vencimento", c.vencimento?.let { it.substring(0, 10).split("-").reversed().joinToString("/") } ?: "Sem vencimento")
+            com.bragro.mobile.ui.domain.LinhaValor("Valor", formatMoneyBrl(c.valorR), tamanho = 14f)
         }
     }
 }
@@ -651,18 +599,5 @@ private fun PatrimonioItemLinha(p: DossiePatrimonioItemData) {
             if (!p.categoria.isNullOrBlank()) Text(com.bragro.mobile.ui.domain.exibirTexto(p.categoria), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(formatMoneyBrl(p.valorContabil), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
-
-@Composable
-private fun PatrimonioItemCard(p: DossiePatrimonioItemData) {
-    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column {
-                Text(com.bragro.mobile.ui.domain.exibirTexto(p.descricao), style = MaterialTheme.typography.bodyMedium)
-                if (!p.categoria.isNullOrBlank()) Text(com.bragro.mobile.ui.domain.exibirTexto(p.categoria), style = MaterialTheme.typography.labelSmall)
-            }
-            Text(formatMoneyBrl(p.valorContabil), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-        }
     }
 }

@@ -1,5 +1,8 @@
 package com.bragro.mobile.ui.home
 
+import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.SouthEast
+import androidx.compose.material.icons.outlined.NorthEast
 import androidx.compose.material.icons.outlined.CheckCircle
 
 import androidx.compose.material.icons.outlined.Save
@@ -53,7 +56,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -82,7 +84,6 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Agriculture
 import androidx.compose.material.icons.outlined.Assignment
@@ -138,7 +139,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -807,9 +808,9 @@ fun HomeScreen(
             // tonalidade do modo claro/escuro embaixo e acima"); statusBar
             // ainda respeitada via statusBarsPadding, só sem a altura extra
             // do Material3 TopAppBar vazio.
-            Column(modifier = Modifier.statusBarsPadding()) {
+            Column { // v580 -- barra do Android escondida: nada reservado para ela
                 // v273 (mockup v328) -- cabeçalho uma linha mais baixo.
-                androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+                androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp)) // v580 -- logo e ícones sobem
                 // v287 (mockup v365) -- sem a linha do topo.
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     // Item (c) do usuário ("suba uma linha se colapsar a logo e
@@ -1056,13 +1057,21 @@ fun HomeScreen(
                     val nMonitor = if (home?.hasWidget("inicio.monitor") == true) home?.recentActivity?.size ?: 0 else 0
                     val totalCentral = unreadCount + nAlertas + nMural + nMonitor
                     Box {
-                    IconButton(onClick = { centralAberta = true; viewModel.loadNotifications() }) {
-                        BadgedBox(badge = { if (totalCentral > 0) Badge(modifier = Modifier.offset(x = 10.dp, y = (-8).dp) /* v469 -- afastado do ícone */, containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.primary) { Text(totalCentral.toString(), fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold) } /* v468 -- só o número */ }) { // v293 (mockup v387) -- bolinha verde igual à plataforma
+                    Box(Modifier.heightIn(min = 40.dp).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { centralAberta = true; viewModel.loadNotifications() }, contentAlignment = Alignment.Center) {
+                        // v580 (mockup aprovado, tela 55) -- sino SIMPLES (o "tocando" virava um borrão em negrito) e o
+                        // número verde ao lado, com espaço só dele: não encosta no ícone vizinho nem é cortado.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             com.bragro.mobile.ui.domain.IconeNegrito(
-                                if (totalCentral > 0) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsNone,
-                                contentDescription = "Avisos",
+                                Icons.Outlined.NotificationsNone,
+                                contentDescription = if (totalCentral > 0) "Avisos: $totalCentral" else "Avisos",
                                 tint = androidx.compose.material3.LocalContentColor.current,
-                                size = 24.dp, // v281 -- negrito
+                                size = 22.dp,
+                            )
+                            if (totalCentral > 0) Text(
+                                if (totalCentral > 99) "99+" else totalCentral.toString(),
+                                fontSize = 11.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1, softWrap = false,
+                                modifier = Modifier.padding(bottom = 14.dp),
                             )
                         }
                     }
@@ -1072,8 +1081,8 @@ fun HomeScreen(
                             DropdownMenuItem(
                                 text = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(rotulo, modifier = Modifier.weight(1f, fill = false))
-                                        if (n > 0) Text("  $n", fontWeight = FontWeight.Bold, color = com.bragro.mobile.ui.domain.corAtencao())
+                                        Text(rotulo, modifier = Modifier.weight(1f).padding(end = 14.dp))
+                                        if (n > 0) Text("$n", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     }
                                 },
                                 leadingIcon = { Icon(icone, contentDescription = null) },
@@ -1278,8 +1287,11 @@ fun HomeScreen(
                                 var larg by remember { mutableStateOf(1) }
                                 val selEste = selIc == k
                                 val esc = icEsc[k] ?: 1f
+                                // v580 -- a célula do sino cresce com o número (1, 2 ou 3 casas).
+                                val nSino = if (k != "notif") 0 else unreadCount + (if (home?.hasWidget("inicio.alertas") == true) home?.alerts?.size ?: 0 else 0) +
+                                    (if (home?.hasWidget("inicio.mural") == true) home?.notices?.size ?: 0 else 0) + (if (home?.hasWidget("inicio.monitor") == true) home?.recentActivity?.size ?: 0 else 0)
                                 Box(
-                                    Modifier.weight(1f)
+                                    Modifier.weight(if (nSino == 0) 1f else if (nSino < 10) 1.2f else if (nSino < 100) 1.45f else 1.7f)
                                         .onSizeChanged { larg = it.width.coerceAtLeast(1) }
                                         .zIndex(if (dx != 0f) 1f else 0f)
                                         .graphicsLayer { translationX = dx }
@@ -1564,7 +1576,7 @@ fun HomeScreen(
             // v488 (lote14 #14) -- com um bloco selecionado no modo ⠿ a tela não rola: o dedo é das alças.
             userScrollEnabled = !(reorganizando && selecionados.isNotEmpty()),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 0.dp, bottom = 12.dp), // v274 (mockup v329) -- margem um pouco maior
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // v436 -- o item "greeting" só existe quando tem algo a mostrar (carregando ou pendências);
             // vazio ele ainda somava o espaçamento da lista e empurrava o Início para baixo.
@@ -2193,7 +2205,7 @@ private fun NotificationsDialog(items: List<NotificationItemData>, onMarkAllRead
                 Text("Nenhuma notificação ainda.", style = MaterialTheme.typography.bodySmall)
             } else {
                 Column(
-                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items.forEach { n ->
@@ -2272,7 +2284,7 @@ private fun PendingSyncDialog(items: List<PendingSyncEntity>, onDismiss: () -> U
                 Text("Nenhum registro pendente.", style = MaterialTheme.typography.bodySmall)
             } else {
                 Column(
-                    modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
@@ -2344,8 +2356,8 @@ private fun ConflitoResolver(item: PendingSyncEntity, viewModel: HomeViewModel) 
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-            androidx.compose.material3.OutlinedButton(border = null, enabled = !ocupado, onClick = { ocupado = true; viewModel.manterMeuNoConflito(item.id) }) { Text("Manter o meu") }
-            androidx.compose.material3.OutlinedButton(border = null, enabled = !ocupado, onClick = { ocupado = true; viewModel.usarDoServidorNoConflito(item) }) { Text("Usar o do servidor") }
+            com.bragro.mobile.ui.theme.OutlinedButton(enabled = !ocupado, onClick = { ocupado = true; viewModel.manterMeuNoConflito(item.id) }) { Text("Manter o meu") }
+            com.bragro.mobile.ui.theme.OutlinedButton(enabled = !ocupado, onClick = { ocupado = true; viewModel.usarDoServidorNoConflito(item) }) { Text("Usar o do servidor") }
         }
     }
 }
@@ -2392,7 +2404,7 @@ private fun BulletinBoardCard(notices: List<NoticeData>, canManage: Boolean, all
                 // toque) deixava o cabeçalho do Mural mais alto que o de
                 // Alertas (que não tem esse botão extra).
                 IconButton(onClick = { showAddDialog = true }, modifier = Modifier.size(32.dp)) {
-                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar aviso ou lembrete", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
+                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar aviso ou lembrete", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
                 }
                 // v438 (mockup aprovado) -- ✕ no canto superior direito, ao lado do título.
                 if (onFechar != null) { Spacer(Modifier.width(10.dp)); FecharJanelaCompacto(onFechar) } // v439
@@ -2541,7 +2553,7 @@ private fun AddNoticeDialog(
         onDismissRequest = onDismiss,
         title = {
             // v281 (mockup v343) -- ícone novo no título; Salvar/Cancelar viram ✓ e ✕ na linha do título.
-            com.bragro.mobile.ui.domain.TituloJanela(if (tipo == "lembrete") "Novo lembrete" else "Novo aviso", onFechar = onDismiss) {
+            com.bragro.mobile.ui.domain.TituloJanela(if (tipo == "lembrete") "Novo · Lembrete" else "Novo · Aviso", onFechar = onDismiss) {
                 com.bragro.mobile.ui.domain.SalvarIcone(
                     enabled = titulo.isNotBlank() && mensagem.isNotBlank(),
                     onClick = { onSave(titulo.trim(), mensagem.trim(), expiraEm.trim().ifBlank { null }, fixado, moduloId, tipo) },
@@ -3391,29 +3403,11 @@ private fun KpiMini(kpi: Kpi, modifier: Modifier = Modifier) {
     ) {
         // v427 (mockup aprovado) -- todos os KPIs com a MESMA altura: nome (até 2 linhas)
         // em cima, com o ícone em negrito, e o número embaixo à direita, numa linha própria.
-        Column(
-            modifier = Modifier.height(80.dp).padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.bragro.mobile.ui.domain.IconeNegrito(kpi.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 18.dp)
-                Text(
-                    com.bragro.mobile.ui.domain.exibirTexto(kpi.label),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Text(
-                kpi.value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                modifier = Modifier.fillMaxWidth(),
-            )
+        // v580 (mockup aprovado, tela 41) -- uma linha: ícone, nome e o número à direita
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            com.bragro.mobile.ui.domain.IconeNegrito(kpi.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 19.dp)
+            Text(com.bragro.mobile.ui.domain.exibirTexto(kpi.label), fontSize = 13.5.sp, maxLines = 2, modifier = Modifier.weight(1f))
+            Text(kpi.value, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -3618,16 +3612,13 @@ private fun CotacoesResumo(com: com.bragro.mobile.data.model.CommodityQuotesData
                 Text("Cotações Grãos", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("Grão Direto · semanal", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = cs.onSurfaceVariant, maxLines = 1)
             }
-            Row(modifier = Modifier.fillMaxWidth()) {
-                listOf("Soja" to com.soja, "Milho" to com.milho, "Sorgo" to com.sorgo).forEach { (rot, d) ->
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                listOf("Soja" to com.soja, "Milho" to com.milho, "Sorgo" to com.sorgo).forEachIndexed { n, (rot, d) ->
+                    if (n > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                     Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { // v294 (mockup v393) -- centralizado
                         Text(rot, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                         Text(if (d != null) "R$ " + String.format(br, "%.2f", d.valor) else "—", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                        if (d != null) Text(
-                            (if (d.variacaoPct >= 0) "↗ " else "↘ −") + String.format(br, "%.2f", kotlin.math.abs(d.variacaoPct)) + "%",
-                            color = if (d.variacaoPct >= 0) cs.primary else laranja,
-                            style = MaterialTheme.typography.labelSmall,
-                        )
+                        if (d != null) SetaVariacao(d.variacaoPct)
                     }
                 }
             }
@@ -3862,7 +3853,7 @@ private fun AlertaInmetAviso(alertas: List<com.bragro.mobile.data.model.AlertaIn
             confirmButton = {},
             title = { com.bragro.mobile.ui.domain.TituloJanela("Alerta do INMET", onFechar = { aberto = false }) },
             text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     alertas.forEach { x ->
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("${x.titulo} · ${x.severidade}", fontWeight = FontWeight.Bold)
@@ -3972,7 +3963,7 @@ private fun CambioCard(fx: com.bragro.mobile.data.model.FxRatesData, onRefresh: 
             ) else listOf(
                 Triple("Dólar:", fx.usdBrl?.let { formatMoneyBrl(it) } ?: "—", fx.usdVariacaoPct),
                 Triple("Euro:", fx.eurBrl?.let { formatMoneyBrl(it) } ?: "—", fx.eurVariacaoPct),
-                Triple("Peso:", fx.arsBrl?.let { String.format(java.util.Locale("pt", "BR"), "R$ %.4f", it) } ?: "—", fx.arsVariacaoPct),
+                Triple("Peso arg.", fx.arsBrl?.let { String.format(java.util.Locale("pt", "BR"), "R$ %.4f", it) } ?: "—", fx.arsVariacaoPct),
             )
             // Colunas de peso igual com separadores finos; valor em 1 linha.
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
@@ -3999,7 +3990,7 @@ private fun CambioCard(fx: com.bragro.mobile.data.model.FxRatesData, onRefresh: 
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         )
                         if (variacao != null) {
-                            Row(verticalAlignment = Alignment.CenterVertically) { FxVariacaoTagSemRecuo(variacao) }
+                            SetaVariacao(variacao)
                         }
                     }
                 }
@@ -4138,24 +4129,22 @@ private fun CambioConversor(fx: com.bragro.mobile.data.model.FxRatesData, aberto
     }
 }
 
+/** v580 (mockup aprovado, tela 41) -- seta igual à plataforma: ↗ verde subiu, ↘ laranja desceu. */
 @Composable
-private fun FxVariacaoTagSemRecuo(pct: Double) {
-    val positive = pct >= 0
-    val color = if (positive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-    Icon(
-        if (positive) Icons.Outlined.TrendingUp else Icons.Outlined.TrendingDown,
-        contentDescription = null,
-        tint = color,
-        modifier = Modifier.size(14.dp),
-    )
-    Text(formatVariacaoPct(pct), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1, softWrap = false)
+private fun SetaVariacao(pct: Double) {
+    val subiu = pct >= 0
+    val cor = if (subiu) MaterialTheme.colorScheme.primary else com.bragro.mobile.ui.domain.corAtencao()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        com.bragro.mobile.ui.domain.IconeNegrito(if (subiu) Icons.Outlined.NorthEast else Icons.Outlined.SouthEast, contentDescription = if (subiu) "Subiu" else "Desceu", tint = cor, size = 13.dp)
+        Text((if (subiu) "" else "−") + String.format(java.util.Locale("pt", "BR"), "%.2f", kotlin.math.abs(pct)) + "%", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cor, maxLines = 1, softWrap = false)
+    }
 }
 
 @Composable
 private fun FxVariacaoTag(pct: Double?) {
     if (pct == null) return
     val positive = pct >= 0
-    val color = if (positive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    val color = if (positive) MaterialTheme.colorScheme.primary else com.bragro.mobile.ui.domain.corAtencao()
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp)) {
         Icon(
             if (positive) Icons.Outlined.TrendingUp else Icons.Outlined.TrendingDown,

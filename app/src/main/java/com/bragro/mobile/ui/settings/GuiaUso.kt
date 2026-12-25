@@ -12,7 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
+import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -63,14 +63,14 @@ fun GuiaUsoDialog(onFechar: () -> Unit) {
             when {
                 erro != null -> Text(erro!!, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 lista == null -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }
-                else -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                else -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = 560.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 3.dp, bottom = 9.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) /* v580 -- folga em cima e embaixo: blocos inteiros */ {
                     items(lista.size) { i ->
                         val sec = lista[i] as? JsonObject ?: return@items
                         val titulo = sec["titulo"]?.jsonPrimitive?.contentOrNull.orEmpty()
                         val aberta = abertas[i] == true
                         com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(Modifier.fillMaxWidth().clickable { abertas[i] = !aberta }, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.fillMaxWidth().clickable { abertas[i] = !aberta }.padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text(titulo, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                 }
                                 if (aberta) (sec["blocos"] as? JsonArray)?.forEach { b -> BlocoGuia(b as? JsonObject ?: return@forEach) }

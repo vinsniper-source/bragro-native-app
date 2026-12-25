@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.insumos
 
+import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.CheckCircle
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,7 +44,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -157,19 +159,15 @@ private val INSUMO_STATUS_TONE = mapOf(
 
 @Composable
 private fun StatusPill(status: String) {
-    val tone = INSUMO_STATUS_TONE[status] ?: InsumoTone.NEUTRAL
-    val (bg, fg) = when (tone) {
-        InsumoTone.GOOD -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) to MaterialTheme.colorScheme.primary
-        InsumoTone.WARN -> MaterialTheme.colorScheme.secondaryContainer to Color(0xFFB8860B)
-        InsumoTone.BAD -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f) to com.bragro.mobile.ui.domain.corAtencao()
-        InsumoTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    // v580 -- situação só como ícone (segurar mostra o nome)
+    val nome = INSUMO_STATUS_LABEL[status] ?: status
+    val (icone, cor) = when (INSUMO_STATUS_TONE[status] ?: InsumoTone.NEUTRAL) {
+        InsumoTone.GOOD -> Icons.Outlined.CheckCircle to MaterialTheme.colorScheme.primary
+        InsumoTone.WARN -> com.bragro.mobile.ui.domain.IconesVazados.RadioButtonChecked to Color(0xFFB8860B)
+        InsumoTone.BAD -> Icons.Outlined.WarningAmber to com.bragro.mobile.ui.domain.corAtencao()
+        InsumoTone.NEUTRAL -> Icons.Outlined.LocalShipping to MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Text(
-        (INSUMO_STATUS_LABEL[status] ?: status).lowercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = fg,
-        // v275 (mockup v330) -- sem fundo colorido; minúsculas.
-    )
+    com.bragro.mobile.ui.theme.IconeBalao(nome) { com.bragro.mobile.ui.domain.IconeNegrito(icone, contentDescription = nome, tint = cor, size = 17.dp) }
 }
 
 private val INSUMOS_EXPORT_COLUMNS = listOf(
@@ -205,112 +203,54 @@ private fun insumosExportRecords(data: ControleInsumosResponse): List<Map<String
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun InsumoItemRow(i: InsumoItemSituacaoData) {
-    Column(modifier = Modifier.padding(vertical = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                com.bragro.mobile.ui.domain.exibirTexto(i.item), // v275 -- minúsculas
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier.weight(1f).basicMarquee(),
-            )
-            StatusPill(i.status)
-        }
-        // v292 (mockup v386) -- números centralizados em 3 colunas (nome em cima, valor embaixo).
-        val celulas = listOf(
-            Triple("Pedida", "${fmtNum(i.qtdPedida)}${i.unidade?.let { " $it" } ?: ""}", false),
-            Triple("Entregue", fmtNum(i.entregue), false),
-            Triple("A receber", fmtNum(i.aReceber), false),
-            Triple("Em estoque", fmtNum(i.emEstoque), i.emEstoque < 0),
-            Triple("Aplicado", fmtNum(i.totalAplicado), false),
-            Triple("% Aplicado", i.percentualAplicado?.let { "${fmtNum(it)}%" } ?: "—", false),
-        )
-        celulas.chunked(3).forEach { linha ->
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                linha.forEach { (nome, valor, alerta) ->
-                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(nome, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        Text(
-                            valor,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (alerta) com.bragro.mobile.ui.domain.corAtencao() else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
+    com.bragro.mobile.ui.domain.BlocoInterno {
+        com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(i.item), tamanho = 14f) { StatusPill(i.status) }
+        com.bragro.mobile.ui.domain.GradeValores(
+            listOf(
+                "Pedida" to "${fmtNum(i.qtdPedida)}${i.unidade?.let { " $it" } ?: ""}",
+                "Entregue" to fmtNum(i.entregue),
+                "A receber" to fmtNum(i.aReceber),
+                "Em estoque" to fmtNum(i.emEstoque),
+                "Aplicado" to fmtNum(i.totalAplicado),
+                "% aplicado" to (i.percentualAplicado?.let { "${fmtNum(it)}%" } ?: "—"),
+            ),
+            colunas = 3, centro = true,
+        ) { _, v -> if (v.startsWith("-")) com.bragro.mobile.ui.domain.corAtencao() else Color.Unspecified }
     }
 }
 
 @Composable
 private fun CategoriaBlock(categoria: String, itens: List<InsumoItemSituacaoData>, aberto: Boolean, onToggle: () -> Unit) {
-    val emFalta = itens.count { it.status == "FALTA" }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onToggle)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            com.bragro.mobile.ui.domain.CantoL(aberto, onClick = onToggle)
-            Text(
-                CATEGORIA_LABEL[categoria] ?: categoria,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
-            )
-            if (emFalta > 0) {
-                StatusPill("FALTA")
-                Spacer(modifier = Modifier.size(6.dp))
-            }
-            Text("${itens.size} item(ns)", style = MaterialTheme.typography.labelSmall)
+    val emFalta = itens.any { it.status == "FALTA" }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        com.bragro.mobile.ui.domain.TituloBloco(CATEGORIA_LABEL[categoria] ?: categoria, Modifier.clickable(onClick = onToggle)) {
+            if (emFalta) StatusPill("FALTA")
+            Text("${itens.size} ${if (itens.size == 1) "item" else "itens"}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
         }
-        if (aberto) {
-            HorizontalDivider(modifier = Modifier.padding(top = 6.dp))
-            Column(modifier = Modifier.padding(start = 22.dp)) {
-                itens.forEachIndexed { idx, i ->
-                    InsumoItemRow(i)
-                    if (idx < itens.size - 1) HorizontalDivider()
-                }
-            }
-        }
+        if (aberto) itens.forEach { InsumoItemRow(it) }
     }
 }
 
 @Composable
 private fun ItemCriticoCard(i: InsumoSaldoData, onPedidoRapido: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(com.bragro.mobile.ui.domain.exibirTexto(i.item), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(i.item)) {
                 StatusPill(i.status)
-                // v275 (mockup v330) -- "Pedir" só com o ícone, sem borda, na linha do título.
                 androidx.compose.material3.IconButton(onClick = onPedidoRapido, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Outlined.ShoppingCart, contentDescription = "Pedir", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ShoppingCart, contentDescription = "Pedir", tint = MaterialTheme.colorScheme.primary, size = 18.dp)
                 }
             }
-            // v1.6.7 (mockup v108, item 5) -- Saldo · Mínimo · Ruptura · Pedir em uma linha só.
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                @Composable
-                fun par(r: String, v: String) {
-                    Text(
-                        androidx.compose.ui.text.buildAnnotatedString {
-                            pushStyle(androidx.compose.ui.text.SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)); append("$r "); pop()
-                            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(v); pop()
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                    )
-                }
-                par("Saldo", fmtNum(i.saldo))
-                par("Mínimo", fmtNum(i.minimo))
-                par("Ruptura", when (val d = i.diasRestantes) { null -> "sem consumo"; 0 -> "hoje"; 1 -> "1 dia"; else -> "$d dias" })
+            com.bragro.mobile.ui.domain.BlocoInterno {
+                com.bragro.mobile.ui.domain.GradeValores(
+                    listOf(
+                        "Saldo" to fmtNum(i.saldo), "Mínimo" to fmtNum(i.minimo),
+                        "Ruptura" to when (val d = i.diasRestantes) { null -> "sem consumo"; 0 -> "hoje"; 1 -> "1 dia"; else -> "$d dias" },
+                    ),
+                    colunas = 3, centro = true,
+                )
             }
         }
     }
@@ -359,7 +299,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
     val loading by viewModel.loading
     val offline by viewModel.offline
     val context = LocalContext.current
-    var categoriaAberta by remember { mutableStateOf<String?>(null) }
+    var categoriaAberta by remember { mutableStateOf<String?>("SAFRA") }
     var fCat by remember { mutableStateOf<String?>(null) }
     var fSit by remember { mutableStateOf<String?>(null) }
     var fEst by remember { mutableStateOf<String?>(null) }
@@ -392,6 +332,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
+                        com.bragro.mobile.ui.domain.AtalhoTopo(com.bragro.mobile.ui.domain.IconesVazados.ViewList, "Itens", cor = MaterialTheme.colorScheme.primary, ativo = listaAberta) { listaAberta = !listaAberta }
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
                 } },
@@ -402,13 +343,13 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
         val temDados = d?.situacaoConsolidada != null
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Painel de monitoramento (mesmo da plataforma), antes de Ações.
             val sc = d?.situacaoConsolidada
             if (sc != null) {
-                item(key = "painel") {
+                if (!com.bragro.mobile.ui.domain.MONITORAMENTO_DESLIGADO) item(key = "painel") {
                     val itens = sc.porCategoria.values.flatten()
                     val nomes = itens.map { it.item.trim().uppercase() }.toSet()
                     val total = nomes.size + d.itensCriticos.count { it.item.trim().uppercase() !in nomes }
@@ -446,9 +387,9 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
                             onClick = { menuAberto = chave },
                         )
                         com.bragro.mobile.ui.theme.MenuSuspenso(expanded = menuAberto == chave, onDismissRequest = { menuAberto = null }) {
-                            androidx.compose.material3.DropdownMenuItem(text = { Text("Todos") }, onClick = { set(null); menuAberto = null })
+                            com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text("Todos") }, onClick = { set(null); menuAberto = null })
                             opcoes.forEach { (v, l) ->
-                                androidx.compose.material3.DropdownMenuItem(text = { Text((if (v == valor) "✓ " else "") + com.bragro.mobile.ui.domain.exibirTexto(l)) }, onClick = { set(v); menuAberto = null; listaAberta = true })
+                                com.bragro.mobile.ui.theme.DropdownMenuItem(selecionado = v == valor, text = { Text(com.bragro.mobile.ui.domain.exibirTexto(l)) }, onClick = { set(v); menuAberto = null; listaAberta = true })
                             }
                         }
                     }
@@ -458,7 +399,6 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
                     filtro("sit", "Situação", com.bragro.mobile.ui.domain.IconesVazados.RadioButtonChecked, fSit, listOf("FALTA" to "Falta", "EM_USO" to "Em uso", "EM_TRANSITO" to "Em trânsito", "OK" to "OK")) { fSit = it }
                     filtro("est", "Estoque", Icons.Outlined.Inventory2, fEst, listOf("CRITICO" to "Crítico", "ATENCAO" to "Atenção", "OK" to "OK")) { fEst = it }
                     LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconeGraficos, label = "Saldo", active = saldoAberto, onClick = { saldoAberto = !saldoAberto })
-                    LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.ViewList, label = "Itens", active = listaAberta, onClick = { listaAberta = !listaAberta })
                     LabeledIconButton(icon = Icons.Outlined.WarningAmber, label = "Mínimo", active = criticosAbertos, onClick = { criticosAbertos = !criticosAbertos })
                     if (d?.arvoreControleInterno?.isNotEmpty() == true) {
                         LabeledIconButton(icon = Icons.Outlined.HealthAndSafety, label = "EPI", onClick = { controleInternoAberto = true })
@@ -515,7 +455,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
                 val criticosFiltrados = d.itensCriticos.filter { fEst == null || it.status == fEst }
                 val totalLista = categorias.values.sumOf { it.size }
                 if (d.saldoTop10.isNotEmpty()) {
-                    if (saldoAberto) item(key = "saldo-header") {
+                    if (false && saldoAberto) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "saldo-header") {
                         com.bragro.mobile.ui.domain.CabecalhoLancamentos(total = d.saldoTop10.size, aberto = saldoAberto, titulo = "Saldo por item", rotulo = "top ${d.saldoTop10.size}") { saldoAberto = !saldoAberto }
                     }
                     if (saldoAberto) item(key = "saldo") {
@@ -526,7 +466,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
                         }
                     }
                 }
-                if (listaAberta) item(key = "itens-header") {
+                if (false && listaAberta) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "itens-header") {
                     com.bragro.mobile.ui.domain.CabecalhoLancamentos(
                         total = totalLista,
                         aberto = listaAberta,
@@ -541,7 +481,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
                     categorias.forEach { (cat, itens) ->
                         if (itens.isNotEmpty()) item(key = "cat-$cat") {
                             Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(horizontal = 8.dp)) {
+                                Column(Modifier.padding(14.dp)) {
                                     CategoriaBlock(
                                         categoria = cat,
                                         itens = itens,
@@ -554,7 +494,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
                     }
                 }
                 if (criticosFiltrados.isNotEmpty()) {
-                    if (criticosAbertos) item(key = "criticos-header") {
+                    if (false && criticosAbertos) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "criticos-header") {
                         com.bragro.mobile.ui.domain.CabecalhoLancamentos(total = criticosFiltrados.size, aberto = criticosAbertos, titulo = "Abaixo do mínimo") { criticosAbertos = !criticosAbertos }
                     }
                     if (criticosAbertos) items(criticosFiltrados, key = { "crit-" + it.item }) { i ->
@@ -571,7 +511,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
             title = { com.bragro.mobile.ui.domain.TituloJanela("Controle interno", onFechar = { controleInternoAberto = false }, dica = "EPI, uniforme e ferramenta. Consumo por categoria, sem fazenda/talhão.") },
             text = {
-                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                     data!!.arvoreControleInterno.forEach { ramo -> RamoNode(ramo, 0) }
                 }
             },

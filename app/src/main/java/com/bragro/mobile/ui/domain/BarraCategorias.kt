@@ -111,17 +111,16 @@ fun BarraCategoriasLista(
                     modifier = Modifier
                         .weight(1f)
                         .height(ALTURA_BLOCO)
-                        .then(com.bragro.mobile.ui.theme.haloBloco(forma, if (on) 0 else -1)) // v492 -- relevo 3D (verde na aberta)
+                        .then(com.bragro.mobile.ui.theme.haloBloco(forma, if (on) 0 else if (n > 0) tomI else -1)) // v580 -- aviso muda a cor do próprio contorno (um só) // v492 -- relevo 3D (verde na aberta)
                         .clip(forma)
-                        .background(if (on) com.bragro.mobile.ui.theme.corTomCampo(0).second else fundo) // v491 -- aberta em verde apagado
-                        .then(if (corAviso != null) Modifier.border(1.dp, corAviso, forma) else Modifier)
+                        .background(if (on) com.bragro.mobile.ui.theme.corEscolhido().second else fundo) // v491 -- aberta em verde apagado
                         .clickable { aberta = if (on) null else i }
                         .padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // v478 (mockup 6) -- com aviso laranja, ícone, nome e contador ficam laranja.
-                    val corTexto = corAviso ?: if (on) verde else texto
+                    val corTexto = corAviso ?: if (on) com.bragro.mobile.ui.theme.corEscolhido().first else texto
                     Icon(iconeCategoria(t), contentDescription = null, tint = corTexto, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(5.dp))
                     Text(t, color = corTexto, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -190,12 +189,12 @@ fun ItemLista(icon: ImageVector, label: String, badge: Int = 0, active: Boolean 
                     else -> { marcado = true; onClick() }
                 }
             }
-            .heightIn(min = 30.dp) // v471 (mockup v502, c) -- ícone e nome na mesma altura
+            .heightIn(min = 34.dp) // v471 (mockup v502, c) -- ícone e nome na mesma altura
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(9.dp)) // v580 -- mais respiro entre o ícone e o nome
         Text(label, color = cor, style = MaterialTheme.typography.bodySmall.copy(lineHeight = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)), fontWeight = if (ligado) FontWeight.SemiBold else null, maxLines = 2, modifier = Modifier.weight(1f))
         if (badge > 0) Text("$badge", color = corLigado, fontWeight = FontWeight.ExtraBold)
     }

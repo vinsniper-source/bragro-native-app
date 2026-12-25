@@ -1,5 +1,10 @@
 package com.bragro.mobile.ui.settings
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WbSunny
@@ -7,7 +12,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Switch
 import androidx.compose.material.icons.outlined.Settings
@@ -43,7 +48,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
@@ -217,8 +222,8 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
         // v273 (mockup v328) -- em Configurações os campos de conta/login preenchem da esquerda.
         androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalValorEsquerda provides true) {
         LazyColumn(
-            contentPadding = PaddingValues(12.dp, padding.calculateTopPadding() + 4.dp, 12.dp, 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(18.dp, padding.calculateTopPadding() + 4.dp, 18.dp, 26.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (error != null) {
                 item(key = "error") { Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 4.dp)) }
@@ -272,10 +277,10 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Aplicativo mobile", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f))
                             IconButton(onClick = { qual = if (qual == "android") null else "android" }) {
-                                Icon(Icons.Outlined.Android, contentDescription = "Android", tint = if (qual == "android") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+                                com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.Android, contentDescription = "Android", tint = if (qual == "android") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, size = 22.dp)
                             }
                             IconButton(onClick = { qual = if (qual == "ios") null else "ios" }) {
-                                Icon(Icons.Outlined.PhoneIphone, contentDescription = "iPhone/iPad", tint = if (qual == "ios") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+                                com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.Celular, contentDescription = "iPhone/iPad", tint = if (qual == "ios") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, size = 22.dp)
                             }
                         }
                         androidx.compose.runtime.CompositionLocalProvider(LocalSemMoldura provides true) {
@@ -652,7 +657,7 @@ private fun OrgCard(org: JsonObject?, saving: Boolean, onSave: (String, Double, 
             onValueChange = { tolerancia = it },
             label = { Text("Tolerância (%) para alertas de desvio") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             singleLine = true,
             colors = appFieldColors(),
         )
@@ -671,13 +676,13 @@ private fun AssinaturaCard(org: JsonObject?, stripeAtivo: Boolean, onCheckout: (
             style = MaterialTheme.typography.bodyMedium,
         )
         if (stripeAtivo) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
                 listOf("STARTER", "PRO", "ENTERPRISE").forEach { plano ->
-                    OutlinedButton(border = null, onClick = { onCheckout(plano) }) { Text("Assinar $plano") }
+                    com.bragro.mobile.ui.domain.BotaoBloco("Assinar $plano", null, destaque = false) { onCheckout(plano) }
                 }
             }
             if (hasStripeCustomer) {
-                androidx.compose.material3.OutlinedButton(border = null, onClick = onPortal, modifier = Modifier.padding(top = 8.dp)) { Text("Gerenciar assinatura") }
+                com.bragro.mobile.ui.domain.BotaoBloco("Gerenciar assinatura", null, Modifier.padding(top = 12.dp)) { onPortal() }
             }
             Text(
                 "Abre a página de pagamento no navegador.",
@@ -737,60 +742,50 @@ private fun NotificacoesCard(
             style = MaterialTheme.typography.bodySmall,
         )
 
-        Column(modifier = Modifier.padding(top = 12.dp)) {
-            CheckboxRow("Manutenção de frota", frotaManutencao) { frotaManutencao = it }
-            CheckboxRow("Fechamento diário de Romaneios", romaneioDiario) { romaneioDiario = it }
-            CheckboxRow("Itens de Estoque abaixo do mínimo", estoqueMinimo) { estoqueMinimo = it }
-            CheckboxRow("Clima (INMET, geada e janela de pulverização)", clima) { clima = it }
-        }
-
-        Column(modifier = Modifier.padding(top = 12.dp)) {
-            CheckboxRow("Sino no app", channelPush) { channelPush = it }
-
-            CheckboxRow("Telegram", channelTelegram) { channelTelegram = it }
-            OutlinedTextField(
-                value = telegramBotToken, onValueChange = { telegramBotToken = it },
-                label = { Text("Bot Token") }, visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = true,
-                colors = appFieldColors(),
-            )
-            OutlinedTextField(
-                value = telegramChatId, onValueChange = { telegramChatId = it },
-                label = { Text("Chat ID") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = true,
-                colors = appFieldColors(),
-            )
-            TextButton(
-                onClick = { testingChannel = "telegram"; onSendTest("telegram") { msg, _ -> testingChannel = null; testResult = msg } },
-                enabled = testingChannel == null,
-            ) {
-                Icon(Icons.Outlined.Send, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
-                Text(if (testingChannel == "telegram") "Enviando..." else "Enviar teste (Telegram)")
+        // v580 (mockup aprovado, telas 30 e 31) -- marcações num bloco interno; Telegram (azul) e WhatsApp cada um no seu.
+        Column(modifier = Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 4.dp) {
+                CheckboxRow("Manutenção de frota", frotaManutencao) { frotaManutencao = it }
+                CheckboxRow("Fechamento diário de Romaneios", romaneioDiario) { romaneioDiario = it }
+                CheckboxRow("Itens de Estoque abaixo do mínimo", estoqueMinimo) { estoqueMinimo = it }
+                CheckboxRow("Clima (INMET, geada e pulverização)", clima) { clima = it }
+                CheckboxRow("Sino no app", channelPush) { channelPush = it }
             }
-
-            CheckboxRow("WhatsApp", channelWhatsapp) { channelWhatsapp = it }
-            OutlinedTextField(
-                value = whatsappPhoneId, onValueChange = { whatsappPhoneId = it },
-                label = { Text("Phone Number ID") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = true,
-                colors = appFieldColors(),
-            )
-            OutlinedTextField(
-                value = whatsappToken, onValueChange = { whatsappToken = it },
-                label = { Text("Token de acesso") }, visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = true,
-                colors = appFieldColors(),
-            )
-            OutlinedTextField(
-                value = whatsappTo, onValueChange = { whatsappTo = it },
-                label = { Text("Número de destino") }, placeholder = { Text("5511999999999") },
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = true,
-                colors = appFieldColors(),
-            )
-            TextButton(
-                onClick = { testingChannel = "whatsapp"; onSendTest("whatsapp") { msg, _ -> testingChannel = null; testResult = msg } },
-                enabled = testingChannel == null,
-            ) {
-                Icon(Icons.Outlined.Send, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
-                Text(if (testingChannel == "whatsapp") "Enviando..." else "Enviar teste (WhatsApp)")
+            val azul = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF5BB8EC) else Color(0xFF1C86C4)
+            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 16.dp) {
+                CheckboxRow("Telegram", channelTelegram, cor = azul, icone = Icons.Outlined.Send) { channelTelegram = it }
+                OutlinedTextField(
+                    value = telegramBotToken, onValueChange = { telegramBotToken = it },
+                    label = { Text("Bot Token") }, visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, colors = appFieldColors(),
+                )
+                OutlinedTextField(
+                    value = telegramChatId, onValueChange = { telegramChatId = it },
+                    label = { Text("Chat ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = appFieldColors(),
+                )
+                com.bragro.mobile.ui.domain.BotaoBloco(if (testingChannel == "telegram") "Enviando..." else "Enviar teste (Telegram)", Icons.Outlined.Send, enabled = testingChannel == null, destaque = false, cor = azul) {
+                    testingChannel = "telegram"; onSendTest("telegram") { msg, _ -> testingChannel = null; testResult = msg }
+                }
+            }
+            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 16.dp) {
+                CheckboxRow("WhatsApp", channelWhatsapp) { channelWhatsapp = it }
+                OutlinedTextField(
+                    value = whatsappPhoneId, onValueChange = { whatsappPhoneId = it },
+                    label = { Text("Phone Number ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = appFieldColors(),
+                )
+                OutlinedTextField(
+                    value = whatsappToken, onValueChange = { whatsappToken = it },
+                    label = { Text("Token de acesso") }, visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, colors = appFieldColors(),
+                )
+                OutlinedTextField(
+                    value = whatsappTo, onValueChange = { whatsappTo = it },
+                    label = { Text("Número de destino") }, placeholder = { Text("5511999999999") },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, colors = appFieldColors(),
+                )
+                com.bragro.mobile.ui.domain.BotaoBloco(if (testingChannel == "whatsapp") "Enviando..." else "Enviar teste (WhatsApp)", Icons.Outlined.Send, enabled = testingChannel == null, destaque = false, cor = MaterialTheme.colorScheme.primary) {
+                    testingChannel = "whatsapp"; onSendTest("whatsapp") { msg, _ -> testingChannel = null; testResult = msg }
+                }
             }
         }
 
@@ -802,9 +797,14 @@ private fun NotificacoesCard(
 }
 
 @Composable
-private fun CheckboxRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-        com.bragro.mobile.ui.domain.VistoCheck(checked = checked, onCheckedChange = onCheckedChange, colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary))
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+private fun CheckboxRow(label: String, checked: Boolean, cor: Color = Color.Unspecified, icone: androidx.compose.ui.graphics.vector.ImageVector? = null, onCheckedChange: (Boolean) -> Unit) {
+    val c = if (cor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else cor
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp).clickable { onCheckedChange(!checked) }) {
+        com.bragro.mobile.ui.domain.IconeNegrito(
+            if (checked) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, contentDescription = if (checked) "Ligado" else "Desligado",
+            tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, size = 19.dp,
+        )
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = c, fontWeight = if (cor == Color.Unspecified) null else androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        if (icone != null) com.bragro.mobile.ui.domain.IconeNegrito(icone, contentDescription = null, tint = c, size = 16.dp)
     }
 }

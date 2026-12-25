@@ -44,7 +44,7 @@ import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.ViewAgenda
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -53,7 +53,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
@@ -205,48 +205,22 @@ private fun StringDropdown(
 @Composable
 private fun OrcamentoStatusBadge(status: String) {
     val faturado = status == "FATURADO"
-    val bg = if (faturado) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.secondaryContainer
-    val fg = if (faturado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer
-    Text(
-        if (faturado) "Faturado" else "Pendente NF",
-        style = MaterialTheme.typography.labelMedium,
-        color = fg,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(bg)
-            .padding(horizontal = 10.dp, vertical = 3.dp),
-    )
+    if (faturado) com.bragro.mobile.ui.domain.SeloIcone("Faturado", "ok")
+    else com.bragro.mobile.ui.theme.IconeBalao("Pendente NF") { com.bragro.mobile.ui.domain.IconeStatus(1, descricao = "Pendente NF") }
 }
 
 @Composable
 private fun OrcamentoCard(o: OrcamentoData, expanded: Boolean = true, onClick: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    o.numeroOrcamento?.let { "Orçamento $it" } ?: "Orçamento sem número",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f).padding(end = 6.dp),
-                )
-                OrcamentoStatusBadge(o.status)
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                com.bragro.mobile.ui.domain.RotuloValor(rotulo = isoDateToBr(isoDateOnly(o.data)), valor = formatoMoeda(totalOrcamento(o)), estiloRotulo = MaterialTheme.typography.bodySmall, estiloValor = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
-            }
-            // "Recolher" (toggle global no bloco Dados) -- pedido do usuário
-            // (imagem 3): quando recolhido, esconde o miolo do card
-            // (requisição/autorizado/itens) e deixa só o cabeçalho acima,
-            // mesmo espírito do "Recolher tudo" já usado em Operações/
-            // DomainListScreen.kt.
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.bragro.mobile.ui.domain.TituloBloco(o.numeroOrcamento?.let { "Orçamento $it" } ?: "Orçamento sem número") { OrcamentoStatusBadge(o.status) }
+            com.bragro.mobile.ui.domain.LinhaValor(isoDateToBr(isoDateOnly(o.data)), formatoMoeda(totalOrcamento(o)), tamanho = 14.5f)
             if (!expanded) return@Column
-            if (!o.requisicao.isNullOrBlank()) {
-                Text("Requisição: ${o.requisicao}", style = MaterialTheme.typography.bodySmall)
+            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 5.dp) {
+                if (!o.requisicao.isNullOrBlank()) com.bragro.mobile.ui.domain.LinhaValor("Requisição", o.requisicao)
+                if (!o.autorizadoPorNome.isNullOrBlank()) com.bragro.mobile.ui.domain.LinhaValor("Autorizado por", o.autorizadoPorNome)
+                com.bragro.mobile.ui.domain.LinhaValor("Itens", o.itens.size.toString())
             }
-            if (!o.autorizadoPorNome.isNullOrBlank()) {
-                Text("Autorizado por: ${o.autorizadoPorNome}", style = MaterialTheme.typography.bodySmall)
-            }
-            Text("${o.itens.size} item(ns)", style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -271,7 +245,7 @@ private fun TableCell(text: String, width: Dp, bold: Boolean = false) {
 @Composable
 private fun OrcamentoTable(orcamentos: List<OrcamentoData>, visibleKeys: Set<String> = ORCAMENTO_COLUMNS.map { it.key }.toSet(), onClick: (OrcamentoData) -> Unit) {
     Box(modifier = Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
-        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
             Row(modifier = Modifier.padding(vertical = 6.dp)) {
                 if (visibleKeys.contains("data")) TableCell("Data", 84.dp, bold = true)
                 if (visibleKeys.contains("numero")) TableCell("Nº Orçamento", 110.dp, bold = true)
@@ -307,32 +281,21 @@ private fun OrcamentoViewDialog(o: OrcamentoData, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { com.bragro.mobile.ui.domain.TituloJanela(o.numeroOrcamento?.let { "Orçamento $it" } ?: "Orçamento", onFechar = onDismiss) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Data: ${isoDateToBr(isoDateOnly(o.data))}", style = MaterialTheme.typography.bodySmall)
-                if (!o.requisicao.isNullOrBlank()) Text("Requisição: ${o.requisicao}", style = MaterialTheme.typography.bodySmall)
-                if (!o.autorizadoPorNome.isNullOrBlank()) Text("Autorizado por: ${o.autorizadoPorNome}", style = MaterialTheme.typography.bodySmall)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Status", style = MaterialTheme.typography.bodySmall)
-                    OrcamentoStatusBadge(o.status)
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                com.bragro.mobile.ui.domain.BlocoInterno(espaco = 6.dp) {
+                    com.bragro.mobile.ui.domain.LinhaValor("Data", isoDateToBr(isoDateOnly(o.data)))
+                    if (!o.requisicao.isNullOrBlank()) com.bragro.mobile.ui.domain.LinhaValor("Requisição", o.requisicao)
+                    if (!o.autorizadoPorNome.isNullOrBlank()) com.bragro.mobile.ui.domain.LinhaValor("Autorizado por", o.autorizadoPorNome)
+                    com.bragro.mobile.ui.domain.LinhaValor("Status", if (o.status == "FATURADO") "Faturado" else "Pendente NF")
                 }
-                HorizontalDivider()
                 o.itens.forEach { item ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(
-                            "${item.item}${if (!item.unidade.isNullOrBlank()) " (${item.unidade})" else ""} — ${formatQtdSimples(item.quantidade)}x",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f).padding(end = 6.dp),
-                        )
-                        Text(formatoMoeda(item.quantidade * item.valorUnitario), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                    com.bragro.mobile.ui.domain.BlocoInterno(espaco = 4.dp) {
+                        com.bragro.mobile.ui.domain.LinhaValor(com.bragro.mobile.ui.domain.exibirTexto(item.item), formatoMoeda(item.quantidade * item.valorUnitario), tamanho = 13.5f)
+                        Text("${formatQtdSimples(item.quantidade)}${if (!item.unidade.isNullOrBlank()) " ${item.unidade.lowercase()}" else ""} x ${formatoMoeda(item.valorUnitario)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                HorizontalDivider()
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    com.bragro.mobile.ui.domain.RotuloValor(rotulo = "Total", valor = formatoMoeda(totalOrcamento(o)), corRotulo = MaterialTheme.colorScheme.onSurface, estiloRotulo = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), estiloValor = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-                }
-                if (!o.observacoes.isNullOrBlank()) {
-                    Text(o.observacoes, style = MaterialTheme.typography.bodySmall)
-                }
+                com.bragro.mobile.ui.domain.LinhaValor("Total", formatoMoeda(totalOrcamento(o)), tamanho = 15f)
+                if (!o.observacoes.isNullOrBlank()) Text(o.observacoes, style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {},
@@ -618,7 +581,7 @@ val headers = listOf("Data", "Nº Orçamento", "Requisição", "Autorizado por",
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
-            com.bragro.mobile.ui.domain.BlocoComFaixa("Ações", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+            com.bragro.mobile.ui.domain.BlocoComFaixa("Ações", modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 4.dp)) {
                 ModuleCategoryTabs(listOf(dadosBlock, operacoesBlock, arquivosBlock), modifier = Modifier.fillMaxWidth())
             }
             // v275 (mockup v330) -- aviso foi para o ⓘ do título.
@@ -635,7 +598,7 @@ val headers = listOf("Data", "Nº Orçamento", "Requisição", "Autorizado por",
                     categorias = listOf("Pendente NF", "Faturado"),
                     series = listOf("Total (R$)" to listOf(totalPendente, totalFaturado)),
                     isMoney = true,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
                 ) {
                     SimpleBarChart(
                         categories = listOf("Pendente NF", "Faturado"),
@@ -652,7 +615,7 @@ val headers = listOf("Data", "Nº Orçamento", "Requisição", "Autorizado por",
                 }
                 erro != null && orcamentos.isEmpty() -> {
                     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        OutlinedButton(border = null, onClick = { viewModel.carregar() }) { Text("Tentar novamente") }
+                        OutlinedButton(onClick = { viewModel.carregar() }) { Text("Tentar novamente") }
                     }
                 }
                 filtered.isEmpty() -> {
@@ -669,8 +632,8 @@ val headers = listOf("Data", "Nº Orçamento", "Requisição", "Autorizado por",
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         items(filtered, key = { it.id }) { o ->
                             OrcamentoCard(o, expanded = cardsExpanded) { viewingOrcamento = o }

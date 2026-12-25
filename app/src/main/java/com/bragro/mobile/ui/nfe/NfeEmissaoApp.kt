@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.nfe
 
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,17 +12,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -218,7 +218,7 @@ internal fun EmitirNfeAppDialog(
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
         title = { Text("Emitir NF-e") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Lista("Tipo da nota", tipo, TIPOS, Modifier.weight(1f)) { tipo = it; natureza = NATUREZA.getValue(it); recalcularCfop() }
                     Lista("Pagamento", pagamento, PAGAMENTO, Modifier.weight(1f)) { pagamento = it }
@@ -257,7 +257,7 @@ internal fun EmitirNfeAppDialog(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Itens", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     TextButton(onClick = { itens.add(ItemForm(cfopPadrao(tipo, mesmaUf()), cstPadrao)) }) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp)); Text("Item")
+                        Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp)); Text("Item")
                     }
                 }
                 itens.forEachIndexed { n, item ->
@@ -299,7 +299,7 @@ internal fun EmitirNfeAppDialog(
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (pending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                OutlinedButton(border = null, onClick = { onSalvar(montar(), false) }, enabled = !pending) { Text("Salvar rascunho") }
+                OutlinedButton(onClick = { onSalvar(montar(), false) }, enabled = !pending) { Text("Salvar rascunho") }
                 Button(onClick = { onSalvar(montar(), true) }, enabled = !pending) { Text("Emitir") }
             }
         },
@@ -340,10 +340,10 @@ internal fun AcoesNotaNativaDialog(
                     }
                 }
                 if (acao == null) {
-                    OutlinedButton(border = null, onClick = onDanfe, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text(if (nfce) "DANFE NFC-e (PDF)" else "DANFE (PDF)") }
-                    OutlinedButton(border = null, onClick = onXml, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text("XML") }
-                    if (!cancelada && !nfce) OutlinedButton(border = null, onClick = { acao = "cce"; texto = "" }, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text("Carta de correção") }
-                    if (!cancelada) OutlinedButton(border = null, onClick = { acao = "cancelar"; texto = "" }, enabled = !pending, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = onDanfe, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text(if (nfce) "DANFE NFC-e (PDF)" else "DANFE (PDF)") }
+                    OutlinedButton(onClick = onXml, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text("XML") }
+                    if (!cancelada && !nfce) OutlinedButton(onClick = { acao = "cce"; texto = "" }, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text("Carta de correção") }
+                    if (!cancelada) OutlinedButton(onClick = { acao = "cancelar"; texto = "" }, enabled = !pending, modifier = Modifier.fillMaxWidth()) {
                         Text("Cancelar nota", color = MaterialTheme.colorScheme.tertiary)
                     }
                     if (pending) CircularProgressIndicator(Modifier.size(20.dp).align(Alignment.CenterHorizontally), strokeWidth = 2.dp)

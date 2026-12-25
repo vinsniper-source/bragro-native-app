@@ -99,6 +99,29 @@ object IconesVazados {
         )
     }
 
+    /** v580 -- robô do Android e celular só no contorno. */
+    val Android: ImageVector by lazy {
+        iconeTraco(
+            "Android",
+            "M4 17a8 8 0 0 1 16 0z",
+            "M7 6.5 8.8 9.7",
+            "M17 6.5 15.2 9.7",
+            "M9 13.6v.2",
+            "M15 13.6v.2",
+        )
+    }
+    val Celular: ImageVector by lazy {
+        iconeTraco("Celular", "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z", "M11 18.5h2")
+    }
+    /** v580 -- grão (silos). */
+    val Grao: ImageVector by lazy {
+        iconeTraco(
+            "Grao",
+            "M10.165 6.598C9.954 7.478 9.64 8.36 9 9c-.64.64-1.521.954-2.402 1.165A6 6 0 0 0 8 22c7.732 0 14-6.268 14-14a6 6 0 0 0-11.835-1.402z",
+            "M5.341 10.62a4 4 0 1 0 5.279-5.28",
+        )
+    }
+
     // v477 (mockup aprovado) -- disquete só de contorno (igual ao da plataforma) e corrente.
     val Salvar: ImageVector by lazy {
         iconeTraco(

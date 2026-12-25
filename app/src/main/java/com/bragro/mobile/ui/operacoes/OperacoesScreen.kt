@@ -323,7 +323,7 @@ private fun FiltroLista(label: String, valor: String, opcoes: List<Pair<String, 
             }
             com.bragro.mobile.ui.theme.MenuSuspenso(expanded = aberto, onDismissRequest = { aberto = false }) {
                 opcoes.forEach { (v, l) ->
-                    androidx.compose.material3.DropdownMenuItem(
+                    com.bragro.mobile.ui.theme.DropdownMenuItem(
                         text = { Text(com.bragro.mobile.ui.domain.exibirTexto(l), style = MaterialTheme.typography.bodySmall, fontWeight = if (v == valor) FontWeight.Bold else FontWeight.Normal) },
                         onClick = { onSelect(v); aberto = false },
                     )
@@ -351,6 +351,51 @@ private fun LinhaCampo(l: String, v: String, cor: androidx.compose.ui.graphics.C
     com.bragro.mobile.ui.domain.RotuloValor(rotulo = l, valor = v, corValor = cor ?: MaterialTheme.colorScheme.onSurface)
 }
 
+/** v580 -- item de uma O.S. (ou uma colheita): nome e valor na linha; tocar abre os detalhes, rótulo à esquerda e valor à direita. */
+@Composable
+private fun ItemOperacao(ev: com.bragro.mobile.data.model.OperacaoTimelineItemData, revisado: Boolean, pendenteRevisao: Boolean, aberto: Boolean, onAbrir: () -> Unit, onReview: (String, String) -> Unit, onEditRecord: (String, String) -> Unit) {
+    val colheita = ev.tipo == "colheita"
+    val dominio = if (colheita) "colheita" else "safra"
+    Column(Modifier.fillMaxWidth().clickable { onAbrir() }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        com.bragro.mobile.ui.domain.TituloBloco(
+            if (colheita) "Colheita · " + (ev.talhao?.let { "Talhão $it" } ?: "Sem talhão")
+            else "${ev.item?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—"}${ev.qtd?.let { q -> " · ${fmtNum1(q)} ${ev.unidade?.lowercase() ?: ""}" } ?: ""}",
+            tamanho = 13f,
+        ) {
+            if (revisado) com.bragro.mobile.ui.domain.SeloIcone("Revisada", "ok")
+            else if (pendenteRevisao) com.bragro.mobile.ui.theme.IconeBalao("Pendente de revisão") { com.bragro.mobile.ui.domain.IconeStatus(1, descricao = "Pendente de revisão") }
+            if (!colheita) Text(fmtMoney(ev.realizado), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1)
+            else com.bragro.mobile.ui.domain.StatusBadge(ev.situacao)
+        }
+        if (colheita) {
+            Text(
+                "${fmtDataCompleta(ev.data)}${ev.dataFim?.let { if (it.take(10) != ev.data.take(10)) " a ${fmtDataCompleta(it)}" else "" } ?: ""} · ${ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—"}",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            com.bragro.mobile.ui.domain.LinhaValor("Responsável", ev.responsavel ?: "Não lançado", tamanho = 12.5f)
+            com.bragro.mobile.ui.domain.LinhaValor("Máquina", ev.frota ?: "Não lançada", tamanho = 12.5f)
+        }
+    }
+    if (aberto) {
+        if (colheita) {
+            com.bragro.mobile.ui.domain.LinhaValor("Área colhida", ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—", tamanho = 12.5f)
+            com.bragro.mobile.ui.domain.LinhaValor("% da fazenda", ev.pctFazenda?.let { "${fmtNum1(it)}%" } ?: "—", tamanho = 12.5f)
+            com.bragro.mobile.ui.domain.LinhaValor("Produção", ev.producao?.let { "${fmtNum0(it)} ${ev.unidadeProducao ?: ""}" } ?: "—", tamanho = 12.5f)
+            com.bragro.mobile.ui.domain.LinhaValor("Produtividade", ev.produtividade?.let { "${fmtNum1(it)} ${ev.unidadeProducao ?: ""}/ha" } ?: "—", tamanho = 12.5f)
+        } else {
+            com.bragro.mobile.ui.domain.LinhaValor("Área utilizada", (ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—") + (ev.pctFazenda?.let { " · ${fmtNum1(it)}%" } ?: ""), tamanho = 12.5f)
+            com.bragro.mobile.ui.domain.LinhaValor("Dose/ha", ev.dosePorHa?.let { "${fmtNum(it)} ${ev.unidade?.lowercase() ?: ""}/ha" } ?: "—", tamanho = 12.5f)
+            com.bragro.mobile.ui.domain.LinhaValor("Custo/ha", ev.custoHa?.let { fmtMoney(it) } ?: "—", tamanho = 12.5f)
+            com.bragro.mobile.ui.domain.LinhaValor("Orçado", fmtMoney(ev.planejado), tamanho = 12.5f)
+            com.bragro.mobile.ui.domain.LinhaValor("Desvio", ev.variacaoPct?.let { if (abs(it) <= ACIMA_LIMITE) "Dentro" else fmtPct(it) } ?: "—", tamanho = 12.5f)
+        }
+        com.bragro.mobile.ui.domain.BotaoBloco("Revisar e editar", Icons.Outlined.CheckCircle, Modifier.padding(top = 4.dp)) {
+            onReview(ev.id, dominio)
+            onEditRecord(dominio, ev.id)
+        }
+    }
+}
+
 internal class FiltrosOperacao {
     var etapa by mutableStateOf("Todas")
     var atividade by mutableStateOf("Todas")
@@ -368,6 +413,7 @@ private fun OperacaoCard(
     onEditRecord: (String, String) -> Unit = { _, _ -> },
     mostrarFiltros: Boolean = true,
     meio: (@Composable () -> Unit)? = null,
+    tituloFazenda: String? = null,
     // v285 (mockup v359 item 7) -- filtros comuns a todas as fazendas: o bloco
     // aparece uma vez só (no primeiro cartão) e vale para todos.
     filtros: FiltrosOperacao = remember(op.chave) { FiltrosOperacao() },
@@ -398,7 +444,7 @@ private fun OperacaoCard(
     // Layout v7: o monitoramento da fazenda fica num bloco próprio (borda
     // verde, cartões 3 por linha) e as atividades vêm abaixo, depois de uma
     // divisória "ATIVIDADES" -- antes tudo ficava dentro do mesmo cartão.
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             com.bragro.mobile.ui.domain.PainelMonitoramento(
                 com.bragro.mobile.ui.domain.PainelModulo(
                     titulo = op.local,
@@ -419,6 +465,8 @@ private fun OperacaoCard(
             )
             // v20 (opção A) -- Monitoramento, Ações e Progresso, nesta ordem.
             meio?.invoke()
+        // v580 -- com mais de uma fazenda, o nome dela separa os blocos
+        if (tituloFazenda != null) com.bragro.mobile.ui.domain.TituloBloco(tituloFazenda)
             // v40 -- o controle de Atividades é só o ícone do bloco Ações; o
             // botão solto e o texto ao lado saíram daqui.
             if (blocoAberto) {
@@ -465,47 +513,37 @@ private fun OperacaoCard(
                 }
 
                 // Um card por atividade, um abaixo do outro
-                cards.forEach { (a, lista) ->
-                    // v1.6.23 (mockup v128b, item 4) -- blocos começam fechados.
-                    val aberto = cardsFechados[a] == false
-                    val colheita = lista.first().tipo == "colheita"
-                    // v1.6.23 -- sem talhão, cada O.S. conta uma vez (não um por item).
-                    val area = lista.groupBy { it.talhao ?: it.os?.let { o -> "os:$o" } ?: it.id }.values.sumOf { g -> g.maxOf { it.hectare ?: 0.0 } }
-                    val custo = lista.sumOf { it.realizado }
-                    val orcado = lista.sumOf { it.planejado }
-                    val desvio = if (orcado > 0) (custo - orcado) / orcado * 100 else 0.0
-                    val producao = lista.sumOf { it.producao ?: 0.0 }
-                    val un = lista.first().unidadeProducao ?: ""
-                    val nOS = lista.mapNotNull { it.os }.distinct().size
-                    val equipe = lista.map { Triple(it.responsavel ?: "Não lançado", it.funcao ?: "—", it.frota ?: "Não lançada") }.distinctBy { it.first + it.third }
-                    val ordem = (atividades.indexOf(a) + 1).toString().padStart(2, '0')
-                    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
-                        // v276 (mockup v333) -- cartão minimalista: 3 linhas, sem
-                        // caixinhas internas; sem equipe lançada, o aviso vai no ⓘ.
-                        val semEquipe = equipe.all { it.first == "Não lançado" }
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { cardsFechados[a] = aberto }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
-                        ) {
-                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("$ordem · ${tituloAtividade(a)}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            cards.forEachIndexed { pos, (a, lista) ->
+                // v580 (mockup aprovado, tela 19) -- a primeira atividade já vem aberta; tocar no título abre/fecha.
+                val aberto = cardsFechados[a]?.let { !it } ?: (pos == 0)
+                val colheita = lista.first().tipo == "colheita"
+                // Área por talhão (várias O.S./itens no mesmo talhão não somam a área de novo)
+                val area = lista.groupBy { it.talhao ?: it.os?.let { o -> "os:$o" } ?: it.id }.values.sumOf { g -> g.maxOf { it.hectare ?: 0.0 } }
+                val custo = lista.sumOf { it.realizado }
+                val orcado = lista.sumOf { it.planejado }
+                val desvio = if (orcado > 0) (custo - orcado) / orcado * 100 else 0.0
+                val producao = lista.sumOf { it.producao ?: 0.0 }
+                val un = lista.first().unidadeProducao ?: ""
+                val nOS = lista.mapNotNull { it.os }.distinct().size
+                val equipe = lista.map { Triple(it.responsavel ?: "Não lançado", it.funcao ?: "—", it.frota ?: "Não lançada") }.distinctBy { it.first + it.third }
+                val ordem = (atividades.indexOf(a) + 1).toString().padStart(2, '0')
+                val semEquipe = equipe.all { it.first == "Não lançado" }
+                val nFin = lista.count { it.situacao == "FINALIZADO" }
+                com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.fillMaxWidth().clickable { cardsFechados[a] = aberto }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            com.bragro.mobile.ui.domain.TituloBloco("$ordem · ${tituloAtividade(a)}") {
                                 if (semEquipe) com.bragro.mobile.ui.theme.DicaInfo("Equipe ainda não lançada nas O.S.")
-                                Spacer(Modifier.weight(1f))
-                                val nFin = lista.count { it.situacao == "FINALIZADO" }
-                                val (stTxt, stCor) = when {
-                                    nFin == lista.size -> "finalizado" to MaterialTheme.colorScheme.primary
-                                    lista.all { it.situacao == "PROGRAMADO" } -> "programado" to MaterialTheme.colorScheme.onSurfaceVariant
-                                    else -> "${lista.size - nFin} pendente${if (lista.size - nFin > 1) "s" else ""}" to com.bragro.mobile.ui.domain.corAtencao()
+                                when {
+                                    nFin == lista.size -> com.bragro.mobile.ui.domain.SeloIcone("Finalizado", "ok")
+                                    lista.all { it.situacao == "PROGRAMADO" } -> com.bragro.mobile.ui.theme.IconeBalao("Programado") { com.bragro.mobile.ui.domain.IconeStatus(1, descricao = "Programado") }
+                                    else -> com.bragro.mobile.ui.domain.SeloIcone("${lista.size - nFin} pendente${if (lista.size - nFin > 1) "s" else ""}", "pend")
                                 }
-                                Text(stTxt, style = MaterialTheme.typography.labelMedium, color = stCor)
                             }
                             Text(
                                 (if (colheita) "${lista.size} colheita(s)" else "$nOS O.S.") +
                                     " · ${fmtDataCompleta(lista.first().data)} a ${fmtDataCompleta(lista.last().dataFim ?: lista.last().data)}",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (!semEquipe) Text(
@@ -513,113 +551,29 @@ private fun OperacaoCard(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            Text(
-                                listOf(
-                                    "${fmtNum0(area)} ha",
-                                    if (colheita) "${fmtNum0(producao)} $un" else fmtMoney(custo),
-                                    if (colheita) "${fmtNum1(if (area > 0) producao / area else 0.0)} $un/ha" else "${fmtMoney(if (area > 0) custo / area else 0.0)}/ha",
-                                ).joinToString(" · ") + if (!colheita && orcado > 0 && abs(desvio) > ACIMA_LIMITE) " · desvio ${fmtPct(desvio)}" else "",
-                                style = MaterialTheme.typography.bodyMedium,
+                            com.bragro.mobile.ui.domain.LinhaValor(
+                                "${fmtNum0(area)} ha · " + if (colheita) "${fmtNum1(if (area > 0) producao / area else 0.0)} $un/ha" else "${fmtMoney(if (area > 0) custo / area else 0.0)}/ha",
+                                if (colheita) "${fmtNum0(producao)} $un" else fmtMoney(custo),
+                                tamanho = 13.5f,
                             )
+                            if (!colheita && orcado > 0 && abs(desvio) > ACIMA_LIMITE) com.bragro.mobile.ui.domain.LinhaValor("Desvio", fmtPct(desvio), cor = if (desvio > 0) com.bragro.mobile.ui.domain.corAtencao() else com.bragro.mobile.ui.domain.corSucesso())
                         }
                         if (aberto) {
-                            lista.forEachIndexed { idxEv, ev ->
-                                // v1.6.23 (mockup v128b) -- Safra: uma linha por O.S. (período,
-                                // área e total) e embaixo os itens dela.
-                                val novaOs = ev.tipo != "colheita" && (idxEv == 0 || lista[idxEv - 1].os != ev.os)
-                                if (novaOs) {
-                                    val daOs = lista.filter { it.os == ev.os && it.tipo != "colheita" }
-                                    androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                    Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            "O.S. ${ev.os ?: "—"} · ${fmtDataCompleta(ev.data)} · ${ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—"}",
-                                            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
-                                        )
-                                        Text(fmtMoney(daOs.sumOf { it.realizado }), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                val osAberta = osAbertas[ev.id] == true
-                                val revisado = ev.id in revisados
-                                val pendente = ev.id in pendingIds && !revisado
-                                val dominio = if (ev.tipo == "colheita") "colheita" else "safra"
-                                if (ev.tipo == "colheita") androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().clickable { osAbertas[ev.id] = !osAberta }.padding(horizontal = 10.dp, vertical = if (ev.tipo == "colheita") 8.dp else 4.dp), border = androidx.compose.foundation.BorderStroke(0.dp, androidx.compose.ui.graphics.Color.Transparent), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent)) { // v285 (mockup v359 item 6) -- sem moldura em cada linha
-                                    Row(verticalAlignment = Alignment.Top) {
-                                        Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
-                                            Text(
-                                                if (ev.tipo == "colheita") "Colheita · " + (ev.talhao?.let { "Talhão $it" } ?: "Sem talhão")
-                                                else "${ev.item?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—"}${ev.qtd?.let { q -> " · ${fmtNum1(q)} ${ev.unidade?.lowercase() ?: ""}" } ?: ""}", // v285 (mockup v359 item 6) -- sem caixa alta
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.Bold,
-                                            )
-                                            if (ev.tipo == "colheita") {
-                                            Text(
-                                                "${fmtDataCompleta(ev.data)}${ev.dataFim?.let { if (it.take(10) != ev.data.take(10)) " a ${fmtDataCompleta(it)}" else "" } ?: ""} · ${ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—"}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                            Text(
-                                                "👤 ${ev.responsavel ?: "Não lançado"} · ${ev.funcao ?: "—"} · 🚜 ${ev.frota ?: "Não lançada"}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                maxLines = 2,
-                                            )
-                                            }
+                            // cada O.S. (ou colheita) num bloco interno; cada item da O.S. num bloco dentro dele
+                            val grupos = lista.groupBy { if (it.tipo == "colheita") "c:${it.id}" else "o:${it.os}" }.values.toList()
+                            grupos.forEach { daOs ->
+                                val p0 = daOs.first()
+                                com.bragro.mobile.ui.domain.BlocoInterno(espaco = 9.dp) {
+                                    if (p0.tipo == "colheita") ItemOperacao(p0, p0.id in revisados, p0.id in pendingIds, osAbertas[p0.id] == true, { osAbertas[p0.id] = osAbertas[p0.id] != true }, onReview, onEditRecord)
+                                    else {
+                                        com.bragro.mobile.ui.domain.TituloBloco("O.S. ${p0.os ?: "—"} · ${fmtDataCompleta(p0.data).take(5)} · ${p0.hectare?.let { "${fmtNum0(it)} ha" } ?: "—"}", tamanho = 13.5f) {
+                                            Text(fmtMoney(daOs.sumOf { it.realizado }), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                                         }
-                                        Column(horizontalAlignment = Alignment.End) {
-                                            if (ev.tipo != "colheita") Text(fmtMoney(ev.realizado), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            else com.bragro.mobile.ui.domain.StatusBadge(ev.situacao)
-                                            if (revisado) Text("✓ Revisada", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            else if (pendente) Text("Pendente", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                    }
-                                    if (osAberta) {
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, top = 6.dp),
-                                            verticalArrangement = Arrangement.spacedBy(3.dp),
-                                        ) {
-                                            if (ev.tipo == "colheita") {
-                                                LinhaCampo("Área colhida", ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—")
-                                                LinhaCampo("% da fazenda", ev.pctFazenda?.let { "${fmtNum1(it)}%" } ?: "—")
-                                                LinhaCampo("Produção", ev.producao?.let { "${fmtNum0(it)} ${ev.unidadeProducao ?: ""}" } ?: "—")
-                                                LinhaCampo("Produtividade", ev.produtividade?.let { "${fmtNum1(it)} ${ev.unidadeProducao ?: ""}/ha" } ?: "—")
-                                            } else {
-                                                val acima = (ev.variacaoPct ?: 0.0) > ACIMA_LIMITE
-                                                LinhaCampo("Item", ev.item ?: "—")
-                                                LinhaCampo("Quantidade", ev.qtd?.let { "${fmtNum(it)} ${ev.unidade ?: ""}" } ?: "—")
-                                                LinhaCampo("Área utilizada", (ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—") + (ev.pctFazenda?.let { " · ${fmtNum1(it)}%" } ?: ""))
-                                                LinhaCampo("Dose/ha", ev.dosePorHa?.let { "${fmtNum(it)} ${ev.unidade ?: ""}/ha" } ?: "—")
-                                                LinhaCampo("Custo", fmtMoney(ev.realizado))
-                                                LinhaCampo("Custo/ha", ev.custoHa?.let { fmtMoney(it) } ?: "—")
-                                                LinhaCampo("Orçado", fmtMoney(ev.planejado))
-                                                LinhaCampo(
-                                                    "Desvio",
-                                                    ev.variacaoPct?.let { if (abs(it) <= ACIMA_LIMITE) "Dentro" else fmtPct(it) } ?: "—",
-                                                    null,
-                                                )
-                                            }
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            // "Revisar também com a função editar": marca como
-                                            // revisada e abre o formulário de edição do registro.
-                                            androidx.compose.material3.Button(
-                                                onClick = {
-                                                    onReview(ev.id, dominio)
-                                                    onEditRecord(dominio, ev.id)
-                                                },
-                                                modifier = Modifier.fillMaxWidth(),
-                                                colors = if (revisado) {
-                                                    androidx.compose.material3.ButtonDefaults.buttonColors(
-                                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                } else {
-                                                    androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface)
-                                                },
-                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                            ) {
-                                                Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp))
-                                                Text(if (revisado) " Revisada · revisar e editar de novo" else " Revisar e editar", style = MaterialTheme.typography.labelMedium)
+                                        daOs.forEach { ev ->
+                                            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 6.dp) {
+                                                ItemOperacao(ev, ev.id in revisados, ev.id in pendingIds, osAbertas[ev.id] == true, { osAbertas[ev.id] = osAbertas[ev.id] != true }, onReview, onEditRecord)
                                             }
                                         }
                                     }
@@ -628,6 +582,7 @@ private fun OperacaoCard(
                         }
                     }
                 }
+            }
 
                 // Financeiro e estoque da fazenda
                 if (op.financeiroTotal > 0) {
@@ -760,7 +715,7 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
     var tableView by remember { mutableStateOf(false) }
     var filtrosVisiveis by remember { mutableStateOf(false) }
     val filtrosOperacaoComuns = remember { FiltrosOperacao() } // v285
-    var atividadesVisiveis by remember { mutableStateOf(false) }
+    var atividadesVisiveis by remember { mutableStateOf(true) }
     val tableHScroll = remember { androidx.compose.foundation.ScrollState(0) }
     // Setinha de recolher removida do cabeçalho -- pedido do usuário
     // (imagem do próprio cabeçalho de Operações: "retire a setinha do
@@ -802,9 +757,7 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
                         // v488 (mockup aprovado, item 15) -- Atividades sobe para o topo (fora da lista suspensa).
                         Column {
                             Spacer(Modifier.height(16.dp))
-                            IconButton(onClick = { atividadesVisiveis = !atividadesVisiveis }) {
-                                Icon(com.bragro.mobile.ui.domain.IconesVazados.ViewList, contentDescription = "Atividades", tint = if (atividadesVisiveis) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                            }
+                            com.bragro.mobile.ui.domain.AtalhoTopo(com.bragro.mobile.ui.domain.IconesVazados.ViewList, "Lista", cor = MaterialTheme.colorScheme.primary, ativo = atividadesVisiveis) { atividadesVisiveis = !atividadesVisiveis }
                         }
                     }
                 } },
@@ -814,18 +767,19 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
     // v20 (opção A) -- Ações + Progresso: entram logo abaixo do card de
     // Monitoramento da primeira fazenda (ou no topo, sem fazendas).
     val acoesEProgresso: @Composable (Int?, String?) -> Unit = { pct, det ->
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     // v486 (mockup aprovado, item 18) -- períodos em blocos individuais do mesmo tamanho,
                     // o escolhido em verde apagado.
-                    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         JANELAS.forEach { d ->
                             val ativo = d == janela
-                            val (corTxt, fundo) = if (ativo) com.bragro.mobile.ui.theme.corTomCampo(0) else MaterialTheme.colorScheme.onSurface to com.bragro.mobile.ui.theme.fundoCampo(false)
+                            val (corTxt, fundo) = if (ativo) com.bragro.mobile.ui.theme.corEscolhido() else MaterialTheme.colorScheme.onSurface to com.bragro.mobile.ui.theme.blocoCor()
+                            val forma = RoundedCornerShape(8.dp)
                             Box(
-                                Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp)).background(fundo).clickable { viewModel.setJanela(d) },
+                                Modifier.weight(1f).height(36.dp).then(com.bragro.mobile.ui.theme.haloBloco(forma, if (ativo) 0 else -1)).clip(forma).background(fundo).clickable { viewModel.setJanela(d) },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(if (d == 0) "Safra" else "${d}d", style = MaterialTheme.typography.labelMedium, fontWeight = if (ativo) FontWeight.Bold else FontWeight.SemiBold, color = corTxt)
+                                Text(if (d == 0) "Safra" else "${d}d", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = corTxt)
                             }
                         }
                     }
@@ -869,8 +823,8 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
     }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
-            verticalArrangement = Arrangement.spacedBy(12.dp) /* v488 lote14 #10 */,
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+            verticalArrangement = Arrangement.spacedBy(16.dp) /* v488 lote14 #10 */,
         ) {
             if (operacoes.isEmpty() || tableView || !atividadesVisiveis) {
                 item(key = "operacoes-header") { acoesEProgresso(null, null) }
@@ -892,7 +846,7 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
                         RecordTableRow(columns = OPERACOES_EXPORT_COLUMNS, record = row, domainId = "", hScroll = tableHScroll)
                     }
                 } else if (!atividadesVisiveis) {
-                    item { Text("Toque em Atividades para exibir as operações.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp)) }
+                    item { Text("Toque em Lista, no topo, para exibir as operações.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp)) }
                 } else {
                     items(operacoes, key = { it.chave }) { op ->
                         val filtrosComuns = filtrosOperacaoComuns
@@ -900,6 +854,7 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
                             op,
                             mostrarFiltros = filtrosVisiveis && op.chave == operacoes.first().chave, // v285 -- bloco de filtros uma vez só
                             filtros = filtrosComuns,
+                            tituloFazenda = if (operacoes.size > 1) listOf(op.local, op.cultura, op.safra).filter { it.isNotBlank() }.mapIndexed { n, s -> com.bragro.mobile.ui.domain.exibirTexto(s, n == 0) }.joinToString(" · ") else null,
                             meio = if (op.chave == operacoes.first().chave) ({ acoesEProgresso(op.progressoPct, "${op.osConcluidas}/${op.osTotal}") }) else null,
                             pendingIds = pendingIds,
                             revisados = revisados,

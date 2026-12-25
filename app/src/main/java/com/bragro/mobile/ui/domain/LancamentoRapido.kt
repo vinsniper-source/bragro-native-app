@@ -265,7 +265,7 @@ private fun TarefaRapidaDialog(t: TarefaRapida, onDismiss: () -> Unit, onSaved: 
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                 if (erro != null) Text(erro!!, color = corAtencao(), style = MaterialTheme.typography.bodySmall)
                 vm.visiveis(t).forEach { c -> CampoRapido(t, c, vm) }
                 val resumo = herdado.filterKeys { it !in t.campos }.values.filter { it.isNotBlank() }.take(4)

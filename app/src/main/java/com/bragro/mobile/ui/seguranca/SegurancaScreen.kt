@@ -36,13 +36,13 @@ import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.SearchableDropdownField
 import com.bragro.mobile.ui.theme.appFieldColors
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -307,7 +307,7 @@ fun SegurancaScreen(onBack: () -> Unit, viewModel: SegurancaViewModel = viewMode
 
         LazyColumn(
             contentPadding = PaddingValues(12.dp, padding.calculateTopPadding() + 4.dp, 12.dp, 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (error != null) {
                 item(key = "error") { Text(error!!, color = MaterialTheme.colorScheme.error) }
@@ -547,7 +547,7 @@ private fun EquipeCard(
             var editRole by remember(id) { mutableStateOf(role) }
             var editModules by remember(id) { mutableStateOf(modulos) }
 
-            com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = if (isOwnOwnerRow) Modifier else Modifier.clickable { expanded = !expanded },
@@ -604,7 +604,7 @@ private fun EquipeCard(
                             }
                             if (role != "OWNER") {
                                 Spacer(Modifier.width(8.dp))
-                                androidx.compose.material3.OutlinedButton(border = null, onClick = { senhaPara = id to email }, enabled = !busy) { Text("Definir nova senha") }
+                                com.bragro.mobile.ui.theme.OutlinedButton(onClick = { senhaPara = id to email }, enabled = !busy) { Text("Definir nova senha") }
                             }
                         }
                     }
@@ -656,7 +656,7 @@ private fun EquipeCard(
                         enabled = !busy && inviteEmail.contains("@") && (inviteModo != "senha" || inviteSenha.length >= 8),
                     ) { Text(if (inviteModo == "senha") "Criar acesso" else "Enviar convite") }
                     Spacer(Modifier.width(8.dp))
-                    androidx.compose.material3.OutlinedButton(border = null, onClick = { showInviteForm = false }) { Text("Cancelar") }
+                    com.bragro.mobile.ui.theme.OutlinedButton(onClick = { showInviteForm = false }) { Text("Cancelar") }
                 }
             }
         }
@@ -671,7 +671,7 @@ private fun NovaSenhaDialog(email: String, busy: Boolean, onDismiss: () -> Unit,
     var erro by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { com.bragro.mobile.ui.domain.TituloJanela("Nova senha de $email", onFechar = onDismiss) { com.bragro.mobile.ui.domain.SalvarIcone(enabled = senha.length >= 8, loading = busy, onClick = { onSave(senha) { erro = it } }) } },
+        title = { com.bragro.mobile.ui.domain.TituloJanela("Senha · $email", onFechar = onDismiss) { com.bragro.mobile.ui.domain.SalvarIcone(enabled = senha.length >= 8, loading = busy, onClick = { onSave(senha) { erro = it } }) } },
         text = {
             Column {
                 OutlinedTextField(

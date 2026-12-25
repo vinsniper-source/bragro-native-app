@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.theme
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.drawOutline
 
 import androidx.compose.ui.graphics.drawscope.translate
@@ -17,7 +18,6 @@ import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardElevation
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -102,8 +102,8 @@ fun haloBloco(shape: Shape, tom: Int = -1): Modifier {
     val dentro = LocalInsideCard.current
     val sombra = if (dark) Color.Black else Color(0xFF142819)
     // tom 0 = escolhido (aba/categoria/opção aberta): relevo verde.
-    val fio = if (tom == 0) (if (dark) Color(0xFF2F5A43) else Color(0xFFA9CBB7)) else if (dark) Color(0xFF2C322E) else if (dentro) Color(0xFFDDE2DE) else Color(0xFFD3D9D5)
-    val base = if (tom == 0) (if (dark) Color(0xFF14281D) else Color(0xFF7FAE93)) else if (dark) Color(0xFF050605) else if (dentro) Color(0xFFC3CBC5) else Color(0xFFB3BCB6)
+    val fio = if (tom == 0) (if (dark) Color(0xFF2F5A43) else Color(0xFFA9CBB7)) else if (tom == 1) (if (dark) Color(0xFF5F5226) else Color(0xFFE8D48C)) else if (tom == 2) (if (dark) Color(0xFF6A4426) else Color(0xFFEFBD8E)) else if (dark) Color(0xFF2C322E) else if (dentro) Color(0xFFDDE2DE) else Color(0xFFD3D9D5)
+    val base = if (tom == 0) (if (dark) Color(0xFF14281D) else Color(0xFF7FAE93)) else if (tom == 1) (if (dark) Color(0xFF2B250F) else Color(0xFFD4B549)) else if (tom == 2) (if (dark) Color(0xFF2F1D10) else Color(0xFFDF9550)) else if (dark) Color(0xFF050605) else if (dentro) Color(0xFFC3CBC5) else Color(0xFFB3BCB6)
     val baseDp = if (dentro) 3.dp else 4.dp
     val passo = if (dark) 0.16f else 0.035f
     return Modifier.drawBehind {
@@ -129,6 +129,21 @@ fun haloBloco(shape: Shape, tom: Int = -1): Modifier {
         // fio fino em volta (metade fica para fora do fundo do bloco = 1 dp visível)
         drawOutline(shape.createOutline(size, layoutDirection, this), fio, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
     }
+}
+
+/** v580 (mockup aprovado, tons da plataforma) -- botão/opção escolhida: verde claro OPACO, para a
+ * base do relevo não aparecer por trás e escurecer o bloco. Retorna (texto, fundo). */
+@Composable
+fun corEscolhido(): Pair<Color, Color> {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (dark) Color(0xFF9CCBB0) to Color(0xFF1F3328) else Color(0xFF235A3C) to Color(0xFFDDE8E2)
+}
+
+/** v580 -- tom do aviso (0 verde, 1 amarelo, 2 laranja) com fundo OPACO, para blocos em relevo. */
+@Composable
+fun corTomOpaco(tom: Int): Pair<Color, Color> {
+    val (texto, fundo) = corTomCampo(tom)
+    return texto to androidx.compose.ui.graphics.lerp(blocoCor(), fundo.copy(alpha = 1f), fundo.alpha)
 }
 
 /** v492 (plataforma v548, Proposta B) -- campo em relevo: fio + base de 3 dp na cor do tom
@@ -254,7 +269,7 @@ fun Card(
     val resolved = colors ?: if (inside) CardDefaults.cardColors(containerColor = formBlockColor()) else CardDefaults.cardColors(containerColor = blocoCor()) // v503 -- fundo da tela; no escuro um tom acima
     val cantoHost = androidx.compose.runtime.remember { com.bragro.mobile.ui.domain.CantoHost() }
     androidx.compose.material3.Card(
-        modifier = greenShadow(shape).then(modifier).cantoBorda(cantoHost),
+        modifier = modifier.then(greenShadow(shape)).cantoBorda(cantoHost) /* v580 -- o relevo fica COLADO no bloco (antes contornava também o espaço em volta: borda dupla/tripla) */,
         shape = shape,
         colors = resolved,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -286,7 +301,7 @@ fun Card(
     val cantoHost = androidx.compose.runtime.remember { com.bragro.mobile.ui.domain.CantoHost() }
     androidx.compose.material3.Card(
         onClick = onClick,
-        modifier = greenShadow(shape).then(modifier).cantoBorda(cantoHost),
+        modifier = modifier.then(greenShadow(shape)).cantoBorda(cantoHost) /* v580 -- o relevo fica COLADO no bloco (antes contornava também o espaço em volta: borda dupla/tripla) */,
         enabled = enabled,
         shape = shape,
         colors = resolved,
@@ -368,6 +383,7 @@ fun SearchableDropdownField(
     // ModuleActionsRepository "quick-create-lookup", mesmo endpoint do
     // select genérico) e deve chamar onSelect() com o valor final.
     onCreate: ((String) -> Unit)? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
 ) {
     // Rótulos traduzidos (espanhol): o valor (first) segue o original, só a
     // exibição (second) passa por Idioma.tr.
@@ -398,6 +414,7 @@ fun SearchableDropdownField(
             // reinserir caracteres apagados por autocorreção, o que dava a
             // falsa impressão de "backspace não funciona".
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrect = false),
+            leadingIcon = leadingIcon,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().menuAnchor(),
@@ -413,7 +430,7 @@ fun SearchableDropdownField(
         // DomainFormScreen.kt (ver comentário lá).
         com.bragro.mobile.ui.theme.MenuSuspenso(
             expanded = expanded,
-            modifier = Modifier.exposedDropdownSize(),
+            modifier = if (LocalCampoCompacto.current) Modifier.widthIn(min = 210.dp, max = 320.dp) else Modifier.exposedDropdownSize(),
             properties = androidx.compose.ui.window.PopupProperties(focusable = false),
             onDismissRequest = {
                 expanded = false
@@ -445,7 +462,7 @@ fun SearchableDropdownField(
             val queryMatchesExisting = trimmedQuery.isNotBlank() && opts.any { it.second.equals(trimmedQuery, ignoreCase = true) }
             if (onCreate != null && trimmedQuery.isNotBlank() && !queryMatchesExisting) {
                 DropdownMenuItem(
-                    text = { Text("+ Criar \"$trimmedQuery\"", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
+                    text = { Text("Criar \"$trimmedQuery\"", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
                     onClick = {
                         try {
                             onCreate(trimmedQuery)
@@ -460,7 +477,7 @@ fun SearchableDropdownField(
                 DropdownMenuItem(text = { Text("Nenhum resultado", color = MaterialTheme.colorScheme.onSurfaceVariant) }, onClick = {}, enabled = false)
             }
             for ((optValue, optLabel) in filtered) {
-                DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(optLabel)) }, onClick = {
+                DropdownMenuItem(selecionado = optValue == value, text = { Text(com.bragro.mobile.ui.domain.exibirTexto(optLabel)) }, onClick = {
                     try {
                         onSelect(optValue)
                         query = optLabel

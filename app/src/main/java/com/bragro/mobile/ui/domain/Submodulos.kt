@@ -117,7 +117,7 @@ fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modi
     // cinza dos campos; a barrinha vertical continua separando as duas da linha.
     val divisoria = cs.primary.copy(alpha = 0.35f)
     val forma = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
-    Column(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { // v580 -- mais espaço entre as linhas
         // v483 (mockup aprovado) -- empilhar: uma opção por linha, todas da mesma largura (celular).
         // v490 (mockup A1) -- umaLinha: todas as opções na mesma linha (ex.: Sem ajuste | + Juros | − Desc.).
         val porLinha = if (empilhar) 1 else if (umaLinha) opcoes.size.coerceAtLeast(1) else 2
@@ -129,15 +129,15 @@ fun OpcoesPadrao(opcoes: List<OpcaoPadrao>, selecionada: String?, modifier: Modi
                     if (o == null) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); continue }
                     val ativo = marcadas?.contains(o.id) ?: (o.id == selecionada)
                     val (corTexto, fundo) = when {
-                        ativo && o.id in laranja -> com.bragro.mobile.ui.theme.corTomCampo(2)
-                        ativo -> com.bragro.mobile.ui.theme.corTomCampo(0)
+                        ativo && o.id in laranja -> com.bragro.mobile.ui.theme.corTomOpaco(2)
+                        ativo -> com.bragro.mobile.ui.theme.corEscolhido() // v580 -- mesmo tom da plataforma
                         // v491 (plataforma v540, regra do app: abas com traço viram blocos) -- não
                         // escolhida = bloco branco com sombra suave; escolhida = verde apagado.
                         else -> cs.onSurface to com.bragro.mobile.ui.theme.blocoCor()
                     }
                     // v492 -- relevo 3D (verde na escolhida).
                     Row(
-                        Modifier.weight(1f).heightIn(min = 46.dp).then(com.bragro.mobile.ui.theme.haloBloco(forma, if (ativo) 0 else -1)).clip(forma).background(fundo, forma).clickable { onSelect(o.id) }.padding(horizontal = if (porLinha > 2) 4.dp else 8.dp, vertical = 9.dp),
+                        Modifier.weight(1f).heightIn(min = 46.dp).then(com.bragro.mobile.ui.theme.haloBloco(forma, if (!ativo) -1 else if (o.id in laranja) 2 else 0)).clip(forma).background(fundo, forma).clickable { onSelect(o.id) }.padding(horizontal = if (porLinha > 2) 4.dp else 8.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                     ) {
                         if (o.icone != null) {
@@ -186,19 +186,38 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
     val lista = registros
         .filter { r -> q.isEmpty() || "${r[escolha.campo].orEmpty()} ${escolha.sec?.let { r[it] }.orEmpty()}".lowercase().contains(q) }
         .sortedBy { r -> if (escolha.pendente != null && !vazio(r[escolha.pendente])) 1 else 0 }
-    androidx.compose.material3.AlertDialog(
+    com.bragro.mobile.ui.theme.JanelaApp(
         onDismissRequest = onFechar,
         confirmButton = {},
         // v486 (mockup aprovado, item 12) -- sem título: a busca sobe para a primeira linha, com o ✕ ao lado.
         title = {
             androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-                if (registros.size > 8) androidx.compose.material3.OutlinedTextField(
+                if (registros.size > 8) androidx.compose.foundation.text.BasicTextField(
                     value = busca, onValueChange = { busca = it }, singleLine = true,
-                    placeholder = { Text("Buscar ${escolha.titulo}") }, modifier = Modifier.weight(1f),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.weight(1f),
+                    decorationBox = { campo ->
+                        androidx.compose.foundation.layout.Row(
+                            Modifier.fillMaxWidth().height(40.dp).then(com.bragro.mobile.ui.theme.campo3d()).padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconeNegrito(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
+                            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                            Box(Modifier.weight(1f)) {
+                                if (busca.isEmpty()) Text("Buscar ${escolha.titulo}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                campo()
+                            }
+                        }
+                    },
                 ) else if (registros.isEmpty()) {
-                    // v487 (mockup aprovado, item 4) -- sem nada cadastrado: avisa no título.
+                    // v472 -- lista vazia: diz o que falta em vez de "Escolha o registro".
                     Text("Nenhum ${escolha.titulo} cadastrado", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                } else androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                } else Text(escolha.titulo.replaceFirstChar { it.uppercase() }, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                // v580 (mockup aprovado, telas 6/33) -- ⊕ cadastra um novo, na mesma linha da busca.
+                if (onNovo != null) androidx.compose.material3.IconButton(onClick = onNovo) {
+                    IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = "Cadastrar ${escolha.titulo}", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+                }
                 FecharIcone(onFechar)
             }
         },
@@ -206,11 +225,13 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
             Column {
                 androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
                     items(lista.size) { i ->
+                    // v580 -- linhas simples com divisória fina (sem bloco dentro da lista).
+                    if (i > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         val r = lista[i]
                         // v478 (mockup 7) -- para não confundir colaboradores parecidos: iniciais, nome,
                         // função e data de admissão. O registro escolhido é o MESMO do cadastro
                         // (mesmo id), então Vencimentos, Folha e Benefícios ficam presos ao colaborador.
-                        val nome = fmt(r[escolha.campo]).ifBlank { "—" }
+                        val nome = fmt(r[escolha.campo]).ifBlank { "—" }.let { if (escolha.titulo.contains("romaneio", true) && it.firstOrNull()?.isDigit() == true) "Romaneio $it" else it }
                         val iniciais = nome.split(" ").filter { it.isNotBlank() && it.first().isLetter() }.let { p -> (p.firstOrNull()?.take(1).orEmpty() + (if (p.size > 1) p.last().take(1) else "")).uppercase() }
                         Row(
                             Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable { r["id"]?.let(onEscolher) }.padding(vertical = 8.dp, horizontal = 4.dp),
@@ -228,10 +249,10 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
                                 val extra = listOfNotNull(
                                     escolha.sec?.let { fmt(r[it]) }?.takeIf { it.isNotBlank() },
                                     r["admissao"]?.takeIf { escolha.titulo == "colaborador" && it.isNotBlank() }?.let { "admissão ${fmt(it)}" },
-                                    if (escolha.pendente != null && vazio(r[escolha.pendente])) "pendente" else null,
                                 ).joinToString(" · ")
                                 if (extra.isNotBlank()) Text(extra, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                                if (escolha.pendente != null && vazio(r[escolha.pendente])) com.bragro.mobile.ui.theme.IconeBalao("Pendente") { IconeStatus(1, size = 17.dp, descricao = "Pendente") }
                         }
                     }
                 }
@@ -239,21 +260,9 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
                 if (registros.isEmpty() && onNovo != null) {
                     // v487 (mockup aprovado, item 4) -- botão-bloco para cadastrar o primeiro.
                     Text("Cadastre primeiro o ${escolha.titulo}; depois é só escolher aqui.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val (corB, fundoB) = com.bragro.mobile.ui.theme.corTomCampo(0)
-                    Box(
-                        Modifier.padding(top = 12.dp).fillMaxWidth().height(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(fundoB).clickable { onNovo() },
-                        contentAlignment = Alignment.Center,
-                    ) { Text("＋ Cadastrar ${escolha.titulo}", color = corB, fontWeight = FontWeight.Bold) }
+                    BotaoBloco("Cadastrar ${escolha.titulo}", Icons.Outlined.AddCircleOutline, Modifier.padding(top = 12.dp)) { onNovo() }
                 }
                 // v471 (mockup v503) -- "＋ Novo colaborador" no fim da lista (abre o cadastro completo).
-                if (onNovo != null && registros.isNotEmpty()) Row(
-                    Modifier.fillMaxWidth().clickable { onNovo() }.padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.width(18.dp))
-                    androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
-                    Text("Novo ${escolha.titulo}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                }
             }
         },
     )

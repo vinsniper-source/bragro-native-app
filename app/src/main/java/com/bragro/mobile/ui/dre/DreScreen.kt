@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.dre
 
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.TrendingDown
 
 import androidx.compose.material.icons.outlined.TrendingUp
@@ -52,7 +53,7 @@ import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.SearchableDropdownField
 import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -398,56 +399,60 @@ private fun DreCategoryTabs(blocks: List<DreBlockSpec>, modifier: Modifier = Mod
 }
 
 @Composable
+private fun DreItens(filhos: List<DreRamoItemData>) {
+    filhos.forEach { com.bragro.mobile.ui.domain.LinhaValor(com.bragro.mobile.ui.domain.exibirTexto(it.label), formatMoneyBrl(it.valor), tamanho = 12.5f, peso = FontWeight.SemiBold) }
+}
+
+/** v580 (mockup aprovado, tela 5) -- cada parte do custo num bloco interno; o que tem mais um nível ganha outro bloco dentro. */
+@Composable
+private fun DreRamoBloco(ramo: DreRamoItemData, nivel: Int = 0) {
+    val soConsumo = ramo.label.contains("já incluído", ignoreCase = true)
+    val nome = com.bragro.mobile.ui.domain.exibirTexto(if (soConsumo) ramo.label.substringBefore(" (") else ramo.label)
+    com.bragro.mobile.ui.domain.BlocoInterno(espaco = if (ramo.filhos.orEmpty().any { !it.filhos.isNullOrEmpty() }) 9.dp else 6.dp) {
+        com.bragro.mobile.ui.domain.TituloBloco(nome, tamanho = if (nivel == 0) 13f else 12.5f) {
+            ramo.status?.let { st ->
+                val estourado = st == "ACIMA"
+                com.bragro.mobile.ui.domain.SeloIcone(if (estourado) "Orçamento estourado" else "Dentro do orçamento", if (estourado) "pend" else "ok")
+            }
+            Text(formatMoneyBrl(ramo.valor), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+        if (soConsumo) Text("Consumo já incluído nas compras do Financeiro. Não soma no total.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val (comFilhos, simples) = ramo.filhos.orEmpty().partition { !it.filhos.isNullOrEmpty() }
+        DreItens(simples)
+        comFilhos.forEach { DreRamoBloco(it, nivel + 1) }
+    }
+}
+
+@Composable
 private fun FarmCard(f: DreFazendaData, arvore: List<DreRamoItemData>, expanded: Boolean, onToggle: () -> Unit) {
+    val lucro = f.margem >= 0
+    val corSelo = if (lucro) com.bragro.mobile.ui.domain.corSucesso() else com.bragro.mobile.ui.domain.corAtencao()
     com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(com.bragro.mobile.ui.domain.exibirTexto(f.farmName, true), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("${"%,.0f".format(java.util.Locale("pt", "BR"), f.areaHa)} ha", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().clickable { onToggle() }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(f.farmName, true), tamanho = 16f) {
+                    com.bragro.mobile.ui.theme.IconeBalao(if (lucro) "Lucro" else "Prejuízo") {
+                        com.bragro.mobile.ui.domain.IconeNegrito(
+                            if (lucro) androidx.compose.material.icons.Icons.Outlined.TrendingUp else androidx.compose.material.icons.Icons.Outlined.TrendingDown,
+                            contentDescription = if (lucro) "Lucro" else "Prejuízo", tint = corSelo, size = 20.dp,
+                        )
+                    }
                 }
-                // Selo LUCRO/PREJUÍZO (padrão da plataforma) -- verde/laranja, nunca vermelho.
-                val lucro = f.margem >= 0
-                val corSelo = if (lucro) com.bragro.mobile.ui.domain.corSucesso() else com.bragro.mobile.ui.domain.corAtencao()
-                // v491 (plataforma v539) -- lucro/prejuízo vira ícone (toque mostra o nome).
-                com.bragro.mobile.ui.theme.IconeBalao(if (lucro) "Lucro" else "Prejuízo") {
-                    androidx.compose.material3.Icon(
-                        if (lucro) androidx.compose.material.icons.Icons.Outlined.TrendingUp else androidx.compose.material.icons.Icons.Outlined.TrendingDown,
-                        contentDescription = if (lucro) "Lucro" else "Prejuízo", tint = corSelo,
-                        modifier = Modifier.padding(end = 6.dp).size(22.dp),
-                    )
-                }
-                com.bragro.mobile.ui.domain.CantoL(expanded, onClick = onToggle)
+                Text("${"%,.0f".format(java.util.Locale("pt", "BR"), f.areaHa)} ha", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            // v42 -- recolhido mostra só o nome, a área e o selo.
             if (expanded) {
-            Spacer(Modifier.height(8.dp)) // v491 -- detalhe no mesmo branco, sem faixas
-            Row { Text("Custo total: "); Text(formatMoneyBrl(f.custoTotal), fontWeight = FontWeight.Bold) }
-            Row { Text("Custo/ha: "); Text(formatMoneyBrl(f.custoPorHa), fontWeight = FontWeight.Bold) }
-            if (f.custoPorSc != null) {
-                Row { Text("Custo/sc: "); Text(formatMoneyBrl(f.custoPorSc), fontWeight = FontWeight.Bold) }
-            }
-            if (f.custoPorTon != null) {
-                Row { Text("Custo/ton: "); Text(formatMoneyBrl(f.custoPorTon), fontWeight = FontWeight.Bold) }
-            }
-            Row { Text("Receita total: "); Text(formatMoneyBrl(f.receitaTotal), fontWeight = FontWeight.Bold) }
-            Spacer(Modifier.height(8.dp)) // v491 -- detalhe no mesmo branco, sem faixas
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Margem", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    formatMoneyBrl(f.margem),
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (f.margem >= 0) com.bragro.mobile.ui.domain.corSucesso() else com.bragro.mobile.ui.domain.corAtencao(),
-                )
-            }
-            if (arvore.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp)) // v491 -- detalhe no mesmo branco, sem faixas
-                Text("Detalhamento de custos", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                Column(modifier = Modifier.padding(top = 4.dp)) {
-                    arvore.forEach { ramo -> DreTreeNode(ramo, 0) }
+                com.bragro.mobile.ui.domain.BlocoInterno(espaco = 6.dp) {
+                    com.bragro.mobile.ui.domain.LinhaValor("Custo total", formatMoneyBrl(f.custoTotal))
+                    com.bragro.mobile.ui.domain.LinhaValor("Custo/ha", formatMoneyBrl(f.custoPorHa))
+                    f.custoPorSc?.let { com.bragro.mobile.ui.domain.LinhaValor("Custo/sc", formatMoneyBrl(it)) }
+                    f.custoPorTon?.let { com.bragro.mobile.ui.domain.LinhaValor("Custo/ton", formatMoneyBrl(it)) }
+                    com.bragro.mobile.ui.domain.LinhaValor("Receita total", formatMoneyBrl(f.receitaTotal))
                 }
             }
+            com.bragro.mobile.ui.domain.BlocoInterno { com.bragro.mobile.ui.domain.LinhaValor("Margem", formatMoneyBrl(f.margem), cor = corSelo, tamanho = 15f) }
+            if (expanded && arvore.isNotEmpty()) {
+                com.bragro.mobile.ui.domain.TituloBloco("Detalhamento de custos", tamanho = 13.5f)
+                arvore.forEach { DreRamoBloco(it) }
             }
         }
     }
@@ -491,7 +496,7 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
     var unidadeCusto by remember { mutableStateOf("ha") }
     var graficosOpen by remember { mutableStateOf(false) }
     // Fechado ao abrir (mesmo critério do app: "tela vazia, expandir ao tocar"); o painel já resume.
-    var resultadoOpen by remember { mutableStateOf(false) }
+    var resultadoOpen by remember { mutableStateOf(true) }
 
     Scaffold(
         topBar = {
@@ -544,13 +549,13 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
         val temRegistros = data != null && data.porFazenda.isNotEmpty()
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // v458 (mockup v460 aprovado) -- o botão do pacote saiu; virou o ícone "Contador" em Arquivos.
             // Painel de monitoramento (padrão da plataforma).
             if (data != null && data.porFazenda.isNotEmpty()) {
-                item(key = "painel") {
+                if (!com.bragro.mobile.ui.domain.MONITORAMENTO_DESLIGADO) item(key = "painel") {
                     val t = data.totais
                     val positivas = data.porFazenda.count { it.margem >= 0 }
                     val kpis = buildList {
@@ -661,7 +666,7 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
             if (filtrosOpen) {
                 item {
                     // v281 (mockup v343) -- um filtro por linha.
-                    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { // v478 (mockup 13) -- filtros num bloco só, largura toda // v283 (mockup v355) -- bloco estreito à direita
+                    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) { // v478 (mockup 13) -- filtros num bloco só, largura toda // v283 (mockup v355) -- bloco estreito à direita
                     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterDropdown("Safra", safra, data?.safrasDisponiveis.orEmpty()) { viewModel.setSafra(it) }
                         FilterDropdown("Cultura", cultura, data?.culturasDisponiveis.orEmpty()) { viewModel.setCultura(it) }
@@ -689,7 +694,7 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
             } else {
                 // "Resultado por fazenda" -- divisória com setinha (padrão da
                 // plataforma), aberta por padrão; Totais estão no painel acima.
-                item(key = "resultado-header") {
+                if (false) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "resultado-header") {
                     com.bragro.mobile.ui.domain.CabecalhoLancamentos(
                         total = data.porFazenda.size,
                         aberto = resultadoOpen,
@@ -717,58 +722,25 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
                     item {
                         Card(modifier = Modifier.fillMaxWidth()) {
                             var aberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
-                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 com.bragro.mobile.ui.domain.TituloRecolhivel("Indicadores Zootécnicos (Pecuária)", aberto) { aberto = !aberto }
                                 if (aberto) {
-                                Row {
-                                    Text("Taxa de Prenhez: ")
-                                    Text(ip.taxaPrenhezPct?.let { "${"%.1f".format(it)}%" } ?: "—", fontWeight = FontWeight.Bold)
-                                }
-                                Row {
-                                    Text("GMD Médio: ")
-                                    Text(ip.gmdMedioKgDia?.let { "${"%.2f".format(it)} kg/dia" } ?: "—", fontWeight = FontWeight.Bold)
-                                }
-                                Row {
-                                    Text("Produtividade: ")
-                                    Text(ip.produtividadeArrobaHaAno?.let { "${"%.2f".format(it)} @/ha/ano" } ?: "—", fontWeight = FontWeight.Bold)
-                                }
-                                Row {
-                                    Text("Custo por Arroba: ")
-                                    Text(ip.custoPorArroba?.let { "${formatMoneyBrl(it)}/@" } ?: "—", fontWeight = FontWeight.Bold)
-                                }
+                                com.bragro.mobile.ui.domain.LinhaValor("Taxa de Prenhez", ip.taxaPrenhezPct?.let { "${"%.1f".format(it)}%" } ?: "—")
+                                com.bragro.mobile.ui.domain.LinhaValor("GMD Médio", ip.gmdMedioKgDia?.let { "${"%.2f".format(it)} kg/dia" } ?: "—")
+                                com.bragro.mobile.ui.domain.LinhaValor("Produtividade", ip.produtividadeArrobaHaAno?.let { "${"%.2f".format(it)} @/ha/ano" } ?: "—")
+                                com.bragro.mobile.ui.domain.LinhaValor("Custo por Arroba", ip.custoPorArroba?.let { "${formatMoneyBrl(it)}/@" } ?: "—")
                                 // Confinamento/Leite (10a excecao de schema -- "implemente
                                 // tudo") -- so aparecem quando ha lancamentos de
                                 // CONFINAMENTO/ORDENHA no periodo (espelha dre-client.tsx).
                                 if (ip.conversaoAlimentarMedia != null || ip.custoDiarioConfinamentoMedioR != null) {
-                                    Row {
-                                        Text("Conversão Alimentar (Confinamento): ")
-                                        Text(ip.conversaoAlimentarMedia?.let { "${"%.2f".format(it)} kg MS/kg" } ?: "—", fontWeight = FontWeight.Bold)
-                                    }
-                                    Row {
-                                        Text("Custo Diário Médio da Dieta: ")
-                                        Text(ip.custoDiarioConfinamentoMedioR?.let { "${formatMoneyBrl(it)}/cab/dia" } ?: "—", fontWeight = FontWeight.Bold)
-                                    }
+                                    com.bragro.mobile.ui.domain.LinhaValor("Conversão Alimentar (Confinamento)", ip.conversaoAlimentarMedia?.let { "${"%.2f".format(it)} kg MS/kg" } ?: "—")
+                                    com.bragro.mobile.ui.domain.LinhaValor("Custo Diário Médio da Dieta", ip.custoDiarioConfinamentoMedioR?.let { "${formatMoneyBrl(it)}/cab/dia" } ?: "—")
                                 }
                                 if (ip.producaoLeiteTotalLitros != null) {
-                                    Row {
-                                        Text("Produção de Leite (Total): ")
-                                        Text("${"%.1f".format(ip.producaoLeiteTotalLitros)} L", fontWeight = FontWeight.Bold)
-                                    }
-                                    Row {
-                                        Text("Média por Ordenha: ")
-                                        Text(ip.producaoMediaLitrosOrdenha?.let { "${"%.1f".format(it)} L" } ?: "—", fontWeight = FontWeight.Bold)
-                                    }
-                                    Row {
-                                        Text("Gordura / Proteína Médias: ")
-                                        Text(
-                                            "${ip.teorGorduraMedioPct?.let { "%.1f".format(it) } ?: "—"}% / ${ip.teorProteinaMedioPct?.let { "%.1f".format(it) } ?: "—"}%",
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                    }
-                                    Row {
-                                        Text("CCS Média (mil cél/mL): ")
-                                        Text(ip.ccsMedia?.let { "%.0f".format(it) } ?: "—", fontWeight = FontWeight.Bold)
-                                    }
+                                    com.bragro.mobile.ui.domain.LinhaValor("Produção de Leite (Total)", "${"%.1f".format(ip.producaoLeiteTotalLitros)} L")
+                                    com.bragro.mobile.ui.domain.LinhaValor("Média por Ordenha", ip.producaoMediaLitrosOrdenha?.let { "${"%.1f".format(it)} L" } ?: "—")
+                                    com.bragro.mobile.ui.domain.LinhaValor("Gordura / Proteína Médias", "${ip.teorGorduraMedioPct?.let { "%.1f".format(it) } ?: "—"}% / ${ip.teorProteinaMedioPct?.let { "%.1f".format(it) } ?: "—"}%")
+                                    com.bragro.mobile.ui.domain.LinhaValor("CCS Média (mil cél/mL)", ip.ccsMedia?.let { "%.0f".format(it) } ?: "—")
                                 }
                             }
 }
@@ -785,7 +757,7 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
                 title = { com.bragro.mobile.ui.domain.TituloJanela("Gráficos · DRE", onFechar = { graficosOpen = false }) }, // v276 (mockup v333) -- ✕ no título
                 text = {
                     Column(
-                        modifier = Modifier.heightIn(max = 560.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                        modifier = Modifier.heightIn(max = 560.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 2.dp, bottom = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         if (data.porFazenda.isNotEmpty()) {

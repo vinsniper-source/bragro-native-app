@@ -66,12 +66,12 @@ import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.ViewList
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -105,6 +105,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -360,10 +361,21 @@ fun FinanceiroScreen(
                 // altura.
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     // v488 (mockup aprovado, item 11) -- Vencimento (recalcular) sobe para o topo.
+                    // v580 (mockup aprovado, telas 1 e 17) -- Calcular e Recalcular vencimentos no topo; o aviso
+                    // aparece no balão do próprio ícone (a faixa "Recalc. vcto" saiu).
                     if (!isQuickView) Column {
                         Spacer(modifier = Modifier.height(16.dp))
-                        IconButton(onClick = { expandedBlocks["recalcular-vencimentos"] = expandedBlocks["recalcular-vencimentos"] != true }) {
-                            Icon(Icons.Outlined.EventRepeat, contentDescription = "Vencimento (recalcular)", tint = if (expandedBlocks["recalcular-vencimentos"] == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            AtalhoTopo(Icons.Outlined.Calculate, "Calcular", ativo = expandedBlocks["calculators"] == true) { expandedBlocks["calculators"] = expandedBlocks["calculators"] != true }
+                            val vmVcto: ModuleActionButtonViewModel = viewModel(key = "recalc-vcto")
+                            val rodando by vmVcto.running
+                            val aviso by vmVcto.resultMessage
+                            var mostrar by remember { mutableStateOf(false) }
+                            LaunchedEffect(aviso, rodando) { if (!rodando && aviso != null) mostrar = true }
+                            AtalhoTopo(
+                                Icons.Outlined.EventRepeat, "Recalcular vencimentos", cor = MaterialTheme.colorScheme.primary, girando = rodando,
+                                aviso = if (mostrar) aviso else null, onAvisoFechar = { mostrar = false },
+                            ) { if (!rodando) { mostrar = false; vmVcto.run("recalcular-vencimentos", "Vencimentos recalculados") } }
                         }
                     }
                     // v274 (mockup v329) -- novo lançamento: ícone do módulo com "+" na linha do título.
@@ -499,15 +511,6 @@ fun FinanceiroScreen(
                 }
             val operacoesBlock =
                 FinBlockSpec("Operações", MaterialTheme.typography.titleSmall, vertical = false, badgeCount = pendingVisibleCount) {
-                    if (!isQuickView) {
-                        ModuleIconButton(
-                            ModuleIconItem("calculators", Icons.Outlined.Calculate, "Calcular", active = expandedBlocks["calculators"] == true),
-                        ) { expandedBlocks["calculators"] = expandedBlocks["calculators"] != true }
-                        // Icone diferente do "Atualizar" -- mesmo icone pra
-                        // acoes diferentes na mesma tela confundia, pedido
-                        // do usuario ("substitua icones que estejam iguais
-                        // mas com funcoes diferentes").
-                    }
                     PeriodoDropdown(
                         periodo = periodo,
                         view = view,
@@ -605,7 +608,7 @@ fun FinanceiroScreen(
                     )
                 }
             }
-            BlocoComFaixa("Ações", modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp)) {
+            BlocoComFaixa("Ações", modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) {
                 FinanceiroCategoryTabs(
                     listOf(dadosBlock, operacoesBlock, arquivosBlock),
                     modifier = Modifier.fillMaxWidth(),
@@ -621,11 +624,6 @@ fun FinanceiroScreen(
                 filtered.isEmpty() -> {
                     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (!isQuickView && expandedBlocks["calculators"] == true) CalculatorsCard("financeiro", showHeader = false)
-                        if (!isQuickView && expandedBlocks["recalcular-vencimentos"] == true) {
-                            com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp)) { RecalcularVencimentosButton(showHeader = false) }
-                            }
-                        }
                         if (offline) {
                             Text(
                                 "Sem conexão. Não deu para checar o servidor.",
@@ -647,8 +645,8 @@ fun FinanceiroScreen(
                     val fRows = fluxoRows
                     if (fRows != null) {
                         LazyColumn(
-                            contentPadding = PaddingValues(28.dp, 4.dp, 28.dp, 80.dp) /* v469 -- margens padrão */,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(18.dp, 4.dp, 18.dp, 80.dp) /* v469 -- margens padrão */,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             // v36 -- registros sempre ocultos até tocar em Registros.
                             if (allExpanded) {
@@ -669,8 +667,8 @@ fun FinanceiroScreen(
                     } else {
                         val cols = effectiveColumns
                         LazyColumn(
-                            contentPadding = PaddingValues(28.dp, 4.dp, 28.dp, 80.dp) /* v469 -- margens padrão */,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(18.dp, 4.dp, 18.dp, 80.dp) /* v469 -- margens padrão */,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             // Gráficos/Calculadoras/Recalcular Vencimentos só
                             // aparecem na visão "Todos" -- mesmo critério do
@@ -687,14 +685,7 @@ fun FinanceiroScreen(
                             if (!isQuickView && expandedBlocks["calculators"] == true) {
                                 item(key = "calculators") { CalculatorsCard("financeiro", showHeader = false) }
                             }
-                            if (!isQuickView && expandedBlocks["recalcular-vencimentos"] == true) {
-                                item(key = "recalcular-vencimentos") {
-                                    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
-                                        Column(Modifier.padding(12.dp)) { RecalcularVencimentosButton(showHeader = false) }
-                                    }
-                                }
-                            }
-                            item(key = "lanc-header") {
+                            if (false) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "lanc-header") {
                                 CabecalhoLancamentos(
                                     total = filtered.size,
                                     aberto = allExpanded,
@@ -757,7 +748,7 @@ fun FinanceiroScreen(
                                 // Sem onClick no Card -- Ver/Editar/Excluir
                                 // substituem o toque no bloco inteiro, mesmo
                                 // padrão aplicado no módulo genérico.
-                                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                Card(modifier = Modifier.fillMaxWidth()) {
                                     Row(modifier = Modifier.fillMaxWidth()) {
                                         Column(modifier = Modifier.weight(1f).padding(12.dp)) {
                                             if (expanded) {
@@ -835,7 +826,7 @@ fun FinanceiroScreen(
                                         qtd = rows.size,
                                         onde = onde,
                                         total = java.text.NumberFormat.getCurrencyInstance(java.util.Locale("pt", "BR")).format(total),
-                                        totalRotulo = "total",
+                                        totalRotulo = "Total",
                                         aberto = abertoCat,
                                         onToggle = { abertoCat = !abertoCat },
                                         pendentes = pend,
@@ -863,7 +854,7 @@ fun FinanceiroScreen(
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
             title = { com.bragro.mobile.ui.domain.TituloJanela("Gráficos · Financeiro", onFechar = { expandedBlocks["charts"] = false }) }, // v276 (mockup v333) -- ✕ no título
             text = {
-                Column(modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
+                Column(modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                     ModuleChartsCard("financeiro", showHeader = false)
                 }
             },
@@ -902,13 +893,12 @@ fun FinanceiroScreen(
                     Text("Registro não encontrado.")
                 } else {
                     Column(
-                        modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                        modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        effectiveColumns.filter { it.key != "conciliar" && !viewedRecord[it.key].isNullOrBlank() }.forEach { col ->
-                            FinanceiroFieldLine(col, viewedRecord[col.key], viewedRecord["operacao"])
-                        }
-                        auditInfo[recordBeingViewed]?.let { entry ->
+                        // v580 -- cada campo num bloco interno, 2 por linha (igual às outras janelas de detalhe).
+                    CamposVerBlocos(effectiveColumns.filter { it.key != "conciliar" && !viewedRecord[it.key].isNullOrBlank() }, viewedRecord, "financeiro")
+                    auditInfo[recordBeingViewed]?.let { entry ->
                             Text(
                                 formatAuditEntry(entry),
                                 style = MaterialTheme.typography.labelSmall,
@@ -985,64 +975,29 @@ private fun FinanceiroNfeGroupCard(
 ) {
     val first = groupRecords.first()
     val totalBruto = groupRecords.sumOf { it["bruto"]?.toDoubleOrNull() ?: 0.0 }
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-            Text(
-                "Doc/NF ${first["docNf"].takeUnless { it.isNullOrBlank() } ?: "—"}",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-            )
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TituloBloco("Doc/NF ${first["docNf"].takeUnless { it.isNullOrBlank() } ?: "—"}")
             Text(
                 listOfNotNull(
-                    first["entidade"]?.takeIf { it.isNotBlank() },
+                    first["entidade"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it, true) },
                     first["data"]?.let { displayValueFor("data", it, "date") }?.takeIf { it.isNotBlank() },
-                    first["categoria"]?.takeIf { it.isNotBlank() },
+                    first["categoria"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it) },
                 ).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
+                fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Box(
-                modifier = Modifier
-                    .padding(top = 4.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-            ) {
-                Text(
-                    "${groupRecords.size} fazendas · ${formatMoneyValue(totalBruto.toString())}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            groupRecords.forEachIndexed { i, rec ->
+            LinhaValor("${groupRecords.size} fazendas", formatMoneyValue(totalBruto.toString()), tamanho = 14.5f)
+            groupRecords.forEach { rec ->
                 val recId = rec["id"]
-                if (i > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            rec["local"].takeUnless { it.isNullOrBlank() } ?: "—",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        rec["itensNf"]?.takeIf { it.isNotBlank() }?.let { itens ->
-                            Text(
-                                formatItensNf(itens),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            )
-                        }
-                        Text(
-                            formatMoneyValue(rec["bruto"] ?: "0"),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                        )
+                BlocoInterno(espaco = 5.dp) {
+                    TituloBloco(rec["local"].takeUnless { it.isNullOrBlank() }?.let { exibirTexto(it, true) } ?: "—", tamanho = 13.5f) {
+                        EditarExcluir(onEditar = { if (recId != null) onEditRecord(recId) }, onExcluir = { onDeleteRequest(recId) })
                     }
-                    IconButton(onClick = { if (recId != null) onEditRecord(recId) }, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Outlined.Edit, contentDescription = "Editar registro", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
+                    LinhaValor("Valor", formatMoneyValue(rec["bruto"] ?: "0"))
+                    rec["itensNf"]?.takeIf { it.isNotBlank() }?.let { itens ->
+                        Text(formatItensNf(itens), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    ExcluirInline(onConfirm = { onDeleteRequest(recId) })
                 }
             }
         }
@@ -1093,15 +1048,10 @@ private fun FinanceiroGestaoDropdownButton(view: FinanceiroView, onSelect: (Fina
     var expanded by remember { mutableStateOf(false) }
     val ativo = view in FINANCEIRO_VIEW_GESTAO
     Box(modifier = modifier) {
-        androidx.compose.material3.OutlinedButton(border = null, 
+        com.bragro.mobile.ui.theme.OutlinedButton(
             onClick = { expanded = true },
-            shape = androidx.compose.ui.graphics.RectangleShape,
             modifier = Modifier.fillMaxWidth(),
-            colors = if (ativo) {
-                androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = com.bragro.mobile.ui.theme.BrGreen, contentColor = Color.White)
-            } else {
-                androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface)
-            },
+            destaque = ativo,
         ) {
             Icon(if (ativo) financeiroViewIcon(view) else Icons.Outlined.AccountTree, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.size(4.dp))

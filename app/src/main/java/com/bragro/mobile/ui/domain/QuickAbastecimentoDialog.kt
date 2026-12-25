@@ -28,9 +28,9 @@ import androidx.compose.material.icons.outlined.CenterFocusWeak
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -397,13 +397,10 @@ fun QuickAbastecimentoDialog(onDismiss: () -> Unit, onSaved: () -> Unit, viewMod
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
         title = {
             // v488 (mockup aprovado, item 5) -- ✕ no canto mais alto; título "Abastecimento" inteiro.
-            Column {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(bottom = 2.dp), contentAlignment = androidx.compose.ui.Alignment.TopEnd) {
-                com.bragro.mobile.ui.domain.FecharIcone(onDismiss)
-            }
+            run {
             com.bragro.mobile.ui.domain.TituloJanela(
-                "Abastecimento",
-                onFechar = null,
+                "Frota · Abastecimento", // v580 -- módulo em cima, tipo embaixo, tudo numa linha
+                onFechar = onDismiss,
                 dica = "Data, unidade e operação vêm prontas.\nO QR é lido direto pela câmera.",
             ) {
                 androidx.compose.material3.IconButton(onClick = { launchQrExterno() }, enabled = !lendoQr) {
@@ -427,11 +424,11 @@ fun QuickAbastecimentoDialog(onDismiss: () -> Unit, onSaved: () -> Unit, viewMod
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+            Column(verticalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                 if (copyMessage != null) Text(copyMessage!!, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 CampoPronto("Data", viewModel.dataBr) { viewModel.dataBr = it }
-                CampoPronto("Unidade", viewModel.unidade) { viewModel.unidade = it }
-                CampoPronto("Operação", viewModel.operacao) { viewModel.operacao = it }
+                CampoPronto("Unidade", viewModel.unidade, "L") { viewModel.unidade = it }
+                CampoPronto("Operação", viewModel.operacao, "Abastecimento") { viewModel.operacao = it }
                 LookupDropdown("Máquina/Frota *", frotas, viewModel.frota) { viewModel.frota = it }
                 if (qrMensagem != null) Text(qrMensagem ?: "", style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
                 if (cameraPermanentementeNegada) {
@@ -500,7 +497,7 @@ private fun LookupDropdown(label: String, options: List<LookupEntity>, value: St
 /** v491 (plataforma v536, item 11) -- campo que já vem preenchido: verde com ✓ até a pessoa
  * mudar o valor; depois vira campo comum (cinza), um por linha. */
 @Composable
-private fun CampoPronto(nome: String, valor: String, onChange: (String) -> Unit) {
+private fun CampoPronto(nome: String, valor: String, mostrar: String? = null, onChange: (String) -> Unit) {
     val inicial = remember { valor }
     val pronto = valor == inicial
     val cs = androidx.compose.material3.MaterialTheme.colorScheme
@@ -513,8 +510,8 @@ private fun CampoPronto(nome: String, valor: String, onChange: (String) -> Unit)
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             androidx.compose.foundation.text.BasicTextField(
-                value = valor,
-                onValueChange = onChange,
+                value = if (pronto) mostrar ?: valor else valor, // v580 -- mostra "L"/"Abastecimento"; grava o código de sempre
+                onValueChange = { onChange(if (mostrar != null && it == mostrar) inicial else it) },
                 singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, color = corTexto, textAlign = androidx.compose.ui.text.style.TextAlign.End),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(cs.primary),

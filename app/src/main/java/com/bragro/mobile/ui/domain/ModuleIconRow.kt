@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.ui.unit.sp
 
 import androidx.compose.foundation.layout.Box
@@ -52,7 +53,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.foundation.layout.offset
 
 /** v20 -- dentro de [AcoesIcones] os botões aparecem só com o ícone. */
@@ -229,7 +229,7 @@ fun LabeledIconButton(
         if (modoExportar == 2) {
             if (!ehExportacao) return
             val fechar = LocalFecharExportar.current
-            androidx.compose.material3.DropdownMenuItem(
+            com.bragro.mobile.ui.theme.DropdownMenuItem(
                 text = { Text(label) },
                 leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 onClick = { fechar(); onClick() },
@@ -545,7 +545,7 @@ fun BotaoAdicionar(icon: ImageVector, descricao: String, onClick: () -> Unit, pr
  * preta/branca, uma linha só; some sozinho.
  */
 @Composable
-fun BalaoNomeIcone(texto: String, visivel: Boolean, onFechar: () -> Unit) {
+fun BalaoNomeIcone(texto: String, visivel: Boolean, abaixo: Boolean = false, onFechar: () -> Unit) {
     if (!visivel) return
     androidx.compose.runtime.LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(1600)
@@ -553,22 +553,22 @@ fun BalaoNomeIcone(texto: String, visivel: Boolean, onFechar: () -> Unit) {
     }
     androidx.compose.ui.window.Popup(
         alignment = Alignment.TopCenter,
-        offset = androidx.compose.ui.unit.IntOffset(0, -96),
+        offset = if (abaixo) androidx.compose.ui.unit.IntOffset(0, with(androidx.compose.ui.platform.LocalDensity.current) { 46.dp.roundToPx() }) else androidx.compose.ui.unit.IntOffset(0, -96), // v580 -- no cabeçalho o balão abre embaixo do ícone
         onDismissRequest = onFechar,
     ) {
+        val (fundoB, textoB) = com.bragro.mobile.ui.theme.balaoCores()
         Box(
             modifier = Modifier
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.background)
-                .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(4.dp)
+                .then(com.bragro.mobile.ui.theme.haloBloco(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), 0))
+                .background(fundoB, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                .padding(horizontal = 10.dp, vertical = 7.dp),
         ) {
             Text(
                 texto,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                softWrap = false,
+                color = textoB,
+                maxLines = 2,
             )
         }
     }
@@ -585,13 +585,7 @@ fun NovoIconeTopo(icon: ImageVector, descricao: String, onClick: () -> Unit, mai
     BotaoTopo(onClick = onClick) {
         Box {
             com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = descricao, tint = verde, size = 22.dp) // v283 -- negrito
-            if (mais && icon != Icons.Outlined.Add) Text(
-                "+",
-                fontSize = 13.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                color = verde,
-                modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-9).dp),
-            )
+            if (mais && icon != Icons.Outlined.AddCircleOutline) MaisElevado(Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-6).dp)) // v580 -- ⊕
         }
     }
 }

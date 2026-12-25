@@ -75,6 +75,9 @@ val LocalCampoClassico = compositionLocalOf { false }
  * até a ponta e ganha uma pequena dobra vertical na ponta direita. */
 val LocalCampoLista = compositionLocalOf { false }
 
+/** v580 -- célula pequena (cotação): letra 13 e ícone menor, para caberem três por linha. */
+val LocalCampoCompacto = compositionLocalOf { false }
+
 /** Espaço da coluna de ícones (calendário): 6 dp + 28 dp. Campos sem ícone
  * reservam o mesmo espaço, então todas as linhas terminam no mesmo ponto. */
 private val COLUNA_ICONE = 34.dp
@@ -128,7 +131,7 @@ fun LinhaTextField(
     }
     if (LocalNomeAoLado.current) {
         // v147 (opção A) -- dentro do formulário: linha colada no texto.
-        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, textAlign = if (LocalValorEsquerda.current) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
+        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = if (LocalCampoCompacto.current) 13.sp else 15.sp, textAlign = if (LocalValorEsquerda.current) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
         BasicTextField(
             value = value, onValueChange = onValueChange, modifier = modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
             textStyle = st, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), visualTransformation = visualTransformation,
@@ -200,7 +203,7 @@ fun LinhaTextField(
     }
     if (LocalNomeAoLado.current) {
         // v147 (opção A) -- dentro do formulário: linha colada no texto.
-        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, textAlign = if (LocalValorEsquerda.current) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
+        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = if (LocalCampoCompacto.current) 13.sp else 15.sp, textAlign = if (LocalValorEsquerda.current) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
         BasicTextField(
             value = value, onValueChange = onValueChange, modifier = modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
             textStyle = st, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), visualTransformation = visualTransformation,
@@ -346,7 +349,7 @@ private fun DecoracaoLinha(
             androidx.compose.material3.LocalMinimumInteractiveComponentEnforcement provides false,
             androidx.compose.material3.LocalContentColor provides cs.primary,
         ) {
-            Box(Modifier.width(28.dp).height(22.dp).wrapContentSize(unbounded = true), contentAlignment = Alignment.Center) { c() }
+            Box(Modifier.width(if (LocalCampoCompacto.current) 16.dp else 28.dp).height(22.dp).wrapContentSize(unbounded = true), contentAlignment = Alignment.Center) { c() }
         }
     }
     Column {
@@ -370,7 +373,7 @@ private fun DecoracaoLinha(
                 Box(Modifier.weight(1f).heightIn(min = 22.dp), contentAlignment = if (LocalValorEsquerda.current) Alignment.CenterStart else Alignment.CenterEnd) { // v289 (mockup v375) -- Configurações: valor à esquerda
                     if (vazio && placeholder != null) {
                         CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides cs.onSurfaceVariant.copy(alpha = 0.7f)) {
-                            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = 15.sp, color = cs.onSurfaceVariant.copy(alpha = 0.7f))) { placeholder() }
+                            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = if (LocalCampoCompacto.current) 13.sp else 15.sp, color = cs.onSurfaceVariant.copy(alpha = 0.7f))) { placeholder() }
                         }
                     }
                     inner()

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
@@ -93,6 +94,56 @@ fun FecharIcone(onClick: () -> Unit, enabled: Boolean = true) {
     }
 }
 
+/** v580 (mockup aprovado, regra geral) -- partes do título: "Novo · Módulo · Tipo" / "Editar · Módulo · Tipo"
+ * viram ícone + módulo (título) + tipo (subtítulo). modo: 0 = nenhum, 1 = novo, 2 = editar. */
+data class PartesTitulo(val modo: Int, val titulo: String, val sub: String?)
+
+fun partesTitulo(t: String): PartesTitulo {
+    val novo = Regex("^Nov[oa]( ·)? ", RegexOption.IGNORE_CASE)
+    val editar = Regex("^Editar( ·)? ", RegexOption.IGNORE_CASE)
+    val modo = if (novo.containsMatchIn(t)) 1 else if (editar.containsMatchIn(t)) 2 else 0
+    val resto = t.replaceFirst(novo, "").replaceFirst(editar, "").trim().replaceFirstChar { it.uppercase() }
+    val corte = resto.indexOf(" · ")
+    val titulo = if (corte > 0) resto.substring(0, corte) else resto
+    val sub = if (corte > 0) resto.substring(corte + 3).trim().replaceFirstChar { it.uppercase() } else null
+    return PartesTitulo(modo, titulo, sub?.takeIf { it.isNotBlank() && !it.equals(titulo, ignoreCase = true) })
+}
+
+/** v580 -- ícone (novo/lápis) + título em negrito + subtítulo embaixo, quando houver um tipo dentro do módulo. */
+@Composable
+fun TituloDuplo(texto: String, modifier: Modifier = Modifier, maxSp: Float = 17f, dica: String? = null) {
+    val p = partesTitulo(texto)
+    val cor = androidx.compose.material3.MaterialTheme.colorScheme
+    androidx.compose.foundation.layout.Row(modifier = modifier, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        if (p.modo == 1) NovoLancamentoIcone()
+        if (p.modo == 2) {
+            IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Edit, contentDescription = "Editar", tint = cor.onSurface, size = 20.dp)
+            androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+        }
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f, fill = false)) {
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f, fill = false)) { TituloAjustado(p.titulo, cor.onSurface, maxSp) }
+                if (!dica.isNullOrBlank()) com.bragro.mobile.ui.theme.DicaInfo(dica)
+            }
+            if (p.sub != null) androidx.compose.material3.Text(
+                p.sub, fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                color = cor.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** v580 -- título numa linha só: a letra diminui até caber (não corta a palavra). */
+@Composable
+private fun TituloAjustado(texto: String, cor: Color, maxSp: Float) {
+    var tam by androidx.compose.runtime.remember(texto) { androidx.compose.runtime.mutableStateOf(maxSp) }
+    androidx.compose.material3.Text(
+        texto, color = cor, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = tam.sp, lineHeight = (tam * 1.2f).sp,
+        maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        onTextLayout = { r -> if (r.hasVisualOverflow && tam > 12f) tam -= 0.5f },
+    )
+}
+
 /** Título de janela com as ações (✓ e ✕) na mesma linha, à direita. */
 @Composable
 fun TituloJanela(titulo: String, onFechar: (() -> Unit)? = null, fecharEnabled: Boolean = true, dica: String? = null, divisoria: Boolean = false, acoes: @Composable () -> Unit = {}) {
@@ -100,11 +151,8 @@ fun TituloJanela(titulo: String, onFechar: (() -> Unit)? = null, fecharEnabled: 
     // ícones na mesma linha, à direita.
     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Row(modifier = Modifier.weight(1f), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            // v281 (mockup v343) -- nas janelas, "Novo"/"Nova" vira o ícone novo + hífen.
-            val novo = Regex("^Nov[oa] ", RegexOption.IGNORE_CASE).containsMatchIn(titulo)
-            val tituloExib = if (novo) titulo.substring(0, 4) + " · " + titulo.substring(5).replaceFirstChar { it.uppercase() } else titulo // v491 -- "Novo · Módulo"
-            if (novo) NovoLancamentoIcone()
-            androidx.compose.material3.Text(tituloExib, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 17.sp /* v471 (mockup v502, itens 1/5) -- letra menor, título inteiro */, maxLines = 1, /* v283 (mockup v355 item 3) -- negrito */ overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            // v580 (mockup aprovado) -- só o ícone (novo/lápis), sem a palavra; "Módulo · Tipo" vira título + subtítulo.
+            TituloDuplo(titulo, modifier = Modifier.weight(1f, fill = false))
             if (!dica.isNullOrBlank()) com.bragro.mobile.ui.theme.DicaInfo(dica)
         }
         androidx.compose.runtime.CompositionLocalProvider(LocalIconeNegrito provides true) {
@@ -180,13 +228,7 @@ fun NovoModuloIconeConteudo(domainId: String, icone: androidx.compose.ui.graphic
     val verde = androidx.compose.material3.MaterialTheme.colorScheme.primary
     androidx.compose.foundation.layout.Box {
         IconeNegrito(icone ?: com.bragro.mobile.ui.home.domainIcon(domainId), contentDescription = null, tint = verde, size = 22.dp)
-        androidx.compose.material3.Text(
-            "+",
-            fontSize = 13.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            color = verde,
-            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).offset(x = 8.dp, y = (-9).dp),
-        )
+        MaisElevado(Modifier.align(androidx.compose.ui.Alignment.TopEnd).offset(x = 7.dp, y = (-6).dp)) // v580 -- todo "+" é ⊕
     }
 }
 
@@ -306,7 +348,7 @@ fun ConfirmarJanela(
     excluir: Boolean = true,
     enabled: Boolean = true,
 ) {
-    androidx.compose.material3.AlertDialog(
+    com.bragro.mobile.ui.theme.JanelaApp(
         onDismissRequest = onCancelar,
         title = {
             TituloJanela(titulo, onFechar = onCancelar, divisoria = true) {

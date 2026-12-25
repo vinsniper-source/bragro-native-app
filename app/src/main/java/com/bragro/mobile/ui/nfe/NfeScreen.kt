@@ -35,9 +35,9 @@ import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.ViewList
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -46,7 +46,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -283,19 +283,12 @@ private fun InvoiceCard(
     val emitindo = pendingAction == "emitir:${inv.id}"
     val excluindo = pendingAction == "delete:${inv.id}"
     Card(modifier = Modifier.fillMaxWidth().then(if (onAbrir != null) Modifier.clickable(onClick = onAbrir) else Modifier)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            // v1.6.7 (mockup v108, item 5) -- duas linhas: número/série e valor;
-            // fornecedor · tipo · situação · ações, distribuídos por igual.
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Número ${inv.numero}${inv.serie?.takeIf { it.isNotBlank() }?.let { " · série $it" } ?: ""}",
-                    style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
-                )
-                Text(formatoMoeda(inv.valorTotal), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // v580 -- mesma ordem dos outros blocos: nome e valor em cima; dados e situação em ícones embaixo.
+            com.bragro.mobile.ui.domain.TituloBloco("Número ${inv.numero}${inv.serie?.takeIf { it.isNotBlank() }?.let { " · série $it" } ?: ""}") {
+                Text(formatoMoeda(inv.valorTotal), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1)
             }
-            if (!inv.erroSefaz.isNullOrBlank()) {
-                Text(inv.erroSefaz, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-            }
+            if (!inv.erroSefaz.isNullOrBlank()) Text(inv.erroSefaz, style = MaterialTheme.typography.labelSmall, color = com.bragro.mobile.ui.domain.corAtencao())
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(inv.emitenteNome ?: inv.destinatarioNome ?: "-", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp))
                 // v491 (plataforma v539) -- tipo em texto neutro e a situação em ícone (toque mostra o nome).
@@ -424,7 +417,6 @@ private fun NovaNotaDialog(
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
         title = {
             androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                com.bragro.mobile.ui.domain.NovoLancamentoIcone()
                 androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                     com.bragro.mobile.ui.domain.TituloJanela(
                         "Nova · NF-e",
@@ -446,7 +438,7 @@ private fun NovaNotaDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                 OutlinedTextField(value = numero, onValueChange = { numero = it }, label = { Text("Número *") }, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
                 OutlinedTextField(value = serie, onValueChange = { serie = it }, label = { Text("Série") }, placeholder = { Text("Opcional") }, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
                 StringDropdown(label = "Tipo", value = tipo, options = TIPO_OPTIONS, onSelect = { tipo = it })
@@ -568,7 +560,7 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                 Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(erro ?: "", style = MaterialTheme.typography.bodyMedium)
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(border = null, onClick = { viewModel.carregar() }) { Text("Tentar novamente") }
+                    OutlinedButton(onClick = { viewModel.carregar() }) { Text("Tentar novamente") }
                 }
             } else {
                 val totalValor = invoices.sumOf { it.valorTotal }
@@ -578,10 +570,10 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                 val ultimaNota = invoices.firstOrNull()
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    item(key = "painel") {
+                    if (!com.bragro.mobile.ui.domain.MONITORAMENTO_DESLIGADO) item(key = "painel") {
                         com.bragro.mobile.ui.domain.PainelMonitoramento(
                             com.bragro.mobile.ui.domain.PainelModulo(
                                 titulo = "NF-e",
@@ -625,7 +617,7 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                             },
                         )
                     }
-                    item(key = "lanc-header") {
+                    if (false) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "lanc-header") {
                         com.bragro.mobile.ui.domain.CabecalhoLancamentos(total = invoices.size, aberto = lancAberto, titulo = "Notas") { lancAberto = !lancAberto }
                     }
                     if (invoices.isEmpty()) item {

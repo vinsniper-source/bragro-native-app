@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
@@ -23,16 +25,16 @@ import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Surface
 import com.bragro.mobile.ui.i18n.Text
@@ -122,7 +124,7 @@ fun ProviderIntegrationCard(
         else -> "NAO_CONECTADO"
     }
 
-    Card(modifier = modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Card(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // Linha 1: só o título -- pedido do usuário ("a frase acesso
             // automático via prestadora de serviços" isolada). Agora tem a
@@ -227,7 +229,7 @@ fun ProviderIntegrationCard(
                     // token digitado salva (o servidor testa ao salvar); sem
                     // token, testa a credencial já salva.
                     val digitado = provedor.isNotBlank() && apiKey.isNotBlank()
-                    OutlinedButton(border = null, 
+                    OutlinedButton(
                         modifier = Modifier.weight(1f),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                         enabled = busy == null && (digitado || conectado),
@@ -248,7 +250,7 @@ fun ProviderIntegrationCard(
                     }
                 }
                 if (conectado) {
-                    OutlinedButton(border = null, enabled = busy == null, onClick = onDisconnect) {
+                    OutlinedButton(enabled = busy == null, onClick = onDisconnect) {
                         if (busy == IntegrationBusy.DESCONECTANDO) CircularProgressIndicator(modifier = Modifier.height(18.dp)) else Text("Desconectar")
                     }
                 }
@@ -299,7 +301,7 @@ fun ProviderIntegrationCard(
                 // botão interno duplicava o do diálogo ("tem dois botões
                 // fechar", pedido do usuário).
                 if (showCloseButton) {
-                    OutlinedButton(border = null, onClick = { open = false }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { open = false }, modifier = Modifier.fillMaxWidth()) {
                         Text("Fechar")
                     }
                 }
@@ -357,28 +359,30 @@ private fun ConteudoJanelaIntegracao(
             else Icon(Icons.Outlined.LinkOff, contentDescription = "Desconectar", tint = com.bragro.mobile.ui.domain.corAtencao())
         }
     }
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         if (janela.titulo != null) {
             androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
                 com.bragro.mobile.ui.domain.TituloJanela(janela.titulo, onFechar = janela.onFechar, dica = dica, acoes = acoes)
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp).size(20.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (janela.titulo != null) "Prestadora de serviço" else tituloCard, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
+        // v580 (mockup aprovado, tela 16) -- situação da prestadora num bloco interno, com a nuvem à direita
+        val (rotulo, cor) = when {
+            !conectado -> "Não conectado" to com.bragro.mobile.ui.domain.corAtencao()
+            situacao == "CONECTADO" -> "Conectado · ${integration?.provedor ?: ""}" to MaterialTheme.colorScheme.primary
+            situacao == "ERRO_CREDENCIAL" -> "Erro de credencial · ${integration?.provedor ?: ""}" to com.bragro.mobile.ui.domain.corAtencao()
+            else -> "Pendente · ${integration?.provedor ?: ""}" to MaterialTheme.colorScheme.onSurfaceVariant
+        }
+        BlocoInterno(espaco = 4.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                IconeNegrito(IconesVazados.OfflineBolt, contentDescription = null, tint = cor, size = 18.dp)
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (janela.titulo != null) "Prestadora de serviço" else tituloCard, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
                     if (janela.titulo == null) com.bragro.mobile.ui.theme.DicaInfo(dica)
                 }
-                val (rotulo, cor) = when {
-                    !conectado -> "não conectado" to com.bragro.mobile.ui.domain.corAtencao()
-                    situacao == "CONECTADO" -> "conectado · ${integration?.provedor ?: ""}" to MaterialTheme.colorScheme.primary
-                    situacao == "ERRO_CREDENCIAL" -> "erro de credencial · ${integration?.provedor ?: ""}" to com.bragro.mobile.ui.domain.corAtencao()
-                    else -> "pendente · ${integration?.provedor ?: ""}" to MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                Text(rotulo, style = MaterialTheme.typography.labelSmall, color = cor)
+                if (janela.titulo == null) acoes()
+                com.bragro.mobile.ui.theme.IconeBalao(rotulo) { IconeNegrito(if (conectado) Icons.Outlined.Cloud else Icons.Outlined.CloudOff, contentDescription = rotulo, tint = cor, size = 18.dp) }
             }
-            if (janela.titulo == null) acoes()
+            Text(rotulo, style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = cor)
         }
         SearchableDropdownField(
             value = provedor,

@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Warehouse
 
 import androidx.compose.material.icons.outlined.Home
@@ -21,18 +22,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Surface
 import com.bragro.mobile.ui.i18n.Text
@@ -501,7 +501,7 @@ fun FinanceiroItensInlineSection(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("${i + 1}º item", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     IconButton(onClick = { viewModel.addLinha() }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary)
                     }
                     if (viewModel.linhas.size > 1) {
                         IconButton(onClick = { viewModel.removeLinha(i) }, modifier = Modifier.size(36.dp)) {
@@ -525,9 +525,9 @@ fun FinanceiroItensInlineSection(
         }
         val porFaz = viewModel.porFazenda(local, bruto)
         // v488 (mockup A1 aprovado) -- Total da nota numa faixa verde apagada.
-        val (corTot, fundoTot) = com.bragro.mobile.ui.theme.corTomCampo(0)
+        val (corTot, _) = com.bragro.mobile.ui.theme.corTomCampo(0)
         Row(
-            Modifier.fillMaxWidth().background(fundoTot, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.campo3d(tom = 0)).padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             Text("Total da nota", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = corTot, modifier = Modifier.weight(1f))

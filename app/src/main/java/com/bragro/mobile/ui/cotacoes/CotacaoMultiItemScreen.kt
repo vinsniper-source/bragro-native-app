@@ -1,5 +1,14 @@
 package com.bragro.mobile.ui.cotacoes
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.PersonAddAlt
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Timer
 import android.app.Application
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
@@ -23,14 +32,14 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.SearchableDropdownField
 import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -38,7 +47,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -232,7 +241,8 @@ class CotacaoMultiItemViewModel(app: Application) : AndroidViewModel(app) {
 
     // v439 (mockup aprovado) -- itens primeiro, depois fornecedores: o fornecedor j é a proposta j
     // de TODOS os itens (mesmo fornecedor/prazo/pagamento/validade; preço por item).
-    var nFornecedores by mutableStateOf(1)
+    // v580 -- já abre com dois fornecedores (igual à plataforma); mais, só pelo ícone.
+    var nFornecedores by mutableStateOf(2)
         private set
     private fun novaProposta(j: Int) = PropostaLinha().also { n ->
         grupos.firstOrNull()?.propostas?.getOrNull(j)?.let { o ->
@@ -243,10 +253,11 @@ class CotacaoMultiItemViewModel(app: Application) : AndroidViewModel(app) {
     fun syncPropostas() {
         grupos.forEach { g -> while (g.propostas.size < nFornecedores) g.propostas.add(novaProposta(g.propostas.size)) }
     }
+    fun qtdDe(g: GrupoLinha): Double = parseDecimal(g.quantidade).takeIf { it > 0 } ?: 1.0
+    fun totalDe(j: Int): Double = grupos.sumOf { g -> (g.propostas.getOrNull(j)?.let { parseDecimal(it.precoUnitario) } ?: 0.0) * qtdDe(g) }
     fun fornecedorDe(j: Int): PropostaLinha? = grupos.firstOrNull()?.propostas?.getOrNull(j)
     fun setFornecedor(j: Int, v: String) {
         syncPropostas(); grupos.forEach { it.propostas[j].fornecedor = v }
-        if (v.isNotBlank() && j == nFornecedores - 1) { nFornecedores++; syncPropostas() }
     }
     fun setPrazo(j: Int, v: String) { syncPropostas(); grupos.forEach { it.propostas[j].prazoEntregaDias = v } }
     fun setPagamento(j: Int, v: String?) { syncPropostas(); grupos.forEach { it.propostas[j].condicaoPagamento = v } }
@@ -332,6 +343,7 @@ class CotacaoMultiItemViewModel(app: Application) : AndroidViewModel(app) {
     fun podeSalvar(): Boolean = data.isNotBlank() && gruposValidos().isNotEmpty()
 
     init {
+        syncPropostas()
         viewModelScope.launch {
             categoriasOptions.value = configRepository.lookupsByCategory("categorias_cotacao").sortedBy { it.label }
             itensOptions.value = configRepository.lookupsByCategory("itens_estoque").sortedBy { it.label }
@@ -344,7 +356,7 @@ class CotacaoMultiItemViewModel(app: Application) : AndroidViewModel(app) {
     fun reset() {
         data = hojeBr()
         observacoes = ""
-        grupos.clear(); grupos.add(GrupoLinha()); nFornecedores = 1
+        grupos.clear(); grupos.add(GrupoLinha()); nFornecedores = 2; syncPropostas()
         historico.clear()
         successMessage.value = null
         errorMessage.value = null
@@ -400,45 +412,6 @@ class CotacaoMultiItemViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-@Composable
-private fun StringDropdown(
-    label: String,
-    value: String?,
-    options: List<String>,
-    placeholder: String,
-    allowEmpty: Boolean = false,
-    modifier: Modifier = Modifier,
-    onSelect: (String?) -> Unit,
-    // "+Criar" (Task #869) -- paridade com o onCreate de SearchableDropdownField.
-    onCreate: ((String) -> Unit)? = null,
-) {
-    SearchableDropdownField(
-        value = value ?: "",
-        label = label,
-        options = remember(options) { options.map { it to it } },
-        onSelect = { picked -> onSelect(picked.ifEmpty { null }) },
-        modifier = modifier,
-        placeholder = placeholder,
-        emptyOptionLabel = if (allowEmpty) " " else null,
-        onCreate = onCreate,
-    )
-}
-
-// Sombra verde: a partir de agora vem de graça pelo Card compartilhado
-// (com.bragro.mobile.ui.theme.Card, ver AppCard.kt) -- pedido do usuário
-// ("aplique o verde de fundo nas sombras dos campos não só nesse módulo mas
-// em todos que esteja na mesma situação") estendeu o que antes era só desta
-// tela (greenCardShadow(), removido daqui) pra TODO o app de uma vez.
-
-/** Bloco individual (scrim onSurface, sem borda -- regra do app de não ter
- * bordas em lugar nenhum) separando cada campo dentro de um card de item/
- * proposta. alpha 0.12f -- ver histórico do valor em CHANGELOG.md (0.05f
- * era imperceptível em display real). */
-@Composable
-private fun ItemFieldBlock(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    com.bragro.mobile.ui.theme.StandardFieldBlock(modifier = modifier, content = content)
-}
-
 /** Texto do preço médio histórico do item (task #472) -- mesmo texto do
  * site, adaptado. hist == null pode significar "ainda carregando" OU "a
  * chamada falhou" (repository.precoMedioHistorico devolve null em qualquer
@@ -454,184 +427,147 @@ private fun historicoTexto(hist: CotacaoPrecoMedioResponse?): String {
     return "Preço médio histórico: R$ ${"%.2f".format(media)} (${hist.amostras} cotação${if (plural) "ões" else ""} anterior${if (plural) "es" else ""}$dataTxt)"
 }
 
-// v292 (mockup v384c aprovado) -- mesma estrutura da plataforma
-// (cotacao-multi-item-button.tsx): bloco do Item com Categoria, Item,
-// Quantidade, Unidade e preço médio histórico; dentro dele um bloco por
-// Proposta (fornecedor). Os ícones + ficam na linha do título de cada bloco
-// interno: no Item, + adiciona outro item; na Proposta, + adiciona outro
-// fornecedor (ao lado de ⧉ copiar e 🗑 excluir).
+/** v580 (mockup aprovado, tela 29) -- célula sem rótulo: o nome do campo aparece dentro dela enquanto está vazia. */
 @Composable
-private fun AcoesBloco(nomeMais: String, onMais: () -> Unit, nomeCopiar: String, onCopiar: () -> Unit, nomeExcluir: String, onExcluir: (() -> Unit)?) {
-    IconButton(onClick = onMais, modifier = Modifier.size(34.dp)) {
-        com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = nomeMais, tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
-    }
-    // v293 (mockup v390) -- sem o ⧉ copiar (ficava duplicado com o +).
-    if (onExcluir != null) IconButton(onClick = onExcluir, modifier = Modifier.size(34.dp)) {
-        com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = nomeExcluir, tint = com.bragro.mobile.ui.domain.corAtencao(), size = 20.dp)
+private fun Celula(nome: String, valor: String, modifier: Modifier = Modifier, icone: androidx.compose.ui.graphics.vector.ImageVector? = null, onIcone: (() -> Unit)? = null, numero: Boolean = false, onChange: (String) -> Unit) {
+    CelulaCompacta {
+        OutlinedTextField(
+            value = valor, onValueChange = onChange, modifier = modifier.fillMaxWidth(), singleLine = true,
+            placeholder = { Text(nome, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = icone?.let { i -> { com.bragro.mobile.ui.domain.IconeNegrito(i, contentDescription = nome, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 14.dp, modifier = if (onIcone != null) Modifier.clickable { onIcone() } else Modifier) } },
+            keyboardOptions = if (numero) androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal) else androidx.compose.foundation.text.KeyboardOptions.Default,
+            colors = appFieldColors(),
+        )
     }
 }
 
-// v439 (mockup aprovado) -- um bloco por fornecedor, com o preço de cada item.
+@Composable
+private fun CelulaCompacta(conteudo: @Composable () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.bragro.mobile.ui.theme.LocalNomeAoLado provides true,
+        com.bragro.mobile.ui.theme.LocalCampoCompacto provides true,
+        content = conteudo,
+    )
+}
+
+@Composable
+private fun CelulaLista(nome: String, valor: String, opcoes: List<LookupEntity>, modifier: Modifier = Modifier, icone: androidx.compose.ui.graphics.vector.ImageVector? = null, vazio: Boolean = false, onCriar: (String) -> Unit, onEscolher: (String) -> Unit) {
+    CelulaCompacta {
+        SearchableDropdownField(
+            value = valor,
+            label = nome,
+            options = remember(opcoes) { opcoes.map { it.value to it.label } },
+            onSelect = onEscolher,
+            modifier = modifier,
+            placeholder = nome,
+            emptyOptionLabel = if (vazio) " " else null,
+            onCreate = onCriar,
+            leadingIcon = icone?.let { i -> { com.bragro.mobile.ui.domain.IconeNegrito(i, contentDescription = nome, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 14.dp) } },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EscolherData(atual: String, onFechar: () -> Unit, onEscolher: (String) -> Unit) {
+    val pickerState = rememberDatePickerState(initialSelectedDateMillis = brDateToMillisOrNull(atual) ?: System.currentTimeMillis())
+    DatePickerDialog(
+        onDismissRequest = onFechar,
+        confirmButton = { TextButton(onClick = { pickerState.selectedDateMillis?.let { onEscolher(millisToBrDate(it)) }; onFechar() }) { Text("OK") } },
+        dismissButton = { TextButton(onClick = onFechar) { Text("Cancelar") } },
+    ) { DatePicker(state = pickerState, colors = com.bragro.mobile.ui.theme.appDatePickerColors()) }
+}
+
+private fun brl(v: Double): String = java.text.NumberFormat.getCurrencyInstance(Locale("pt", "BR")).format(v).replace('\u00A0', ' ')
+
+/** Mesma conta do site: índice preço/prazo conforme a Prioridade; menor índice ganha. -1 = sem comparação ainda. */
+private fun melhorFornecedor(vm: CotacaoMultiItemViewModel, prioridade: String?): Int {
+    val (pPreco, pPrazo) = when (prioridade) { "preco" -> 1.0 to 0.0; "equilibrado" -> 0.5 to 0.5; "prazo60" -> 0.4 to 0.6; "prazo" -> 0.0 to 1.0; else -> 0.6 to 0.4 }
+    val ativos = (0 until vm.nFornecedores).map { Triple(it, vm.totalDe(it), parseDecimal(vm.fornecedorDe(it)?.prazoEntregaDias.orEmpty())) }.filter { it.second > 0 }
+    if (ativos.size < 2) return -1
+    val mediaT = ativos.sumOf { it.second } / ativos.size
+    val prazos = ativos.map { it.third }.filter { it > 0 }
+    val mediaP = if (prazos.isEmpty()) 0.0 else prazos.average()
+    return ativos.minByOrNull { (_, t, p) -> (if (mediaT > 0) t / mediaT else 1.0) * pPreco + (if (mediaP > 0 && p > 0) p / mediaP else 1.0) * pPrazo }!!.first
+}
+
+/** Bloco de um fornecedor: nome + lixeira, Prazo | Pagto. | Validade e o total à direita. O melhor fica verde. */
 @Composable
 private fun FornecedorCard(
     j: Int,
+    melhor: Boolean,
     entidadesOptions: List<LookupEntity>,
     formasPgtoOptions: List<LookupEntity>,
-    itensOptions: List<LookupEntity>,
     viewModel: CotacaoMultiItemViewModel,
 ) {
     val base = viewModel.fornecedorDe(j) ?: return
-    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), invertido = false) {
-        Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 10.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // v460 -- igual aos blocos de Itens dos formulários
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp)) {
-                Text("Fornecedor ${j + 1}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                // v460 (mockup v469 aprovado) -- ＋ verde ao lado do título.
-                IconButton(onClick = { viewModel.addFornecedor() }, modifier = Modifier.size(34.dp)) {
-                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar fornecedor", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
-                }
-                                if (viewModel.nFornecedores > 1) IconButton(onClick = { viewModel.removeFornecedor(j) }, modifier = Modifier.size(34.dp)) {
-                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover fornecedor", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 20.dp)
-                }
-            }
-            Column(Modifier.padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StringDropdown(
-                    label = "Fornecedor *",
-                    value = entidadesOptions.firstOrNull { it.value == base.fornecedor }?.label ?: base.fornecedor.ifBlank { null },
-                    options = entidadesOptions.map { it.label },
-                    placeholder = "",
-                    onSelect = { picked -> viewModel.setFornecedor(j, entidadesOptions.firstOrNull { it.label == picked }?.value ?: picked.orEmpty()) },
-                    onCreate = { raw -> viewModel.quickCreateLookupOption("entidades_financeiro", raw) { value -> value?.let { viewModel.setFornecedor(j, it) } } },
-                )
-                viewModel.grupos.forEachIndexed { gi, g ->
-                    val p = g.propostas.getOrNull(j) ?: return@forEachIndexed
-                    val nomeItem = itensOptions.firstOrNull { it.value == g.item }?.label ?: g.item
-                    val hist = if (g.categoria.isNotBlank() && g.item.isNotBlank()) viewModel.historico[historicoKey(g.categoria, g.item)] else null
-                    val media = if (hist?.ok == true) hist.mediaPreco else null
-                    Column {
-                        OutlinedTextField(
-                            value = p.precoUnitario,
-                            onValueChange = { p.precoUnitario = it },
-                            label = { Text(if (nomeItem.isBlank()) "Item ${gi + 1} · Preço unit. (R$) *" else "${com.bragro.mobile.ui.domain.exibirTexto(nomeItem)} · Preço unit. (R$) *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = appFieldColors(),
-                        )
-                        val preco = p.precoUnitario.let { if (it.isBlank()) null else parseDecimal(it) }
-                        val total = parseDecimal(g.quantidade) * (preco ?: 0.0)
-                        val partes = mutableListOf<String>()
-                        if (total > 0) partes += "Total " + java.text.NumberFormat.getCurrencyInstance(Locale("pt", "BR")).format(total)
-                        var cor = MaterialTheme.colorScheme.onSurfaceVariant
-                        if (media != null && media > 0 && preco != null && preco > 0) {
-                            val diffPct = ((preco - media) / media) * 100
-                            partes += (if (diffPct <= 0) "▼ " else "▲ ") + "${"%.0f".format(kotlin.math.abs(diffPct))}% vs. média histórica"
-                            cor = if (diffPct <= 0) MaterialTheme.colorScheme.primary else com.bragro.mobile.ui.domain.corAtencao()
-                        }
-                        if (partes.isNotEmpty()) Text(partes.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = cor)
-                    }
-                }
-                OutlinedTextField(
-                    value = base.prazoEntregaDias,
-                    onValueChange = { viewModel.setPrazo(j, it) },
-                    label = { Text("Prazo (dias)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = appFieldColors(),
-                )
-                StringDropdown(
-                    label = "Pagamento",
-                    value = formasPgtoOptions.firstOrNull { it.value == base.condicaoPagamento }?.label ?: base.condicaoPagamento,
-                    options = formasPgtoOptions.map { it.label },
-                    placeholder = "",
-                    allowEmpty = true,
-                    onSelect = { picked -> viewModel.setPagamento(j, formasPgtoOptions.firstOrNull { it.label == picked }?.value ?: picked) },
-                    onCreate = { raw -> viewModel.quickCreateLookupOption("formas_pgto", raw) { value -> value?.let { viewModel.setPagamento(j, it) } } },
-                )
-                OutlinedTextField(
-                    value = base.validadeProposta,
-                    onValueChange = { viewModel.setValidade(j, it) },
-                    label = { Text("Validade") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = appFieldColors(),
-                )
+    var escolherData by remember { mutableStateOf(false) }
+    val forma = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+    val fundo = if (melhor) androidx.compose.ui.graphics.lerp(com.bragro.mobile.ui.theme.blocoCor(), com.bragro.mobile.ui.theme.corEscolhido().second, 0.6f) else com.bragro.mobile.ui.theme.blocoCor()
+    Column(
+        Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.haloBloco(forma, if (melhor) 0 else -1)).background(fundo, forma).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp),
+    ) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            CelulaLista("Fornecedor", base.fornecedor, entidadesOptions, Modifier.weight(1f), onCriar = { raw -> viewModel.quickCreateLookupOption("entidades_financeiro", raw) { value -> value?.let { viewModel.setFornecedor(j, it) } } }) { viewModel.setFornecedor(j, it) }
+            if (melhor) com.bragro.mobile.ui.domain.SeloIcone("Melhor proposta", "ok")
+            if (viewModel.nFornecedores > 1) IconButton(onClick = { viewModel.removeFornecedor(j) }, modifier = Modifier.size(32.dp)) {
+                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover fornecedor", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 18.dp)
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Celula("Prazo", base.prazoEntregaDias, Modifier.weight(1f), Icons.Outlined.Timer, numero = true) { viewModel.setPrazo(j, it) }
+            CelulaLista("Pagto.", base.condicaoPagamento.orEmpty(), formasPgtoOptions, Modifier.weight(1f), Icons.Outlined.CreditCard, vazio = true, onCriar = { raw -> viewModel.quickCreateLookupOption("formas_pgto", raw) { value -> value?.let { viewModel.setPagamento(j, it) } } }) { viewModel.setPagamento(j, it.ifBlank { null }) }
+            Celula("Validade", base.validadeProposta, Modifier.weight(1.25f), Icons.Outlined.CalendarMonth, onIcone = { escolherData = true }) { viewModel.setValidade(j, it) }
+        }
+        Text(brl(viewModel.totalDe(j)), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (melhor) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.fillMaxWidth())
     }
+    if (escolherData) EscolherData(base.validadeProposta, { escolherData = false }) { viewModel.setValidade(j, it) }
 }
 
+/** Um item da cotação: nome + lixeira, Categoria | Qtd | Un. e uma linha de preço por fornecedor. */
 @Composable
 private fun GrupoCard(
-    numero: Int,
     grupo: GrupoLinha,
     categoriasOptions: List<LookupEntity>,
     itensOptions: List<LookupEntity>,
     unidadesOptions: List<LookupEntity>,
     entidadesOptions: List<LookupEntity>,
-    formasPgtoOptions: List<LookupEntity>,
-    historico: Map<String, CotacaoPrecoMedioResponse?>,
-    onBuscarHistorico: (String, String) -> Unit,
     viewModel: CotacaoMultiItemViewModel,
-    onAddGrupo: () -> Unit,
-    onCopyGrupo: () -> Unit,
     onRemoveGrupo: (() -> Unit)?,
-    onAddProposta: () -> Unit,
-    onCopyProposta: (Int) -> Unit,
-    onRemoveProposta: (Int) -> Unit,
 ) {
-    LaunchedEffect(grupo.categoria, grupo.item) {
-        onBuscarHistorico(grupo.categoria, grupo.item)
-    }
+    LaunchedEffect(grupo.categoria, grupo.item) { viewModel.buscarHistoricoSeNecessario(grupo.categoria, grupo.item) }
     val temItem = grupo.categoria.isNotBlank() && grupo.item.isNotBlank()
-    val hist = if (temItem) historico[historicoKey(grupo.categoria, grupo.item)] else null
-    val mediaHistorica = if (hist?.ok == true) hist.mediaPreco else null
-
-    com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), invertido = false) {
-        Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 10.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // v460 -- igual aos blocos de Itens dos formulários
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("Item $numero", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                // v460 (mockup v469 aprovado) -- ＋ verde ao lado do título (saiu o ＋ Item entre os blocos).
-                IconButton(onClick = { viewModel.addGrupo() }, modifier = Modifier.size(34.dp)) {
-                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
-                }
-                                if (onRemoveGrupo != null) IconButton(onClick = onRemoveGrupo, modifier = Modifier.size(34.dp)) { // v439 -- ＋ Item fica abaixo dos itens
-                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 20.dp)
-                }
-            }
-            Column(Modifier.padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StringDropdown(
-                    label = "Categoria *",
-                    value = categoriasOptions.firstOrNull { it.value == grupo.categoria }?.label ?: grupo.categoria.ifBlank { null },
-                    options = categoriasOptions.map { it.label },
-                    placeholder = "",
-                    onSelect = { picked -> grupo.categoria = categoriasOptions.firstOrNull { it.label == picked }?.value ?: picked.orEmpty() },
-                    onCreate = { raw -> viewModel.quickCreateLookupOption("categorias_cotacao", raw) { value -> value?.let { grupo.categoria = it } } },
-                )
-                StringDropdown(
-                    label = "Item *",
-                    value = itensOptions.firstOrNull { it.value == grupo.item }?.label ?: grupo.item.ifBlank { null },
-                    options = itensOptions.map { it.label },
-                    placeholder = "",
-                    onSelect = { picked -> grupo.item = itensOptions.firstOrNull { it.label == picked }?.value ?: picked.orEmpty() },
-                    onCreate = { raw -> viewModel.quickCreateLookupOption("itens_estoque", raw) { value -> value?.let { grupo.item = it } } },
-                )
-                OutlinedTextField(
-                    value = grupo.quantidade,
-                    onValueChange = { grupo.quantidade = it },
-                    label = { Text("Quantidade") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = appFieldColors(),
-                )
-                StringDropdown(
-                    label = "Unidade",
-                    value = unidadesOptions.firstOrNull { it.value == grupo.unidade }?.label ?: grupo.unidade.ifBlank { null },
-                    options = unidadesOptions.map { it.label },
-                    placeholder = "",
-                    allowEmpty = true,
-                    onSelect = { picked -> grupo.unidade = unidadesOptions.firstOrNull { it.label == picked }?.value ?: picked.orEmpty() },
-                    onCreate = { raw -> viewModel.quickCreateLookupOption("unidades", raw) { value -> value?.let { grupo.unidade = it } } },
-                )
-                if (temItem) {
-                    Text(historicoTexto(hist), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+    val hist = if (temItem) viewModel.historico[historicoKey(grupo.categoria, grupo.item)] else null
+    com.bragro.mobile.ui.domain.BlocoInterno(espaco = 11.dp) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            CelulaLista("Item", grupo.item, itensOptions, Modifier.weight(1f), onCriar = { raw -> viewModel.quickCreateLookupOption("itens_estoque", raw) { value -> value?.let { grupo.item = it } } }) { grupo.item = it }
+            if (onRemoveGrupo != null) IconButton(onClick = onRemoveGrupo, modifier = Modifier.size(32.dp)) {
+                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 18.dp)
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            CelulaLista("Categoria", grupo.categoria, categoriasOptions, Modifier.weight(1.3f), onCriar = { raw -> viewModel.quickCreateLookupOption("categorias_cotacao", raw) { value -> value?.let { grupo.categoria = it } } }) { grupo.categoria = it }
+            Celula("Qtd", grupo.quantidade, Modifier.weight(1f), numero = true) { grupo.quantidade = it }
+            CelulaLista("Un.", grupo.unidade, unidadesOptions, Modifier.weight(0.9f), vazio = true, onCriar = { raw -> viewModel.quickCreateLookupOption("unidades", raw) { value -> value?.let { grupo.unidade = it } } }) { grupo.unidade = it }
+        }
+        val precos = (0 until viewModel.nFornecedores).map { grupo.propostas.getOrNull(it)?.let { p -> parseDecimal(p.precoUnitario) } ?: 0.0 }
+        val comPreco = precos.filter { it > 0 }
+        val menor = if (comPreco.size > 1) comPreco.min() else null
+        repeat(viewModel.nFornecedores) { j ->
+            val p = grupo.propostas.getOrNull(j) ?: return@repeat
+            val nome = entidadesOptions.firstOrNull { it.value == p.fornecedor }?.label ?: p.fornecedor
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (nome.isBlank()) "Fornecedor ${j + 1}" else com.bragro.mobile.ui.domain.exibirTexto(nome, true), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                androidx.compose.foundation.layout.Box(Modifier.width(84.dp)) { Celula("0,00", p.precoUnitario, numero = true) { p.precoUnitario = it } }
+                Text(
+                    if (precos[j] > 0) brl(precos[j] * viewModel.qtdDe(grupo)) else "—", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                    color = if (menor != null && precos[j] == menor) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(min = 70.dp),
+                )
+            }
+        }
+        if (temItem) Text(historicoTexto(hist), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -646,6 +582,10 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
     val pending by viewModel.pending
     val errorMessage by viewModel.errorMessage
     val successMessage by viewModel.successMessage
+    var prioridade by remember { mutableStateOf<String?>(null) }
+    var prioridadeAberta by remember { mutableStateOf(false) }
+    var recargaPrio by remember { mutableStateOf(0) }
+    if (prioridadeAberta) com.bragro.mobile.ui.domain.PrioridadeCotacaoDialog(onDismiss = { prioridadeAberta = false }) { recargaPrio++ }
 
     Scaffold(
         topBar = {
@@ -662,13 +602,17 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
 
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Nova Cotação", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.basicMarquee())
+                        com.bragro.mobile.ui.domain.TituloDuplo("Novo · Cotações", maxSp = 19f) // v580
                     }
                 
                     }
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { /* v276 (mockup v333) -- sem o ícone com "+" no formulário */ // v274 (mockup v329)
                     // v458 (mockup v460 aprovado) -- câmera na mesma linha dos outros ícones.
+                    Column {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        com.bragro.mobile.ui.domain.PrioridadeCotacaoAtalho(recargaPrio, onValor = { prioridade = it }) { prioridadeAberta = true }
+                    }
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.OcrFotoButton(label = "Preencher com foto da proposta", somenteIcone = true) { url -> viewModel.aplicarOcrFoto(url) }
@@ -694,89 +638,52 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
                         Text(successMessage ?: "", style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Button(onClick = { viewModel.reset() }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Lançar outra cotação")
-                }
+                com.bragro.mobile.ui.domain.BotaoBloco("Lançar outra cotação", null) { viewModel.reset() }
             }
             return@Scaffold
         }
 
+        val melhor = melhorFornecedor(viewModel, prioridade)
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), // v460 (mockup v470) -- mesma margem dos outros formulários
-            verticalArrangement = Arrangement.spacedBy(14.dp), // v469 (mockup v498, item 11) -- mais espaço entre os blocos
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (errorMessage != null) {
-                item { Text(errorMessage ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                item { Text(errorMessage ?: "", color = com.bragro.mobile.ui.domain.corAtencao(), style = MaterialTheme.typography.bodySmall) }
             }
             item {
                 var showPicker by remember { mutableStateOf(false) }
-                OutlinedTextField(
-                    value = viewModel.data,
-                    onValueChange = { viewModel.data = it },
-                    label = { Text("Data *") },
-                    /* v201 -- sem DD/MM/AAAA */
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    colors = appFieldColors(),
-                    trailingIcon = {
-                        IconButton(onClick = { showPicker = true }) {
-                            Icon(Icons.Outlined.CalendarMonth, contentDescription = "Escolher data", tint = MaterialTheme.colorScheme.primary)
-                        }
-                    },
-                )
-                if (showPicker) {
-                    val pickerState = rememberDatePickerState(
-                        initialSelectedDateMillis = brDateToMillisOrNull(viewModel.data) ?: System.currentTimeMillis(),
-                    )
-                    DatePickerDialog(
-                        onDismissRequest = { showPicker = false },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                pickerState.selectedDateMillis?.let { viewModel.data = millisToBrDate(it) }
-                                showPicker = false
-                            }) { Text("OK") }
-                        },
-                        dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancelar") } },
-                    ) {
-                        DatePicker(state = pickerState, colors = com.bragro.mobile.ui.theme.appDatePickerColors())
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Celula("Data", viewModel.data, Modifier.weight(1f), Icons.Outlined.CalendarMonth, onIcone = { showPicker = true }) { viewModel.data = it }
+                    Celula("Observações", viewModel.observacoes, Modifier.weight(1f)) { viewModel.observacoes = it }
+                }
+                if (showPicker) EscolherData(viewModel.data, { showPicker = false }) { viewModel.data = it }
+            }
+            item {
+                com.bragro.mobile.ui.domain.TituloBloco("Fornecedores", tamanho = 14f) {
+                    IconButton(onClick = { viewModel.addFornecedor() }, modifier = Modifier.size(32.dp)) {
+                        com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.PersonAddAlt, contentDescription = "Adicionar fornecedor", tint = MaterialTheme.colorScheme.primary, size = 20.dp)
                     }
                 }
             }
-            // v292 (mockup v384c) -- Observações logo abaixo da Data (vale para todos os itens).
+            items(viewModel.nFornecedores) { j -> FornecedorCard(j, melhor == j, entidadesOptions, formasPgtoOptions, viewModel) }
             item {
-                OutlinedTextField(
-                    value = viewModel.observacoes,
-                    onValueChange = { viewModel.observacoes = it },
-                    label = { Text("Observações (vale para todos os itens)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = appFieldColors(),
-                )
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        viewModel.grupos.forEachIndexed { gi, g ->
+                            GrupoCard(g, categoriasOptions, itensOptions, unidadesOptions, entidadesOptions, viewModel, onRemoveGrupo = if (viewModel.grupos.size > 1) ({ viewModel.removeGrupo(gi) }) else null)
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            IconButton(onClick = { viewModel.addGrupo() }, modifier = Modifier.size(34.dp)) {
+                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+                            }
+                            val totais = (0 until viewModel.nFornecedores).map { viewModel.totalDe(it) }
+                            Text(brl(if (melhor >= 0) totais[melhor] else totais.firstOrNull { it > 0 } ?: 0.0), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (melhor >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
             }
-            items(viewModel.grupos.size) { gi ->
-                GrupoCard(
-                    numero = gi + 1,
-                    grupo = viewModel.grupos[gi],
-                    categoriasOptions = categoriasOptions,
-                    itensOptions = itensOptions,
-                    unidadesOptions = unidadesOptions,
-                    entidadesOptions = entidadesOptions,
-                    formasPgtoOptions = formasPgtoOptions,
-                    historico = viewModel.historico,
-                    onBuscarHistorico = { cat, it -> viewModel.buscarHistoricoSeNecessario(cat, it) },
-                    viewModel = viewModel,
-                    onAddGrupo = { viewModel.addGrupo() },
-                    onCopyGrupo = { viewModel.copiarGrupo(gi) },
-                    onRemoveGrupo = if (viewModel.grupos.size > 1) ({ viewModel.removeGrupo(gi) }) else null,
-                    onAddProposta = { viewModel.addProposta(gi) },
-                    onCopyProposta = { pi -> viewModel.copiarProposta(gi, pi) },
-                    onRemoveProposta = { pi -> viewModel.removeProposta(gi, pi) },
-                )
-            }
-            items(viewModel.nFornecedores) { j ->
-                FornecedorCard(j, entidadesOptions, formasPgtoOptions, itensOptions, viewModel)
-            }
-            // v1.6.59 -- botão do final virou ✓ na linha do título.
         }
     }
 }

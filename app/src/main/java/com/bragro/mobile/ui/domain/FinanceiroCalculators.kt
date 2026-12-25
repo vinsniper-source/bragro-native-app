@@ -3,8 +3,8 @@ package com.bragro.mobile.ui.domain
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.Button
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

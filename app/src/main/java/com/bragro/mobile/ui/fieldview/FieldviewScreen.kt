@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.fieldview
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.outlined.SatelliteAlt
 import androidx.compose.foundation.layout.size
 import android.app.Application
 import android.content.Intent
@@ -49,19 +51,19 @@ import androidx.compose.material.icons.outlined.Pentagon
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.UploadFile
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
 import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.SearchableDropdownField
 import com.bragro.mobile.ui.theme.appFieldColors
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -537,12 +539,19 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
 
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Talhões e Mapas", color = MaterialTheme.colorScheme.onSurface)
+                        Text("Talhões e Mapas", maxLines = 1, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                 
                     }
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
+                    Column {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                            com.bragro.mobile.ui.domain.AtalhoTopo(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Prestadora", cor = if (integration != null) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Unspecified) { prestadoraAberta = 1 }
+                            com.bragro.mobile.ui.domain.AtalhoTopo(Icons.Outlined.SatelliteAlt, "NDVI", cor = if (camadasNdvi.isNotEmpty()) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Unspecified) { prestadoraAberta = 2 }
+                        }
+                    }
                     androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.EditLocationAlt, "Novo talhão", onClick = { manualDialogOpen = true }) }
                     // v18 -- ícone de Prescrição saiu do cabeçalho; fica só
                     // em Arquivos > Prescrição (mesmo ícone).
@@ -554,7 +563,7 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
             )
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // Padrão v7: Painel de monitoramento + Ações; o resto (prestadora,
             // NDVI, abas) virou ícone em Ações ou janela.
             val talhoes = data?.talhaoStatus.orEmpty()
@@ -589,8 +598,6 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                         icon = Icons.Outlined.UploadFile, label = "KML/KMZ", loading = importing,
                         onClick = { kmlPicker.launch(arrayOf("application/vnd.google-earth.kml+xml", "application/vnd.google-earth.kmz", "application/octet-stream", "*/*")) },
                     )
-                    com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, label = "Prestadora", active = integration != null, onClick = { prestadoraAberta = 1 })
-                    com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Public, label = "NDVI", active = camadasNdvi.isNotEmpty(), onClick = { prestadoraAberta = 2 })
                 },
                 arquivos = {
                     com.bragro.mobile.ui.domain.ExportarMenu {
@@ -647,7 +654,7 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
             } },
             text = {
                 androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalJanelaIntegracao provides com.bragro.mobile.ui.domain.JanelaIntegracao(if (prestadoraAberta == 1) "Prestadora" else null, if (prestadoraAberta == 1) ({ prestadoraAberta = 0 }) else null)) {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                     if (prestadoraAberta == 1) ProviderIntegrationCard(
                         providers = listOf("Climate FieldView", "John Deere Operations Center", "Outro", "Trimble Ag Software"),
                         titulo = "Acesso automático via prestadora (talhões/KML)",
@@ -745,14 +752,14 @@ private fun TalhaoStatusList(rows: List<JsonObject>) {
         Text("Nenhum registro de Safra com talhão preenchido ainda.", modifier = Modifier.padding(16.dp))
         return
     }
-    LazyColumn(contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         items(rows.size) { i ->
             // Setinha de recolher/expandir -- pedido do usuário ("na imagem
             // 3 coloque setinha nos blocos"): mesmo padrão ExpandLess/
             // ExpandMore já usado nos cards de registro (DomainListScreen.kt),
             // que faltava nestes 2 blocos (Talhão/Máquina).
             var open by remember { mutableStateOf(false) }
-            Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     // Ícone + rótulo -- pedido do usuário ("acho que todo o
                     // fieldview... não tem sequer ícones... e outros tantos
@@ -787,7 +794,7 @@ private fun MaquinaStatusList(rows: List<JsonObject>) {
         Text("Nenhum registro de Frota ainda.", modifier = Modifier.padding(16.dp))
         return
     }
-    LazyColumn(contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         items(rows.size) { i ->
             // proxRevisao vencida -- achado da auditoria de paridade (Task
             // #201, pedido do usuário "insira tudo que falta no fieldview
@@ -802,7 +809,7 @@ private fun MaquinaStatusList(rows: List<JsonObject>) {
             // ExpandMore já usado nos cards de registro (DomainListScreen.kt),
             // que faltava neste bloco (Máquina não tinha nenhuma).
             var open by remember { mutableStateOf(false) }
-            Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     // Ícone SEM rótulo -- achado da auditoria (usuário:
                     // "outros tantos ícones"): o ícone do carro ficava
@@ -827,18 +834,7 @@ private fun MaquinaStatusList(rows: List<JsonObject>) {
                             if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (!proxRevisaoIso.isNullOrBlank()) {
-                            Text(
-                                if (vencida) "Revisão vencida" else "Revisão em dia",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (vencida) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .background(
-                                        (if (vencida) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary).copy(alpha = 0.12f),
-                                        RoundedCornerShape(50),
-                                    )
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                            )
+                            com.bragro.mobile.ui.domain.SeloIcone(if (vencida) "Revisão vencida" else "Revisão em dia", if (vencida) "pend" else "ok")
                         }
                         com.bragro.mobile.ui.domain.CantoL(open)
                     }
@@ -869,9 +865,9 @@ private fun BoundariesList(boundaries: List<FieldBoundaryDto>, modifier: Modifie
         Text("Nenhum talhão. Desenhe no mapa ou importe KML/KMZ.", modifier = modifier.padding(16.dp))
         return
     }
-    LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(modifier = modifier, contentPadding = PaddingValues(top = 4.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         items(boundaries, key = { it.id }) { b ->
-            Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     // Row sem largura definida + Text sem maxLines/overflow --
                     // pedido do usuário ("limite a tela, não deixe nenhum

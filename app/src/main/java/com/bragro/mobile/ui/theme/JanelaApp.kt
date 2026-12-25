@@ -49,6 +49,7 @@ fun JanelaApp(
     properties: DialogProperties = DialogProperties(),
 ) {
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
+        OcultarBarraNaJanela() // v580 -- a janela também esconde a barra do Android
         Surface(
             modifier = modifier.widthIn(min = 280.dp, max = 560.dp),
             shape = shape,
@@ -81,6 +82,20 @@ fun JanelaApp(
                     confirmButton()
                 }
             }
+        }
+    }
+}
+
+/** v580 (mockup aprovado) -- cada janela do Android controla a barra de status por conta própria: sem
+ * isto, abrir uma janela do app traria a barra de volta por cima do cabeçalho. */
+@Composable
+fun OcultarBarraNaJanela() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.LaunchedEffect(view) {
+        val janela = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return@LaunchedEffect
+        androidx.core.view.WindowInsetsControllerCompat(janela, janela.decorView).let { c ->
+            c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
         }
     }
 }

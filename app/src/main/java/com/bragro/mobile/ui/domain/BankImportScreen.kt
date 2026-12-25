@@ -22,7 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material3.Checkbox
@@ -31,7 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
@@ -240,8 +240,8 @@ fun BankImportScreen(onBack: () -> Unit, viewModel: BankImportViewModel = viewMo
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
                 Text(
@@ -253,7 +253,7 @@ fun BankImportScreen(onBack: () -> Unit, viewModel: BankImportViewModel = viewMo
             if (importedCount != null) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             Text("$importedCount registro(s) importado(s).", fontWeight = FontWeight.Bold)
                             Button(onClick = { viewModel.reset() }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Importar outro extrato")
@@ -267,7 +267,7 @@ fun BankImportScreen(onBack: () -> Unit, viewModel: BankImportViewModel = viewMo
             item {
                 var formAberto by remember { mutableStateOf(true) }
                 com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         com.bragro.mobile.ui.domain.TituloRecolhivel("Dados do extrato", formAberto) { formAberto = !formAberto }
                         if (formAberto) {
                         OutlinedTextField(
@@ -279,7 +279,7 @@ fun BankImportScreen(onBack: () -> Unit, viewModel: BankImportViewModel = viewMo
                             modifier = Modifier.fillMaxWidth(),
                             colors = appFieldColors(),
                         )
-                        OutlinedButton(border = null, 
+                        OutlinedButton(
                             onClick = { filePicker.launch("*/*") },
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
@@ -332,7 +332,7 @@ fun BankImportScreen(onBack: () -> Unit, viewModel: BankImportViewModel = viewMo
                                 Text(r.row.descricao, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.basicMarquee())
                                 Text(formatDateBr(r.row.dataIso), style = MaterialTheme.typography.labelSmall)
                                 if (r.duplicate) {
-                                    Text("Possível duplicado", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                    Text("Possível duplicado", style = MaterialTheme.typography.labelSmall, color = corAtencao())
                                 } else {
                                     Text("Novo", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 }

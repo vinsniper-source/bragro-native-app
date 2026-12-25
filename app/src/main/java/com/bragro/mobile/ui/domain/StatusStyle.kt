@@ -632,15 +632,9 @@ fun DomainProgressCell(colLabel: String, info: DomainProgressInfo) {
         BarTone.NEUTRAL -> progressGreen()
     }
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text(
-            "$colLabel: ${info.label ?: "${Math.round(info.value)}%"}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Clip,
-            
-        )
-        Spacer(Modifier.height(6.dp)) // v486 -- mais espaço entre o texto e a barra
+        // v580 (mockup aprovado) -- nome à esquerda e valor colorido à direita, na margem.
+        LinhaValor(colLabel.replace(Regex("\\s*\\(.*\\)$"), ""), info.label ?: "${Math.round(info.value)}%", cor = cor, tamanho = 12.5f)
+        Spacer(Modifier.height(6.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()

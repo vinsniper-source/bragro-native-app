@@ -293,7 +293,7 @@ private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewMode
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (carregando && d == null) item { CircularProgressIndicator() }
             if (erro != null) item { Text(erro!!, color = Laranja) }
@@ -460,7 +460,7 @@ private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewMode
                     com.bragro.mobile.ui.theme.LinhaTextField(value = validade, onValueChange = { validade = it.filter(Char::isDigit).take(2) }, label = { Text("Link vale (dias)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     if (link != null) {
                         Text(link!!, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
-                        androidx.compose.material3.OutlinedButton(border = null, 
+                        com.bragro.mobile.ui.theme.OutlinedButton(
                             onClick = {
                                 val envio = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                                     type = "text/plain"
@@ -492,8 +492,8 @@ private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewMode
                         if (orgId != null && o["emTeste"]?.jsonPrimitive?.booleanOrNull == true) {
                             val ocupado by viewModel.ocupado
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                                androidx.compose.material3.OutlinedButton(border = null, onClick = { viewModel.prorrogar(orgId, 7) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+7 dias") }
-                                androidx.compose.material3.OutlinedButton(border = null, onClick = { viewModel.prorrogar(orgId, 15) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+15 dias") }
+                                com.bragro.mobile.ui.theme.OutlinedButton(onClick = { viewModel.prorrogar(orgId, 7) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+7 dias") }
+                                com.bragro.mobile.ui.theme.OutlinedButton(onClick = { viewModel.prorrogar(orgId, 15) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+15 dias") }
                                 androidx.compose.material3.IconButton(onClick = { viewModel.ativar(orgId) }, enabled = ocupado == null) {
                                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Ativar plano", tint = MaterialTheme.colorScheme.primary)
                                 }

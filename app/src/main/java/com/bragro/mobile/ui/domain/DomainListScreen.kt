@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -39,9 +40,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.BarChart
@@ -87,13 +94,13 @@ import androidx.compose.material.icons.outlined.DeviceThermostat
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Warning
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -102,7 +109,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -517,6 +524,7 @@ fun DomainListScreen(
     // v1.6.0 (mockup v101, item 13) -- botão Pix na barra Ações (chave Pix).
     var pixConfigAberto by remember(domainId) { mutableStateOf(false) }
     // v1.6.1 (mockup v102, item 4) -- prioridade das cotações (preço x prazo).
+    var prioridadeRecarga by remember(domainId) { mutableStateOf(0) }
     var prioridadeAberta by remember(domainId) { mutableStateOf(false) }
     // "Ver" ganhou ação própria, separada da setinha de expandir -- pedido
     // do usuário ("a setinha será individual pra cada bloco... setinha
@@ -543,7 +551,6 @@ fun DomainListScreen(
     val gruposAbertos = remember(domainId) { mutableStateMapOf<String, Boolean>() }
     // v1.6.1 (mockup v102, item 2) -- blocos mostrando só os pendentes.
     val gruposSoPend = remember(domainId) { mutableStateMapOf<String, Boolean>() }
-    val gruposInvertidos = remember(domainId) { mutableStateMapOf<String, Boolean>() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val lancTail = remember { intArrayOf(0) }
@@ -659,18 +666,12 @@ fun DomainListScreen(
                         // isso podiam quebrar linha e cortar embaixo, já
                         // que a AppBar tem altura fixa.
                         // v1.6.4 (mockup v105, item 9) -- uma linha só: a fonte diminui até caber.
-                        // v280 (mockup v339 itens 7 e 8) -- Cobranças | NFS-e (com traço) no lugar do título.
-                        // v487 (mockup aprovado, item 2) -- Pecuária | Pastagem (e Cobranças | NFS-e) em blocos
-                        // do mesmo tamanho, sem o traço.
-                        if (linkedDomains != null && onSwitchDomain != null) com.bragro.mobile.ui.domain.OpcoesPadrao(
-                            linkedDomains.map { (id, rot) -> com.bragro.mobile.ui.domain.OpcaoPadrao(id, rot) },
-                            domainId,
-                            onSelect = { if (it != domainId) onSwitchDomain(it) },
-                        ) else if (subsDoModulo.size == 2 && subAtual != null) { // v488 -- com mais de 2, o título volta e os botões descem
-                            // v486 (mockup aprovado, item 2) -- sem o título "Romaneios · Fretes": os botões
-                            // dos submódulos, do mesmo tamanho, sobem para o lugar dele.
-                            com.bragro.mobile.ui.domain.OpcoesPadrao(subsDoModulo.map { com.bragro.mobile.ui.domain.OpcaoPadrao(it.id, it.label, it.icone) }, subAtual.id, onSelect = { Submodulos.atual[domainId] = it })
-                        } else com.bragro.mobile.ui.domain.ValorUmaLinha(config?.label ?: domainId, MaterialTheme.colorScheme.onSurface, maxSp = 22f, minSp = 14f)
+                        // v580 (mockup aprovado, telas 9, 14, 18, 20 e 21 a 28) -- o NOME do módulo fica no título e os
+                        // dois botões descem para a tela; "Módulo · Tipo" vira título + subtítulo.
+                        com.bragro.mobile.ui.domain.TituloDuplo(
+                            if (subsDoModulo.size == 2) (configBase?.label ?: domainId).replace(Regex("\\s*\\(.*\\)$"), "") else config?.label ?: domainId,
+                            maxSp = 20f,
+                        )
                     }
                 
                     }
@@ -696,13 +697,18 @@ fun DomainListScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             @Composable
-                            fun atalho(img: androidx.compose.ui.graphics.vector.ImageVector, nome: String, acao: () -> Unit) {
+                            fun atalhoArea() = com.bragro.mobile.ui.domain.AtalhoTopo(Icons.Outlined.Autorenew, "Recalcular área", ativo = expandedBlocks["recalcular-area"] == true, girando = com.bragro.mobile.ui.domain.AcaoEmAndamento.ativo.value) { expandedBlocks["recalcular-area"] = expandedBlocks["recalcular-area"] != true; scope.launch { listState.animateScrollToItem(0) } }
+                        @Composable
+                        fun atalhoCalcular() = com.bragro.mobile.ui.domain.AtalhoTopo(Icons.Outlined.Calculate, "Calcular", ativo = expandedBlocks["calculators"] == true) { expandedBlocks["calculators"] = expandedBlocks["calculators"] != true; scope.launch { listState.animateScrollToItem(0) } }
+                        @Composable
+                        fun atalho(img: androidx.compose.ui.graphics.vector.ImageVector, nome: String, acao: () -> Unit) {
                                 IconButton(onClick = acao, modifier = Modifier.size(40.dp)) {
                                     IconeNegrito(img, contentDescription = nome, tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) // v284 topo em negrito
                                 }
                             }
                             when (domainId) {
                                 "frota" -> {
+                            atalhoArea() // v580
                                     // v460 (mockup v469 aprovado) -- só os ícones da opção escolhida:
                                     // Ordens de Serviço = ⚡; Uso e Revisões = abastecimento e QR das máquinas.
                                     val subFrota = subAtual?.id
@@ -713,12 +719,13 @@ fun DomainListScreen(
                                         atalho(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Acesso automático (bomba de combustível)") { showIntegracaoDialog = true }
                                     }
                                 }
-                                "safra" -> atalho(Icons.Outlined.Landscape, "Custo por talhão") { showCustoTalhao = true }
+                                // v580 -- Área e Calcular saíram da lista Operações e subiram para cá.
+                        "safra" -> { atalhoArea(); atalhoCalcular(); atalho(Icons.Outlined.Landscape, "Custo por talhão") { showCustoTalhao = true } }
                                 // v488 (mockup aprovado, item 6) -- certificado digital do NFS-e no topo.
                                 "nfse" -> atalho(Icons.Outlined.VerifiedUser, "Certificado digital") { certificadoNfse = true }
                                 // v486 (mockup aprovado, item 1) -- Prioridade (peso da melhor proposta) vale para
                                 // todas as cotações: ícone ao lado do título, fora do novo registro.
-                                "cotacoesfornecedores" -> atalho(androidx.compose.material.icons.Icons.Outlined.Tune, "Prioridade da melhor proposta") { prioridadeAberta = true }
+                                "cotacoesfornecedores" -> PrioridadeCotacaoAtalho(prioridadeRecarga) { prioridadeAberta = true } // v580 -- com o peso do preço
                                 "romaneios" -> {
                                     if (onOpenRomaneioQuick != null) {
                                         // v470 (mockup v499, item 5) -- só os ícones da opção escolhida (em Fretes não há balança).
@@ -742,7 +749,9 @@ fun DomainListScreen(
                                 // v473 (mockup aprovado) -- RH: 👁 pede a senha para mostrar os dados sensíveis.
                                 // v491 (plataforma v539) -- o cadeado do RH saiu da barra: fica só dentro do registro.
                                 "rh" -> {}
-                                "colheita" -> if (onOpenColheitaQr != null) atalho(com.bragro.mobile.ui.domain.IconesVazados.QrCode, "QR Code de Rastreabilidade", onOpenColheitaQr)
+                                "colheita" -> { atalhoCalcular(); if (onOpenColheitaQr != null) atalho(com.bragro.mobile.ui.domain.IconesVazados.QrCode, "QR Code de Rastreabilidade", onOpenColheitaQr) }
+                        // v580 -- Ajustar Físico x Fiscal saiu da lista Operações.
+                        "estoque" -> onOpenReconciliacaoEstoque?.let { abrir -> atalho(com.bragro.mobile.ui.domain.IconeAjustarFisicoFiscal, "Ajustar Físico x Fiscal", abrir) }
                                 // v468 (mockup v497, item 6) -- Estoque sem ⚡ e sem Físico x Fiscal no topo
                                 // (o ⚡ é dos Silos; o Físico x Fiscal foi para a lista de Operações).
                                 else -> {}
@@ -848,14 +857,42 @@ fun DomainListScreen(
         val financeiroGroupByStartIndex: Map<Int, List<Int>> = remember(financeiroGroups) {
             financeiroGroups.values.associateBy { it.first() }
         }
+        // v580 -- um lançamento (solto = bloco; dentro do grupo = bloco interno).
+        val registro: @Composable (Map<String, String?>, Boolean) -> Unit = { record, interno ->
+            val recordId = record["id"]
+            CartaoRegistro(
+                domainId = domainId,
+                record = record,
+                colunas = cfg.columns.filter { !it.hideInTable && visibleKeys.contains(it.key) && !record[it.key].isNullOrBlank() },
+                interno = interno,
+                aberto = cardOverrides[recordId ?: ""] ?: false,
+                onAbrir = { cardOverrides[recordId ?: ""] = !(cardOverrides[recordId ?: ""] ?: false) },
+                editado = auditInfo[recordId]?.let { formatAuditEntry(it) },
+                onEditar = { if (recordId != null) onEditRecord(recordId) },
+                onExcluir = { recordId?.let { viewModel.deleteRecord(domainId, it) } },
+            ) {
+                if (domainId == "nfse" && record["status"] != "EMITIDA" && recordId != null) {
+                    IconButton(onClick = { viewModel.emitirNfse(recordId) }, enabled = nfseBusyId == null, modifier = Modifier.size(30.dp)) {
+                        if (nfseBusyId == recordId) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        else IconeNegrito(Icons.Outlined.Send, contentDescription = "Emitir NFS-e", tint = MaterialTheme.colorScheme.primary, size = 17.dp)
+                    }
+                }
+                // v66 (mockup v61, item 11) -- Pix da cobrança.
+                if (domainId == "cobrancas" && recordId != null) {
+                    IconButton(onClick = { pixCobrancaId = recordId }, modifier = Modifier.size(30.dp)) {
+                        IconeNegrito(androidx.compose.material.icons.Icons.Outlined.QrCode2, contentDescription = "Pix da cobrança", tint = MaterialTheme.colorScheme.onSurface, size = 17.dp)
+                    }
+                }
+            }
+        }
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(28.dp, padding.calculateTopPadding() + 18.dp, 28.dp, 80.dp) /* v469 -- margens padrão; v486 -- mais espaço do título até a barra de categorias */,
+            contentPadding = PaddingValues(18.dp, padding.calculateTopPadding() + 14.dp, 18.dp, 80.dp) /* v469 -- margens padrão; v486 -- mais espaço do título até a barra de categorias */,
             // Sem isso os blocos (Gráficos, Calculadoras, Recalcular Área,
             // Período, cards de registro) ficavam grudados um no outro --
             // pedido do usuário ("em todos módulos gráficos vem primeiro
             // coloque um espaço entre os blocos").
-            verticalArrangement = Arrangement.spacedBy(12.dp) /* v481 -- 12 dp entre os blocos */,
+            verticalArrangement = Arrangement.spacedBy(16.dp) /* v580 -- 16 dp entre todos os blocos */,
         ) {
             // Alternador Cobranças/NFS-e -- fica ACIMA até de Gráficos de
             // propósito (é navegação de tela, não conteúdo do módulo). Virou
@@ -865,6 +902,16 @@ fun DomainListScreen(
             // fina em volta do bloco"). Toque no ícone já alterna o título
             // pro nome do outro módulo, então dispensa o rótulo escrito.
             // v442 (mockup v442b aprovado) -- submódulos do módulo, com traço no escolhido.
+            // v580 (mockup aprovado) -- pares (Pecuária | Pastagem, Cobranças | NFS-e, Estoque | Embalagens...) abaixo do título.
+            if (linkedDomains != null && onSwitchDomain != null) item(key = "par-modulos") {
+                com.bragro.mobile.ui.domain.OpcoesPadrao(
+                    linkedDomains.map { (id, rot) -> com.bragro.mobile.ui.domain.OpcaoPadrao(id, rot, com.bragro.mobile.ui.home.domainIcon(id)) },
+                    domainId,
+                    onSelect = { if (it != domainId) onSwitchDomain(it) },
+                )
+            } else if (subsDoModulo.size == 2 && subAtual != null) item(key = "par-submodulos") {
+                com.bragro.mobile.ui.domain.OpcoesPadrao(subsDoModulo.map { com.bragro.mobile.ui.domain.OpcaoPadrao(it.id, it.label, it.icone) }, subAtual.id, onSelect = { Submodulos.atual[domainId] = it })
+            }
             if (subsDoModulo.size > 2 && subAtual != null) { // v488 (mockup aprovado, item 1) -- mais de 2: abaixo do título
                 item(key = "submodulos") {
                     SubmodulosAbas(subsDoModulo, subAtual.id) { Submodulos.atual[domainId] = it }
@@ -972,7 +1019,7 @@ fun DomainListScreen(
                 ?.let { p -> if (globalFarmField != null && globalFarmSelected != null) p.copy(subtitulo = "⌂ ${FarmSelection.rotuloCurto()} · ${p.subtitulo}") else p }
             // v473 (mockup aprovado) -- Pecuária: bloco Pastos e currais no topo.
             if (domainId == "pecuaria") item(key = "pastos") { com.bragro.mobile.ui.domain.PastosCurraisBloco() }
-            if (painelBase != null) {
+            if (painelBase != null && !MONITORAMENTO_DESLIGADO) {
                 item(key = "painel") {
                     val extra = barraFiltroAtivo(records, kpiFiltroAtivo)
                     val painel = if (extra != null) painelBase.copy(barras = (listOf(extra) + painelBase.barras).take(2)) else painelBase
@@ -1057,7 +1104,11 @@ fun DomainListScreen(
                         }
                     }
                     val operacoesBlock = ModuleBlockSpec("Operações", vertical = false, badgeCount = pendingVisibleCount, footer = revisarFooter) {
-                        if (domainId == "estoque") onOpenReconciliacaoEstoque?.let { abrir -> LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconeAjustarFisicoFiscal, label = "Ajustar", onClick = abrir) }
+                        if (dateCol != null && !tableView && domainId !in SEM_SETA_DATA) LabeledIconButton( // v580 -- a seta solta virou item da lista
+                            icon = if (dataDesc) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
+                            label = "Ordem",
+                            onClick = { dataDesc = !dataDesc },
+                        )
                         LabeledIconButton(
                             icon = Icons.Outlined.Refresh,
                             label = "Atualizar",
@@ -1188,12 +1239,11 @@ fun DomainListScreen(
                     // recalcular área) -- personalização confirmada por
                     // imagem, módulo por módulo.
                     val operacoesBlock = ModuleBlockSpec("Operações", vertical = false, badgeCount = pendingVisibleCount, footer = revisarFooter) {
-                        if (domainId == "estoque") onOpenReconciliacaoEstoque?.let { abrir -> LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconeAjustarFisicoFiscal, label = "Ajustar", onClick = abrir) }
-                        if (domainId == "safra") {
-                            ModuleIconButton(
-                                ModuleIconItem("recalcular-area", Icons.Outlined.Autorenew, "Área"),
-                            ) { expandedBlocks["recalcular-area"] = expandedBlocks["recalcular-area"] != true }
-                        }
+                        if (dateCol != null && !tableView && domainId !in SEM_SETA_DATA) LabeledIconButton( // v580 -- a seta solta virou item da lista
+                            icon = if (dataDesc) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
+                            label = "Ordem",
+                            onClick = { dataDesc = !dataDesc },
+                        )
                         LabeledIconButton(
                             icon = Icons.Outlined.Refresh,
                             label = "Atualizar",
@@ -1209,16 +1259,6 @@ fun DomainListScreen(
                                 onPeriodo = { periodo = it; if (it != null) { intervalFrom = ""; intervalTo = "" } },
                                 onInterval = { from, to -> intervalFrom = from; intervalTo = to; if (from.isNotBlank() || to.isNotBlank()) periodo = null },
                             )
-                        }
-                        if (domainId == "safra" || domainId == "colheita") {
-                            ModuleIconButton(
-                                ModuleIconItem("calculators", Icons.Outlined.Calculate, "Calcular", active = expandedBlocks["calculators"] == true),
-                            ) { expandedBlocks["calculators"] = expandedBlocks["calculators"] != true }
-                        }
-                        if (domainId == "frota") {
-                            ModuleIconButton(
-                                ModuleIconItem("recalcular-area", Icons.Outlined.Autorenew, "Área"),
-                            ) { expandedBlocks["recalcular-area"] = expandedBlocks["recalcular-area"] != true }
                         }
                         com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
                     }
@@ -1292,6 +1332,11 @@ fun DomainListScreen(
                     // reverteu ("os ícones estão mal distribuídos, estão na
                     // vertical, volte para a horizontal").
                     val operacoesBlockCobrancas = ModuleBlockSpec("Operações", vertical = false, badgeCount = pendingVisibleCount, footer = revisarFooter) {
+                        if (dateCol != null && !tableView && domainId !in SEM_SETA_DATA) LabeledIconButton( // v580 -- a seta solta virou item da lista
+                            icon = if (dataDesc) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
+                            label = "Ordem",
+                            onClick = { dataDesc = !dataDesc },
+                        )
                         LabeledIconButton(
                             icon = Icons.Outlined.Refresh,
                             label = "Atualizar",
@@ -1490,7 +1535,7 @@ fun DomainListScreen(
                     // v281 (mockup v343) -- largura da lista "Colunas", encostado à direita.
                     // v478 (mockup 13) -- bloco único na largura toda, com título "Filtros", quantos estão
                     // ativos; tocar no título recolhe (sem setinha); campos em bloco preenchido, um embaixo do outro.
-                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                    Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Row(Modifier.fillMaxWidth().clickable { filtrosOverride = false }.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(com.bragro.mobile.ui.domain.IconesVazados.FilterAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -1542,7 +1587,7 @@ fun DomainListScreen(
                     // v1.6.59 (site v286) -- tela vazia com um convite só: "+" e uma frase.
                     val vazio = records.isEmpty()
                     Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (vazio) Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                        if (vazio) Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
                         Text(if (vazio) "Nenhum lançamento ainda" else "Nenhum registro neste período", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
                         if (vazio) Text("Toque no + para lançar o primeiro.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -1559,18 +1604,6 @@ fun DomainListScreen(
                 // ficarem sempre alinhados -- mesmo critério de
                 // ColumnsPickerButton/exportXlsx (visibleKeys).
                 val tableColumns = cfg.columns.filter { !it.hideInTable && visibleKeys.contains(it.key) }
-                // v1.6.27 (mockup v131) -- Atividades e Pedidos sem setinha (mexia na ordem dos blocos).
-                if (dateCol != null && !tableView && domainId !in SEM_SETA_DATA) {
-                    item(key = "ordem-data") {
-                        Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                            // v1.6.23 (mockup v128b, item 2) -- só o ícone, sem o rótulo.
-                            Box(
-                                Modifier.padding(start = 3.dp).size(22.dp).clickable { dataDesc = !dataDesc },
-                                contentAlignment = Alignment.Center,
-                            ) { Text(if (dataDesc) "↓" else "↑", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
-                        }
-                    }
-                }
                 if (tableView && tableColumns.isNotEmpty()) {
                     item(key = "table-header") {
                         RecordTableHeader(tableColumns, tableHScroll, colunaData = dateCol?.key, dataDesc = dataDesc, onTrocarOrdem = { dataDesc = !dataDesc })
@@ -1592,7 +1625,7 @@ fun DomainListScreen(
                 // cartão do grupo); assim não sobram itens vazios com espaço.
                 val listaVisivel = if (!agrupar) listaCards else listaCards.filterIndexed { i, _ ->
                     val c = chavesFull[i]
-                    c == null || gruposAbertos[c] == true || i == 0 || chavesFull[i - 1] != c
+                    c == null || i == 0 || chavesFull[i - 1] != c
                 }
                 val chavesCards = if (agrupar) listaVisivel.map { chaveAtividade(domainId, it) } else emptyList()
                 val medidaGrupo = medidaDoModulo(domainId, cfg.columns)
@@ -1607,56 +1640,13 @@ fun DomainListScreen(
                         // v1.6.0 (mockup v101, itens 3-5 e 11) -- lançamento sozinho na categoria também vira bloco.
                         if (c != null && q >= 1 && (i == 0 || chavesCards[i - 1] != c)) {
                             add(Pair(c, q))
-                            // v1.6.18 (mockup v122) -- Safra aberta: uma entrada por O.S.
-                            // v1.6.27 (mockup v131) -- fases da Safra agora vão DENTRO do bloco (CartaoGrupo.conteudo).
-                            if (domainId == "pedidos" && gruposAbertos[c] == true && gruposSoPend[c] != true) {
-                                add(resumoPedido(c, listaCards.filterIndexed { j, _ -> chavesFull[j] == c }))
-                            }
                         }
-                        val osAgrupa = (domainId == "safra" || domainId == "pedidos" || domainId == "financeiro") && c != null && gruposSoPend[c] != true
-                        if (!osAgrupa && (c == null || (gruposAbertos[c] == true && (gruposSoPend[c] != true || statusPendente(listaVisivel[i]["status"]))))) add(i)
-                    }
-                }.let { base ->
-                    // v1.6.30 (mockup v133b, item 3) -- setinha do bloco inverte SÓ este bloco.
-                    if (gruposInvertidos.isEmpty()) base else {
-                        val out = base.toMutableList()
-                        gruposInvertidos.keys.forEach { g ->
-                            val pos = out.indices.filter { k -> (out[k] as? Int)?.let { chavesCards.getOrNull(it) == g } == true }
-                            val vals = pos.map { out[it] }.reversed()
-                            pos.forEachIndexed { n, k -> out[k] = vals[n] }
-                        }
-                        out
+                        // v580 -- o que é do grupo abre DENTRO do bloco dele (blocos internos); aqui só o que não tem grupo.
+                        if (c == null) add(i)
                     }
                 }
                 lancTail[0] = entradas.size + if (tableView && tableColumns.isNotEmpty()) 1 else 0
-                itemsIndexed(entradas, key = { _, e -> if (e is Pair<*, *>) "grupo:${e.first}" else if (e is ResumoPedido) "ped:${e.chave}" else if (e is FasesDaFazenda) "faz:${e.chave}" else if (e is OsDaOperacao) "os:${e.chave}:${e.itens.firstOrNull()?.get("id")}" else listaVisivel[e as Int].let { it["id"] ?: it.hashCode().toString() } }) { _, entrada ->
-                    if (entrada is ResumoPedido) {
-                        CartaoResumoPedido(
-                            res = entrada,
-                            onEdit = { onEditRecord(it) },
-                            onDelete = { l -> lancPedidoPendingDelete = l },
-                            onVer = { recordBeingViewed = it },
-                        )
-                        return@itemsIndexed
-                    }
-                    if (entrada is FasesDaFazenda) {
-                        CartaoFasesSafra(
-                            dados = entrada,
-                            onEdit = { onEditRecord(it) },
-                            onDelete = { os -> osPendingDelete = os },
-                            onVer = { recordBeingViewed = it },
-                        )
-                        return@itemsIndexed
-                    }
-                    if (entrada is OsDaOperacao) {
-                        CartaoOs(
-                            os = entrada,
-                            onEdit = { entrada.itens.firstOrNull()?.get("id")?.let { onEditRecord(it) } },
-                            onDelete = { osPendingDelete = entrada },
-                            onVerItem = { r -> recordBeingViewed = r["id"] },
-                        )
-                        return@itemsIndexed
-                    }
+                itemsIndexed(entradas, key = { _, e -> if (e is Pair<*, *>) "grupo:${e.first}" else listaVisivel[e as Int].let { it["id"] ?: it.hashCode().toString() } }) { _, entrada ->
                     if (entrada is Pair<*, *>) {
                         val chaveGrupo = entrada.first as String
                         val qtdGrupo = entrada.second as Int
@@ -1670,7 +1660,6 @@ fun DomainListScreen(
                             if (soma == 0.0) null else if (m.money) fmtMoeda(soma) else java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { maximumFractionDigits = 1 }.format(soma)
                         }
                         val pendGrupo = doGrupo.count { statusPendente(it["status"]) }
-                        Column {
                         CartaoGrupo(
                             titulo = exibirSegmentos(tituloChave(chaveGrupo)),
                             qtd = qtdGrupo,
@@ -1704,65 +1693,31 @@ fun DomainListScreen(
                                         onVer = { recordBeingViewed = it },
                                     )
                                 }
-                                domainId == "financeiro" -> { ->
+                                domainId == "pedidos" && gruposSoPend[chaveGrupo] != true -> { ->
+                                    CartaoResumoPedido(
+                                        res = resumoPedido(chaveGrupo, doGrupo),
+                                        onEdit = { onEditRecord(it) },
+                                        onDelete = { l -> lancPedidoPendingDelete = l },
+                                        onVer = { recordBeingViewed = it },
+                                    )
+                                }
+                                domainId == "financeiro" && gruposSoPend[chaveGrupo] != true -> { ->
                                     LinhasParcelasFinanceiro(doGrupo, onVer = { recordBeingViewed = it }, onEdit = { onEditRecord(it) })
                                 }
-                                else -> null
+                                else -> { ->
+                                    // v580 (mockup aprovado) -- cada lançamento é um bloco interno; 20 por vez para a tela não pesar.
+                                    val doBloco = if (gruposSoPend[chaveGrupo] == true) doGrupo.filter { statusPendente(it["status"]) } else doGrupo
+                                    var limite by androidx.compose.runtime.saveable.rememberSaveable(chaveGrupo) { mutableStateOf(20) }
+                                    doBloco.take(limite).forEach { r -> androidx.compose.runtime.key(r["id"] ?: r.hashCode()) { registro(r, true) } }
+                                    if (doBloco.size > limite) com.bragro.mobile.ui.domain.BotaoBloco("Ver mais ${doBloco.size - limite}", null, destaque = false) { limite += 20 }
+                                }
                             },
                         )
-                        // v1.6.24 (mockup v129, item 1) -- setinha da ordem também no topo do bloco aberto.
-                        if (abertoGrupo && dateCol != null && domainId !in SEM_SETA_DATA && conteudoNulo(domainId)) {
-                            Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.End) {
-                                Text(
-                                    if (dataDesc != (gruposInvertidos[chaveGrupo] == true)) "↓" else "↑",
-                                    color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp,
-                                    modifier = Modifier.clickable { if (gruposInvertidos[chaveGrupo] == true) gruposInvertidos.remove(chaveGrupo) else gruposInvertidos[chaveGrupo] = true }.padding(horizontal = 6.dp),
-                                )
-                            }
-                        }
-                        }
                         return@itemsIndexed
                     }
                     val idx = entrada as Int
                     val record = listaVisivel[idx]
                     val recordId = record["id"]
-                    val isLastOfGroup = isPedidos && run {
-                        val next = listaVisivel.getOrNull(idx + 1)
-                        next == null || next["noPedido"] != record["noPedido"] || next["item"] != record["item"]
-                    }
-                    // Mostra TODAS as colunas visíveis (não só as 4
-                    // primeiras) -- pedido do usuário ("mostre o bloco
-                    // completo... com todas as informações dos
-                    // registros"), em 2 colunas quando o card está
-                    // expandido. Recolhido, continua com um resumo curto (as
-                    // mesmas 4 primeiras de antes) pra lista não ficar
-                    // gigante por padrão.
-                    val allVisibleCols = cfg.columns.filter {
-                        !it.hideInTable && visibleKeys.contains(it.key) && !record[it.key].isNullOrBlank()
-                    }
-                    val summaryCols = allVisibleCols.take(4)
-                    val hasMore = allVisibleCols.size > summaryCols.size
-                    // Nível de detalhe do card (resumo x completo) é só o
-                    // controle individual dele -- sempre começa no resumo; o
-                    // `allExpanded` do topo agora só mostra/esconde a lista
-                    // inteira (ver `if (allExpanded)` que envolve este `items`).
-                    val expanded = cardOverrides[recordId ?: ""] ?: false
-                    // v471 (mockup v502, item 7) -- no RH, nome e função no início do cartão.
-                    val colsToShow = (if (expanded) allVisibleCols else summaryCols).let { cs -> if (domainId == "rh") cs.sortedBy { c -> when (c.key) { "colaborador" -> 0; "funcao" -> 1; else -> 2 } } else cs }
-                    // Card não tem onClick pra editar -- pedido do usuário
-                    // ("crie individualmente em cada bloco ícone ver, editar
-                    // e excluir no lado direito, na vertical"). 4 ícones
-                    // agora, cada um com sua própria ação -- pedido do
-                    // usuário ("a setinha será individual pra cada bloco...
-                    // setinha acima do ícone ver, depois editar e por último
-                    // excluir"): setinha só expande/recolhe os campos AQUI
-                    // dentro do card (resumo x completo); Ver abre um
-                    // diálogo de leitura com TODOS os campos preenchidos,
-                    // sem precisar expandir o card pra ver tudo. Esses 4
-                    // ícones só existem aqui (Composable da tela) --
-                    // HtmlPrinter/exportXlsx leem os registros direto do
-                    // banco/lista, nunca essa árvore de UI, então nunca
-                    // aparecem no Excel/PDF/impressão.
                     if (tableView && tableColumns.isNotEmpty()) {
                         // Linha da tabela -- mesmas 3 ações do card (Ver/
                         // Editar/Excluir), só que em ícones compactos no
@@ -1807,110 +1762,7 @@ fun DomainListScreen(
                     // no topo do card com HorizontalDivider separando do
                     // conteúdo; agora os ícones ficam ao lado dos campos,
                     // empilhados verticalmente à direita.
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                            .then(
-                                if (isLastOfGroup) Modifier.padding(bottom = 8.dp) else Modifier
-                            ),
-                    ) {
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            // v272 (site v322) -- fotinho redonda do colaborador no RH.
-                            if (domainId == "rh" && recordId != null) {
-                                androidx.compose.foundation.layout.Box(modifier = Modifier.padding(start = 12.dp, top = 12.dp)) {
-                                    FotoColaborador(recordId, mini = true)
-                                }
-                            }
-                            Column(modifier = Modifier.weight(1f).padding(12.dp)) {
-                                if (domainId == "planejamentosafra") {
-                                    // v490 (lote17 #12) -- uma linha por informação, valores à direita e a
-                                    // variação de custo junto do Orçamento (antes duas colunas quebradas).
-                                    val variacao = record["variacaoCusto"]?.takeIf { it.isNotBlank() }?.let { displayValueFor("variacaoCusto", it, null) }
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        colsToShow.filter { it.key != "variacaoCusto" }.forEach { col ->
-                                            val v = record[col.key]!!
-                                            if (domainProgressCellInfo(domainId, col.key, record) != null) {
-                                                RecordFieldLine(col, v, record, domainId)
-                                            } else {
-                                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    Text(if (isStatusLikeColumn(col.key)) "Orçamento" else col.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                                                    if (isStatusLikeColumn(col.key)) {
-                                                        StatusBadge(v)
-                                                        if (variacao != null) Text(variacao, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                                                    } else {
-                                                        Text(semQuebra(if (col.money) formatMoneyValue(v) else displayValueFor(col.key, v, col.type)), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                } else if (expanded) {
-                                    // v23 -- medido por coluna: quebra linha em vez de cortar.
-                                    CamposDuasColunas(
-                                        itens = colsToShow,
-                                        texto = { col -> "${col.label}: " + record[col.key]!!.let { v -> if (col.money) formatMoneyValue(v) else displayValueFor(col.key, v, col.type) } },
-                                    ) { col -> RecordFieldLine(col, record[col.key]!!, record, domainId) }
-                                } else {
-                                    // v1.6.5 (mockup v106, item 8) -- resumo também em duas colunas.
-                                    CamposDuasColunas(
-                                        itens = colsToShow,
-                                        texto = { col -> "${col.label}: " + record[col.key]!!.let { v -> if (col.money) formatMoneyValue(v) else displayValueFor(col.key, v, col.type) } },
-                                    ) { col -> RecordFieldLine(col, record[col.key]!!, record, domainId) }
-                                }
-                                // "Editado por" + data/hora (pedido do
-                                // usuário) -- só aparece quando já existe
-                                // ALGUMA edição registrada (histórico de
-                                // alterações); some sozinho depois de 7
-                                // dias junto com o resto do audit_logs
-                                // (purge-audit-logs, ver vercel.json).
-                                auditInfo[recordId]?.let { entry ->
-                                    Text(
-                                        formatAuditEntry(entry),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(top = 6.dp),
-                                    )
-                                }
-                            }
-                            Column(
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
-                                verticalArrangement = Arrangement.spacedBy(0.dp),
-                            ) {
-                                if (domainId == "nfse" && record["status"] != "EMITIDA" && recordId != null) {
-                                    IconButton(
-                                        onClick = { viewModel.emitirNfse(recordId) },
-                                        enabled = nfseBusyId == null,
-                                        modifier = Modifier.size(28.dp),
-                                    ) {
-                                        if (nfseBusyId == recordId) {
-                                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                        } else {
-                                            Icon(Icons.Outlined.Send, contentDescription = "Emitir NFS-e", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                                        }
-                                    }
-                                }
-                                if (domainId == "cobrancas" && recordId != null) {
-                                    IconButton(onClick = { pixCobrancaId = recordId }, modifier = Modifier.size(28.dp)) {
-                                        Icon(androidx.compose.material.icons.Icons.Outlined.QrCode2, contentDescription = "Pix da cobrança", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
-                                    }
-                                }
-                                if (hasMore) {
-                                    com.bragro.mobile.ui.domain.CantoL(expanded, onClick = { cardOverrides[recordId ?: ""] = !expanded })
-                                }
-                                // "Ver" removido da vista de BLOCO (aqui) --
-                                // pedido do usuário ("pode retirar a opção do
-                                // ícone ver quando está como bloco, na
-                                // tabela permanece o ícone ver, em app e
-                                // plataforma"): na vista Tabela (onView, ver
-                                // RecordTable.kt) o ícone Ver continua igual.
-                                IconButton(onClick = { if (recordId != null) onEditRecord(recordId) }, modifier = Modifier.size(28.dp)) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = "Editar registro", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
-                                }
-                                ExcluirInline(onConfirm = { recordId?.let { viewModel.deleteRecord(domainId, it) } })
-                            }
-                        }
-                    }
+                    registro(record, false)
                 }
             }
         }
@@ -1918,7 +1770,7 @@ fun DomainListScreen(
 
     pixCobrancaId?.let { id -> PixCobrancaDialog(cobrancaId = id, onDismiss = { pixCobrancaId = null }) }
     if (pixConfigAberto) PixConfigDialog(onDismiss = { pixConfigAberto = false })
-    if (prioridadeAberta) PrioridadeCotacaoDialog(onDismiss = { prioridadeAberta = false }, onSalvo = { viewModel.refresh(domainId) })
+    if (prioridadeAberta) PrioridadeCotacaoDialog(onDismiss = { prioridadeAberta = false }, onSalvo = { prioridadeRecarga++; viewModel.refresh(domainId) })
     // Confirmação antes de excluir -- ação destrutiva, pedido implícito de
     // segurança (excluir não pode ser desfeito depois de sincronizar).
     lancPedidoPendingDelete?.let { l ->
@@ -1988,55 +1840,52 @@ fun DomainListScreen(
         val ocultosView = (camposViewTotal - LIMITE_VIEW).coerceAtLeast(0)
         AlertDialog(
             onDismissRequest = { recordBeingViewed = null },
-            title = { TituloJanela("Ver · " + (viewedConfig?.label ?: domainId), onFechar = { recordBeingViewed = null }, divisoria = true) {
-                    // v491 (plataforma v543) -- status do registro em ícone (toque mostra o texto).
+            // v580 (mockup aprovado, telas 10 e 53) -- só os ícones, alinhados e do mesmo tamanho; contador = número verde sem fundo.
+            title = {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    val corIc = MaterialTheme.colorScheme.onSurface
+                    @Composable
+                    fun icone(img: androidx.compose.ui.graphics.vector.ImageVector, nome: String, cor: Color = corIc, acao: () -> Unit) {
+                        IconButton(onClick = acao, modifier = Modifier.size(38.dp)) { IconeNegrito(img, contentDescription = nome, tint = cor, size = 21.dp) }
+                    }
                     val colStatus = viewedConfig?.columns?.firstOrNull { isStatusLikeColumn(it.key) && !viewedRecord?.get(it.key).isNullOrBlank() }
                     if (viewedRecord != null && colStatus != null) {
                         val txt = displayValueFor(colStatus.key, viewedRecord[colStatus.key].orEmpty(), colStatus.type)
                         val tom = when (statusTone(txt)) { Tone.GOOD -> 0; Tone.WARN -> 1; Tone.BAD -> 2; null -> 3 }
-                        com.bragro.mobile.ui.theme.IconeBalao("${colStatus.label}: ${exibirTexto(txt)}", Modifier.padding(horizontal = 10.dp)) { IconeStatus(tom, size = 22.dp, descricao = txt) }
-                    }
-                    if (viewedRecord?.get("id")?.startsWith("local") == false) IconButton(onClick = { verHistorico = !verHistorico }) {
-                        IconeNegrito(Icons.Outlined.History, contentDescription = "Histórico", tint = if (verHistorico) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, size = 22.dp)
-                    }
-                    if (ocultosView > 0) IconButton(onClick = { verTudoView = !verTudoView }) {
-                        Box {
-                            IconeNegrito(if (verTudoView) Icons.Outlined.PlaylistRemove else Icons.Outlined.PlaylistAdd, contentDescription = if (verTudoView) "Ver menos" else "Ver mais", tint = if (verTudoView) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, size = 22.dp)
-                            if (!verTudoView) Text(
-                                "$ocultosView", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-5).dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)).padding(horizontal = 4.dp),
-                            )
+                        val icSt = when (tom) { 0 -> Icons.Outlined.CheckCircle; 1 -> Icons.Outlined.Schedule; 2 -> Icons.Outlined.WarningAmber; else -> Icons.Outlined.Info }
+                        com.bragro.mobile.ui.theme.IconeBalao("${colStatus.label}: ${exibirTexto(txt)}", Modifier.size(38.dp)) {
+                            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { IconeNegrito(icSt, contentDescription = txt, tint = corStatus(tom), size = 21.dp) }
                         }
                     }
-                    // v1.6.59 (site v302) -- Copiar para um novo lançamento, ✕ fechar.
-                    // v438 -- RH: ✎ editar direto da ficha.
-                    // v441 -- RH: 🖨 imprimir e PDF da ficha (folha deitada).
+                    if (viewedRecord?.get("id")?.startsWith("local") == false) icone(Icons.Outlined.History, "Histórico", if (verHistorico) MaterialTheme.colorScheme.primary else corIc) { verHistorico = !verHistorico }
+                    if (ocultosView > 0) Box {
+                        icone(if (verTudoView) Icons.Outlined.PlaylistRemove else Icons.Outlined.PlaylistAdd, if (verTudoView) "Ver menos" else "Ver mais", if (verTudoView) MaterialTheme.colorScheme.primary else corIc) { verTudoView = !verTudoView }
+                        if (!verTudoView) Text("$ocultosView", fontSize = 11.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp))
+                    }
+                    // v469 (mockup v498, item 5) / v471 (mockup v502) -- ficha do RH em papel ou PDF.
                     if (viewedRecord != null && domainId == "rh") {
                         val colsFicha = viewedConfig?.columns.orEmpty()
                         val nomeFicha = "Ficha RH - " + exibirTexto(viewedRecord["colaborador"].orEmpty(), true)
-                        IconButton(onClick = { com.bragro.mobile.ui.print.HtmlPrinter.printHtml(context, nomeFicha, fichaRhHtml(viewedRecord, colsFicha), landscape = true) }) {
-                            IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.Print, contentDescription = "Imprimir", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
-                        }
-                        IconButton(onClick = { com.bragro.mobile.ui.print.HtmlPrinter.printHtmlComoPdf(context, nomeFicha, fichaRhHtml(viewedRecord, colsFicha), landscape = true) }) {
-                            IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf, contentDescription = "PDF", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
-                        }
+                        icone(com.bragro.mobile.ui.domain.IconesVazados.Print, "Imprimir") { com.bragro.mobile.ui.print.HtmlPrinter.printHtml(context, nomeFicha, fichaRhHtml(viewedRecord, colsFicha), landscape = true) }
+                        icone(com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf, "PDF") { com.bragro.mobile.ui.print.HtmlPrinter.printHtmlComoPdf(context, nomeFicha, fichaRhHtml(viewedRecord, colsFicha), landscape = true) }
                     }
-                    if (viewedRecord != null) IconButton(onClick = { val id = recordBeingViewed; recordBeingViewed = null; id?.let { onEditRecord(it) } }) { // v491 -- editar em todos os módulos
-                        IconeNegrito(Icons.Outlined.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
-                    }
-                    if (viewedRecord != null) IconButton(onClick = {
+                    if (viewedRecord != null) icone(Icons.Outlined.Edit, "Editar") { val id = recordBeingViewed; recordBeingViewed = null; id?.let { onEditRecord(it) } }
+                    // v1.6.59 (site v302) -- copiar este registro para um novo lançamento.
+                    if (viewedRecord != null) icone(Icons.Outlined.ContentCopy, "Copiar para um novo lançamento") {
                         CopiaParaNovo.guardar(domainId, viewedRecord)
                         recordBeingViewed = null
                         onNewRecord()
-                    }) { IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar para um novo lançamento", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) }
-                } },
+                    }
+                    icone(Icons.Outlined.Close, "Fechar") { recordBeingViewed = null }
+                }
+            },
             text = {
                 if (viewedRecord == null || viewedConfig == null) {
                     Text("Registro não encontrado.")
                 } else {
                     Column(
-                        modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         // v271 (mockup v322) -- RH: ficha do colaborador com a foto.
                         if (domainId == "rh") viewedRecord["id"]?.let { rid ->
@@ -2066,45 +1915,14 @@ fun DomainListScreen(
                         (SECOES_FORM.map { it.id to it.titulo } + ("outros" to "Outros dados")).forEach { (id, titulo) ->
                             val campos = visiveis.filter { secaoDe(it) == id }
                             if (campos.isNotEmpty()) {
-                                Text(titulo /* v273 -- sem caixa alta */, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
-                                // v1.6.24 (mockup v129, itens 5 e 8) -- texto longo ocupa a linha
-                                // toda; "AUTO" vira etiqueta pequena ao lado (calculado sozinho).
-                                val linhasCampos = mutableListOf<List<com.bragro.mobile.data.model.ColumnConfig>>()
-                                var pendente: com.bragro.mobile.data.model.ColumnConfig? = null
-                                campos.forEach { c ->
-                                    if ((viewedRecord[c.key]?.length ?: 0) > 40) { pendente?.let { linhasCampos.add(listOf(it)) }; pendente = null; linhasCampos.add(listOf(c)) }
-                                    else if (pendente == null) pendente = c else { linhasCampos.add(listOf(pendente!!, c)); pendente = null }
-                                }
-                                pendente?.let { linhasCampos.add(listOf(it)) }
-                                linhasCampos.forEach { par ->
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        par.forEach { col ->
-                                            Row(
-                                                Modifier.weight(1f)
-                                                    .background(if (col.computed) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f) else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(8.dp))
-                                                    .padding(horizontal = if (col.computed) 6.dp else 0.dp, vertical = if (col.computed) 3.dp else 0.dp),
-                                                verticalAlignment = Alignment.Top,
-                                            ) {
-                                                Box(Modifier.weight(1f)) { RecordFieldLine(col, viewedRecord[col.key]!!, viewedRecord, domainId) }
-                                                if (col.computed) {
-                                                    var dica by remember { mutableStateOf(false) }
-                                                    Text(
-                                                        if (dica) "calculado" else "AUTO",
-                                                        fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-                                                            .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(4.dp))
-                                                            .clickable { dica = !dica }.padding(horizontal = 3.dp),
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        if (par.size == 1 && (viewedRecord[par[0].key]?.length ?: 0) <= 40) Spacer(Modifier.weight(1f))
-                                    }
-                                }
+                                TituloBloco(titulo, Modifier.padding(top = 4.dp), tamanho = 13.5f)
+                                // v580 -- cada campo é um bloco interno 3D, 2 por linha; texto longo ocupa a linha inteira;
+                                // campo automático em verde com o raio.
+                                CamposVerBlocos(campos, viewedRecord, domainId)
                             }
                         }
                         viewedConfig.columns.filter { it.type == "textarea" && !viewedRecord[it.key].isNullOrBlank() }.forEach { col ->
-                            RecordFieldLine(col, viewedRecord[col.key]!!, viewedRecord, domainId)
+                            CampoVer(col, viewedRecord, domainId, Modifier.fillMaxWidth())
                         }
                         // v452 (mockups v449/v453 aprovados) -- 🕘 Histórico: quem, quando e o que mudou.
                         // v452 (mockup v453 aprovado, item 4) -- rastreabilidade do lote no Romaneio.
@@ -2120,26 +1938,24 @@ fun DomainListScreen(
                                 val nf = java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { maximumFractionDigits = 2 }
                                 val moeda = java.text.NumberFormat.getCurrencyInstance(java.util.Locale("pt", "BR"))
                                 fun d(k: String, r: Map<String, String?>) = r[k]?.toDoubleOrNull()
-                                Text((if (domainId == "safra") "ITENS DA O.S. (${irmaos.size})" else "ITENS DESTE LANÇAMENTO (${irmaos.size})"), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                                TituloBloco((if (domainId == "safra") "Itens da O.S. (${irmaos.size})" else "Itens deste lançamento (${irmaos.size})"), Modifier.padding(top = 4.dp), tamanho = 13.5f)
                                 irmaos.forEach { r ->
-                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(r["item"] ?: "—", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                        val qtd = d(if (domainId == "safra") "qtd" else "qtdPedida", r)
-                                        Text(
-                                            (if (domainId == "safra") d("vazaoDose", r)?.let { "${nf.format(it)}/ha · " } ?: "" else "") +
-                                                (qtd?.let { "${nf.format(it)} ${r["unidade"] ?: ""}" } ?: "—") +
-                                                (if (domainId == "safra") d("realizado", r)?.let { " · ${moeda.format(it)}" } ?: "" else d("qtdEntregue", r)?.let { " · entregue ${nf.format(it)}" } ?: ""),
-                                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                                        )
+                                    val un = r["unidade"].orEmpty()
+                                    val qtd = d(if (domainId == "safra") "qtd" else "qtdPedida", r)
+                                    BlocoInterno(espaco = 4.dp) {
+                                        if (domainId == "safra") {
+                                            TituloBloco(exibirTexto(r["item"] ?: "—", true), tamanho = 13.5f) { d("realizado", r)?.let { Text(moeda.format(it), fontSize = 13.sp, fontWeight = FontWeight.Bold) } }
+                                            Text(listOfNotNull(d("vazaoDose", r)?.takeIf { it > 0 }?.let { "${nf.format(it)} $un/ha" }, qtd?.let { "${nf.format(it)} $un" }, d("unitario", r)?.takeIf { it > 0 }?.let { "${moeda.format(it)} por $un" }).joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        } else {
+                                            TituloBloco(exibirTexto(r["item"] ?: "—", true), tamanho = 13.5f) { Text(qtd?.let { "${nf.format(it)} $un" } ?: "—", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                                            d("qtdEntregue", r)?.let { Text("Entregue ${nf.format(it)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                        }
                                     }
                                 }
                                 if (domainId == "safra") {
                                     val total = irmaos.sumOf { d("realizado", it) ?: 0.0 }
                                     val ha = d("hectare", viewedRecord)
-                                    Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                                        Text("Realizado: ${moeda.format(total)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                        Text("Custo/ha: ${if (ha != null && ha > 0) moeda.format(total / ha) else "—"}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                                    }
+                                    GradeValores(listOf("Realizado" to moeda.format(total), "Custo/ha" to (if (ha != null && ha > 0) moeda.format(total / ha) else "—")), emBlocos = true, espaco = 10.dp)
                                 }
                             }
                         }
@@ -2167,7 +1983,7 @@ fun DomainListScreen(
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
             title = { com.bragro.mobile.ui.domain.TituloJanela("Gráficos · ${subGraf?.label ?: config?.label ?: domainId}", onFechar = { expandedBlocks["charts"] = false }) }, // v276 (mockup v333) -- ✕ no título
             text = {
-                Column(modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
+                Column(modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                     ModuleChartsCard(domainId, showHeader = false, sub = subGraf?.id)
                 }
             },
@@ -2213,7 +2029,7 @@ fun DomainListScreen(
             text = {
                 val tituloInt = if (domainId == "frota") "Bomba" else if (domainId == "pecuaria") "Balança" else if (domainId == "estoque") "Silos" else "Balança"
                 androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalJanelaIntegracao provides com.bragro.mobile.ui.domain.JanelaIntegracao(tituloInt) { showIntegracaoDialog = false }) {
-                    Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { ModuleProviderIntegrationCard(domainId) }
+                    Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) { ModuleProviderIntegrationCard(domainId) }
                 }
             },
             confirmButton = {},
@@ -2353,7 +2169,7 @@ fun formatAuditEntry(entry: com.bragro.mobile.data.model.AuditEntry): String {
     }
     val display = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale("pt", "BR"))
     val whenText = try { display.format(parser.parse(entry.createdAt)!!) } catch (e: Exception) { entry.createdAt }
-    return "Editado por ${entry.userEmail} em $whenText"
+    return "Editado em " + whenText.replaceFirst(" ", " às ") // v580 -- quem editou aparece no Histórico (relógio)
 }
 
 // Uma linha de campo dentro do card de registro -- mesmo critério
@@ -2483,64 +2299,29 @@ private fun FinanceiroNfeGroupCard(
 ) {
     val first = groupRecords.first()
     val totalBruto = groupRecords.sumOf { it["bruto"]?.toDoubleOrNull() ?: 0.0 }
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-            Text(
-                "Doc/NF ${first["docNf"].takeUnless { it.isNullOrBlank() } ?: "—"}",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-            )
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TituloBloco("Doc/NF ${first["docNf"].takeUnless { it.isNullOrBlank() } ?: "—"}")
             Text(
                 listOfNotNull(
-                    first["entidade"]?.takeIf { it.isNotBlank() },
+                    first["entidade"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it, true) },
                     first["data"]?.let { displayValueFor("data", it, "date") }?.takeIf { it.isNotBlank() },
-                    first["categoria"]?.takeIf { it.isNotBlank() },
+                    first["categoria"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it) },
                 ).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
+                fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Box(
-                modifier = Modifier
-                    .padding(top = 4.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-            ) {
-                Text(
-                    "${groupRecords.size} fazendas · ${formatMoneyValue(totalBruto.toString())}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            groupRecords.forEachIndexed { i, rec ->
+            LinhaValor("${groupRecords.size} fazendas", formatMoneyValue(totalBruto.toString()), tamanho = 14.5f)
+            groupRecords.forEach { rec ->
                 val recId = rec["id"]
-                if (i > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            rec["local"].takeUnless { it.isNullOrBlank() } ?: "—",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        rec["itensNf"]?.takeIf { it.isNotBlank() }?.let { itens ->
-                            Text(
-                                formatItensNf(itens),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Text(
-                            formatMoneyValue(rec["bruto"] ?: "0"),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                        )
+                BlocoInterno(espaco = 5.dp) {
+                    TituloBloco(rec["local"].takeUnless { it.isNullOrBlank() }?.let { exibirTexto(it, true) } ?: "—", tamanho = 13.5f) {
+                        EditarExcluir(onEditar = { if (recId != null) onEditRecord(recId) }, onExcluir = { onDeleteRequest(recId) })
                     }
-                    IconButton(onClick = { if (recId != null) onEditRecord(recId) }, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Outlined.Edit, contentDescription = "Editar registro", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
+                    LinhaValor("Valor", formatMoneyValue(rec["bruto"] ?: "0"))
+                    rec["itensNf"]?.takeIf { it.isNotBlank() }?.let { itens ->
+                        Text(formatItensNf(itens), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    ExcluirInline(onConfirm = { onDeleteRequest(recId) })
                 }
             }
         }
@@ -2902,7 +2683,7 @@ private val PRIORIDADES_COTACAO = listOf(
 
 /** v1.6.1 (mockup v102, item 4) -- mesma escolha da plataforma (botão Prioridade). */
 @Composable
-private fun PrioridadeCotacaoDialog(onDismiss: () -> Unit, onSalvo: () -> Unit) {
+fun PrioridadeCotacaoDialog(onDismiss: () -> Unit, onSalvo: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var atual by remember { mutableStateOf<String?>(null) }
@@ -2917,12 +2698,14 @@ private fun PrioridadeCotacaoDialog(onDismiss: () -> Unit, onSalvo: () -> Unit) 
         // v285 (mockup v359 item 15) -- "Fechar" virou ✕ no topo; frase no ⓘ; a atual sem fundo, com traço verde.
         title = { TituloJanela("Prioridade", onFechar = onDismiss, dica = "Escolha o que pesa mais na melhor proposta.") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // v580 (mockup aprovado, tela 38) -- blocos iguais aos da plataforma; o escolhido em verde claro com ✓.
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PRIORIDADES_COTACAO.forEach { (v, l, d) ->
                     val sel = atual == v
-                    Column(
-                        Modifier.fillMaxWidth()
-                            .then(if (sel) Modifier.drawBehind { drawRect(primaria, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) } else Modifier)
+                    val forma = RoundedCornerShape(10.dp)
+                    val (corT, fundo) = if (sel) com.bragro.mobile.ui.theme.corEscolhido() else MaterialTheme.colorScheme.onSurface to com.bragro.mobile.ui.theme.blocoCor()
+                    Row(
+                        Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.haloBloco(forma, if (sel) 0 else -1)).clip(forma).background(fundo)
                             .clickable(enabled = salvando == null) {
                                 salvando = v
                                 scope.launch {
@@ -2935,16 +2718,41 @@ private fun PrioridadeCotacaoDialog(onDismiss: () -> Unit, onSalvo: () -> Unit) 
                                     }
                                 }
                             }
-                            .padding(start = 12.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(l + if (sel) "  · atual" else if (salvando == v) "  · salvando…" else "", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                        Text(d, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(Modifier.weight(1f)) {
+                            Text(l, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = corT)
+                            Text(d, fontSize = 12.5.sp, color = if (sel) corT else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (salvando == v) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else if (sel) IconeNegrito(Icons.Outlined.CheckCircle, contentDescription = "Escolhida", tint = corT, size = 20.dp)
                     }
                 }
             }
         },
         confirmButton = {},
     )
+}
+
+/** v580 (tela 39) -- peso do preço na prioridade escolhida (o número verde do ícone). */
+private fun pesoPrioridade(v: String?): String = when (v) { "preco" -> "100"; "preco60" -> "60"; "equilibrado" -> "50"; "prazo60" -> "40"; "prazo" -> "0"; else -> "" }
+
+/** v580 (tela 39) -- ícone Prioridade com o peso do preço em verde ao lado (sem fundo). */
+@Composable
+fun PrioridadeCotacaoAtalho(recarga: Int = 0, onValor: (String?) -> Unit = {}, onClick: () -> Unit) {
+    val context = LocalContext.current.applicationContext
+    var atual by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(recarga) {
+        val r = com.bragro.mobile.data.repo.ModuleActionsRepository(context).run("cotacao-prioridade")
+        atual = (r?.get("prioridade") as? kotlinx.serialization.json.JsonPrimitive)?.content ?: atual
+        onValor(atual)
+    }
+    Row(Modifier.heightIn(min = 40.dp).clickable { onClick() }.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconeNegrito(Icons.Outlined.Tune, contentDescription = "Prioridade da melhor proposta", tint = MaterialTheme.colorScheme.onSurface, size = 21.dp)
+        val p = pesoPrioridade(atual)
+        if (p.isNotEmpty()) Text(p, fontSize = 11.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false, modifier = Modifier.padding(bottom = 14.dp))
+    }
 }
 
 /** v1.6.27 (mockup v131) -- blocos por fazenda/fase: sem setinha de data. */
@@ -2994,6 +2802,174 @@ private fun HistoricoLancamento(domainId: String, recordId: String) {
                         modifier = Modifier.padding(vertical = 3.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+/** v580 -- título do bloco de um lançamento, por módulo (e os campos que ele já mostra). */
+private fun tituloDoRegistro(domainId: String, r: Map<String, String?>): Pair<String, Set<String>> {
+    fun v(k: String) = r[k]?.trim()?.takeIf { it.isNotBlank() }
+    fun data(k: String) = v(k)?.let { isoDateToBr(isoDateOnly(it)) }
+    fun de(vararg ks: String): Pair<String, Set<String>>? = ks.firstNotNullOfOrNull { k -> v(k)?.let { exibirTexto(it, true) to setOf(k) } }
+    val achado: Pair<String, Set<String>>? = when (domainId) {
+        "romaneios" -> v("noRomaneio")?.let { "Romaneio $it" to setOf("noRomaneio") }
+        "colheita" -> de("talhao") ?: data("dataInicio")?.let { i -> data("dataFim")?.takeIf { it != i }?.let { "$i a $it" to setOf("dataInicio", "dataFim") } ?: (i to setOf("dataInicio")) }
+        "pedidos" -> de("item")
+        "safra" -> v("os")?.let { "O.S. $it" to setOf("os") } ?: de("item", "operacao")
+        "estoque", "controleinterno" -> de("item", "categoria")
+        "planejamentosafra" -> de("local")
+        "cotacoesfornecedores" -> de("fornecedor", "item")
+        "contratos" -> de("descricao", "contraparte", "tipo")
+        "inventario" -> de("descricao", "tipo", "categoria")
+        "frota" -> v("os")?.let { o -> ("O.S. $o" + (v("frota")?.let { " · " + exibirTexto(it, true) } ?: "")) to setOf("os", "frota") } ?: de("frota", "operacao")
+        "rh" -> de("colaborador")
+        "receituarios" -> de("produto")
+        "pragas" -> de("alvo")
+        "caixainterno" -> de("historico", "categoria")
+        "cobrancas" -> de("descricao", "cliente")
+        "nfse" -> de("descricaoServico", "tomador")
+        "pecuaria" -> de("identificacao", "lote", "operacao")
+        "pastagem" -> de("piquete", "local")
+        "maodeobra" -> de("pessoa", "tarefa")
+        "financeiro" -> de("entidade", "categoria")
+        else -> null
+    }
+    return achado ?: data("data")?.let { it to setOf("data") } ?: ("Lançamento" to emptySet())
+}
+
+private val UNIDADE_NO_NOME = Regex("\\s*\\(([^)]*)\\)$")
+private val UNIDADES = mapOf("kg" to "kg", "ha" to "ha", "%" to "%", "sc" to "sc", "sc/ha" to "sc/ha", "ton" to "t", "t" to "t", "toneladas" to "t", "sacas" to "sc", "km" to "km", "mm" to "mm", "m" to "m", "°c" to "°C", "km/h" to "km/h", "dias" to "dias", "l" to "L", "h" to "h")
+
+/** Nome do campo sem a unidade; a unidade vai para junto do valor (Peso bruto = 61.235 kg). */
+private fun nomeEUnidade(col: com.bragro.mobile.data.model.ColumnConfig): Pair<String, String?> {
+    val m = UNIDADE_NO_NOME.find(col.label) ?: return col.label to null
+    val u = m.groupValues[1].trim().lowercase()
+    val nome = col.label.substring(0, m.range.first)
+    if (u == "r$") return nome to null
+    val un = UNIDADES[u] ?: return col.label to null
+    return if (col.type == "number") nome to un else col.label to null
+}
+
+/** v580 -- um campo: nome pequeno em cima, valor em negrito embaixo; situação em ícone (tocar mostra o texto). */
+@Composable
+private fun CampoRegistro(col: com.bragro.mobile.data.model.ColumnConfig, record: Map<String, String?>, domainId: String, modifier: Modifier = Modifier) {
+    val v = record[col.key].orEmpty()
+    val (nome, un) = nomeEUnidade(col)
+    val status = isStatusLikeColumn(col.key) || (domainId == "inventario" && col.key == "estado")
+    val melhor = domainId == "cotacoesfornecedores" && (col.key == "avaliacao" || col.key == "melhorOpcao")
+    if (status || melhor) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(rotuloEtiqueta(col.key, nome) ?: nome, fontSize = 11.5.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (melhor) { if (col.key == "avaliacao") CotacaoAvaliacaoBadge(v) else CotacaoMelhorOpcaoBadge(v) }
+            else StatusSoIcone(displayValueFor(col.key, v, col.type))
+        }
+        return
+    }
+    val texto = (if (col.money) formatMoneyValue(v) else displayValueLista(col.key, v, col.type)) + (if (un != null) (if (un == "%") "%" else " $un") else "")
+    NomeValor(nome, texto, modifier, if (isVencidoCampo(col.key, v, record["status"])) corAtencao() else Color.Unspecified)
+}
+
+@Composable
+private fun StatusSoIcone(texto: String) {
+    val limpo = exibirTexto(texto.replace(Regex("[⚠\uFE0F]"), "").trim())
+    val tom = when (statusTone(texto)) { Tone.GOOD -> 0; Tone.WARN -> 1; Tone.BAD -> 2; null -> 3 }
+    com.bragro.mobile.ui.theme.IconeBalao(limpo) { IconeStatus(tom, size = 18.dp, descricao = limpo) }
+}
+
+/** v580 (mockup aprovado, telas 14, 18, 46, 48 e 50) -- lançamento: título, situação em ícone, lápis e lixeira na
+ * mesma linha; campos em duas colunas; tocar no bloco mostra/esconde o resto. Um contorno só. */
+@Composable
+private fun CartaoRegistro(
+    domainId: String,
+    record: Map<String, String?>,
+    colunas: List<com.bragro.mobile.data.model.ColumnConfig>,
+    interno: Boolean,
+    aberto: Boolean,
+    onAbrir: () -> Unit,
+    editado: String?,
+    onEditar: () -> Unit,
+    onExcluir: () -> Unit,
+    extras: @Composable () -> Unit = {},
+) {
+    val (titulo, usados) = remember(record, domainId) { tituloDoRegistro(domainId, record) }
+    val planejamento = domainId == "planejamentosafra"
+    val colStatus = colunas.firstOrNull { it.key == "status" }
+    val campos = colunas.filter { it.key !in usados && it !== colStatus && !(planejamento && it.key in setOf("variacaoCusto", "statusOrcamento")) }
+    val temMais = campos.size > 4 || (planejamento && colunas.any { it.key == "statusOrcamento" })
+    val mostrar = if (aberto) campos else campos.take(4)
+    val barras = mostrar.filter { domainProgressCellInfo(domainId, it.key, record) != null }
+    val longos = mostrar.filter { it !in barras && (it.type == "textarea" || record[it.key].orEmpty().length > 26) }
+    val curtos = mostrar.filter { it !in barras && it !in longos }
+    val corpo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (domainId == "rh") record["id"]?.let { FotoColaborador(it, mini = true) }
+            TituloBloco(titulo, Modifier.weight(1f), tamanho = if (interno) 14f else 15f) {
+                if (colStatus != null) StatusSoIcone(displayValueFor("status", record["status"].orEmpty(), colStatus.type))
+                extras()
+                EditarExcluir(onEditar = onEditar, onExcluir = onExcluir)
+            }
+        }
+        curtos.chunked(2).forEach { par ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                par.forEach { c -> CampoRegistro(c, record, domainId, Modifier.weight(1f)) }
+                if (par.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        longos.forEach { c -> if (interno) CampoRegistro(c, record, domainId, Modifier.fillMaxWidth()) else BlocoInterno { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth()) } }
+        val orcamento = if (planejamento && aberto) record["statusOrcamento"]?.takeIf { it.isNotBlank() } else null
+        if (barras.isNotEmpty() || orcamento != null) {
+            val conteudoBarras: @Composable () -> Unit = {
+                barras.forEach { c -> DomainProgressCell(c.label, domainProgressCellInfo(domainId, c.key, record)!!) }
+                if (orcamento != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Orçamento", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    StatusSoIcone(orcamento)
+                    record["variacaoCusto"]?.takeIf { it.isNotBlank() }?.let { Text(displayValueFor("variacaoCusto", it, null), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = corStatus(if (statusTone(orcamento) == Tone.GOOD) 0 else 2)) }
+                }
+            }
+            if (interno) { LinhaFina(); conteudoBarras() } else BlocoInterno { conteudoBarras() }
+        }
+        if (aberto && editado != null) Text(editado, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (interno) BlocoInterno(onClick = if (temMais) onAbrir else null, conteudo = corpo)
+    else Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().then(if (temMais) Modifier.clickable { onAbrir() } else Modifier).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = corpo)
+    }
+}
+
+/** v580 (telas 10 e 53) -- um campo da janela de detalhe: bloco interno; automático = verde com o raio. */
+@Composable
+private fun CampoVer(col: com.bragro.mobile.data.model.ColumnConfig, record: Map<String, String?>, domainId: String, modifier: Modifier = Modifier) {
+    val progresso = domainProgressCellInfo(domainId, col.key, record)
+    if (progresso != null) { BlocoInterno(modifier, recuo = 10.dp) { DomainProgressCell(col.label, progresso) }; return }
+    if (!col.computed) { BlocoInterno(modifier, recuo = 10.dp) { CampoRegistro(col, record, domainId, Modifier.fillMaxWidth()) }; return }
+    val forma = RoundedCornerShape(9.dp)
+    Row(
+        modifier.then(com.bragro.mobile.ui.theme.haloBloco(forma, 0)).background(com.bragro.mobile.ui.theme.corTomOpaco(0).second, forma).padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CampoRegistro(col, record, domainId, Modifier.weight(1f))
+        com.bragro.mobile.ui.theme.IconeBalao("Calculado automaticamente") { IconeNegrito(Icons.Outlined.Bolt, contentDescription = "Automático", tint = MaterialTheme.colorScheme.primary, size = 15.dp) }
+    }
+}
+
+/** v580 -- campos da janela de detalhe em blocos internos: 2 por linha; texto longo na linha inteira. */
+@Composable
+fun CamposVerBlocos(campos: List<com.bragro.mobile.data.model.ColumnConfig>, record: Map<String, String?>, domainId: String) {
+    val linhas = mutableListOf<List<com.bragro.mobile.data.model.ColumnConfig>>()
+    var pendente: com.bragro.mobile.data.model.ColumnConfig? = null
+    campos.forEach { c ->
+        val p = pendente
+        if ((record[c.key]?.length ?: 0) > 22) linhas.add(listOf(c))
+        else if (p == null) pendente = c
+        else { linhas.add(listOf(p, c)); pendente = null }
+    }
+    pendente?.let { linhas.add(listOf(it)) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        linhas.forEach { par ->
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                par.forEach { col -> CampoVer(col, record, domainId, Modifier.weight(1f).fillMaxHeight()) }
+                if (par.size == 1 && (record[par[0].key]?.length ?: 0) <= 22) Spacer(Modifier.weight(1f))
             }
         }
     }

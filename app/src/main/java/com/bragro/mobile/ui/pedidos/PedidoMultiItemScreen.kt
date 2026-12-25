@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.pedidos
 
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import android.app.Application
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
@@ -18,18 +19,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.SearchableDropdownField
 import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -37,7 +37,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -345,7 +345,7 @@ private fun PedidoLinhaCard(linha: PedidoLinha, categoriasOptions: List<LookupEn
     val unidadeLabel = lookupLabel(unidadesOptions, linha.unidade)
 
     com.bragro.mobile.ui.theme.FormBlockCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ItemFieldBlock {
                 StringDropdown(
                     label = "Categoria",
@@ -378,7 +378,7 @@ private fun PedidoLinhaCard(linha: PedidoLinha, categoriasOptions: List<LookupEn
                     onCreate = { raw -> viewModel.quickCreateLookupOption("unidades", raw) { value -> value?.let { linha.unidade = it } } },
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { // v458 -- um campo por linha
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { // v458 -- um campo por linha
                 ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = linha.qtdPedida,
@@ -441,7 +441,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
 
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Novo Pedido", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.basicMarquee())
+                        com.bragro.mobile.ui.domain.TituloDuplo("Novo · Pedidos", maxSp = 19f) // v580
                     }
                 
                     }
@@ -492,8 +492,8 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 26.dp), /* v469 -- margens padrão */
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item {
                 // Aviso resumido -- pedido do usuário ("resuma esses
@@ -516,7 +516,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
             // linha por causa do seletor de calendário (precisa de mais
             // espaço horizontal pro ícone).
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) { // v491 -- um campo por linha
+                Column(verticalArrangement = Arrangement.spacedBy(24.dp), modifier = Modifier.fillMaxWidth()) { // v491 -- um campo por linha
                     OutlinedTextField(
                         value = viewModel.noPedido,
                         onValueChange = { viewModel.noPedido = it },
@@ -536,7 +536,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                 }
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) { // v491 -- um campo por linha
+                Column(verticalArrangement = Arrangement.spacedBy(24.dp), modifier = Modifier.fillMaxWidth()) { // v491 -- um campo por linha
                     Column(modifier = Modifier.fillMaxWidth()) {
                         StringDropdown(
                             label = "Setor",
@@ -562,7 +562,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                 }
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) { // v491 -- um campo por linha
+                Column(verticalArrangement = Arrangement.spacedBy(24.dp), modifier = Modifier.fillMaxWidth()) { // v491 -- um campo por linha
                     Column(modifier = Modifier.fillMaxWidth()) {
                         StringDropdown(
                             label = "Safra",
@@ -635,8 +635,8 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                 )
             }
             item {
-                OutlinedButton(border = null, onClick = { viewModel.addLinha() }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                OutlinedButton(onClick = { viewModel.addLinha() }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                     Text("Adicionar item")
                 }
             }

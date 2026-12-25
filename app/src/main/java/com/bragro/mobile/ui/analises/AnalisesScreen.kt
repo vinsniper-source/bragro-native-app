@@ -41,7 +41,7 @@ import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.SearchableDropdownField
 import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -216,7 +216,23 @@ private val TOKEN_FIXES = mapOf(
  * criterio usado pelas legendas do grafico no site, ver analises-client.tsx
  * "Planejado x Realizado"). So cosmetico -- nao muda a chave usada para nada
  * alem de exibicao. */
+/** v580 -- nomes prontos das seções e dos campos (o resto continua montado pela chave). */
+private val TITULOS_PRONTOS = mapOf(
+    "planejadoVsRealizado" to "Planejado x Realizado",
+    "custoHaPorFonte" to "Custo por hectare, por fonte",
+    "realizadoSafra" to "Realizado Safra",
+    "pagoFinanceiro" to "Pago Financeiro",
+    "pagoEfetivo" to "Pago efetivo",
+    "areaHa" to "Área",
+    "financeiroDiretoHa" to "Financeiro direto/ha",
+    "financeiroIndiretoHa" to "Financeiro indireto/ha",
+    "frotaHa" to "Frota/ha",
+    "safraHa" to "Safra/ha",
+    "arrendamentoHa" to "Arrendamento/ha",
+)
+
 private fun tituloSecao(chave: String): String {
+    TITULOS_PRONTOS[chave]?.let { return it }
     val comEspacos = chave.replace(Regex("([a-z0-9])([A-Z])"), "$1 $2")
     val palavras = comEspacos.split(" ").map { palavra ->
         val capitalizada = palavra.replaceFirstChar { it.uppercase() }
@@ -299,7 +315,9 @@ private fun valorParaTexto(campo: String, el: JsonElement): String = when (el) {
                 numero != null && (campoMin.contains("percentual") || campoMin.contains("pct")) ->
                     "${String.format(java.util.Locale("pt", "BR"), "%.1f", numero)}%"
                 numero != null && CAMPOS_MOEDA.any { campoMin.contains(it) } -> formatarMoedaBr(numero)
-                numero != null -> texto
+                numero != null && campoMin.startsWith("area") -> String.format(java.util.Locale("pt", "BR"), "%,.0f ha", numero)
+                    numero != null && texto.contains('.') -> java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { maximumFractionDigits = 2 }.format(numero)
+                    numero != null -> texto
                 else -> com.bragro.mobile.ui.domain.exibirTexto(texto) // v285 (mockup v359 item 3) -- sem caixa alta
             }
         }
@@ -396,52 +414,34 @@ private fun AnalisesCategoryTabs(blocks: List<AnalisesBlockSpec>, modifier: Modi
     com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier) { i -> blocks[i].content() }
 }
 
+/** Campos que servem de nome do bloco interno, na ordem de preferência. */
+private val CAMPOS_NOME = listOf("label", "farmName", "noContrato", "item", "origem", "setor", "frota", "local", "talhao", "colaborador", "nome", "categoria", "fazenda")
+
 @Composable
 private fun ObjetoCard(obj: JsonObject) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            // Campo "label" tratado à parte -- pedido do usuário ("tem uma
-            // palavra escrita label, substitua"): é o nome técnico que a
-            // API usa pra identificar o item (ex.: "Safra 23/24 · Soja ·
-            // Fazenda X", ver lib/services/analises.ts no site), sem
-            // nenhum significado pro usuário final. Antes aparecia
-            // literalmente "label: <valor>" na tela; agora vira o título do
-            // card, sem o nome do campo na frente.
-            obj["label"]?.let { labelValor ->
-                Text(valorParaTexto("label", labelValor), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-            }
-            obj.entries.forEach { (campo, valor) ->
-                if (campo == "label") return@forEach
-                // v37 -- rótulo e valor na mesma linha só se couberem inteiros.
-                com.bragro.mobile.ui.domain.RotuloValorLinha(
-                    rotulo = tituloCampo(campo),
-                    valor = valorParaTexto(campo, valor),
-                )
-            }
+    val nome = CAMPOS_NOME.firstOrNull { c -> (obj[c] as? JsonPrimitive)?.content?.isNotBlank() == true && obj[c] !is JsonNull }
+    com.bragro.mobile.ui.domain.BlocoInterno(espaco = 5.dp) {
+        if (nome != null) com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(obj.strOf(nome), nome == "farmName"), tamanho = 13.5f)
+        obj.entries.forEach { (campo, valor) ->
+            if (campo != nome) com.bragro.mobile.ui.domain.LinhaValor(tituloCampo(campo), valorParaTexto(campo, valor))
         }
     }
 }
 
 @Composable
 private fun SecaoAnalise(chave: String, valor: JsonElement) {
-    // v36 -- todos os tópicos entram recolhidos; cada um abre pelo canto curvo
-    // na borda inferior direita do próprio bloco.
-    var aberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            com.bragro.mobile.ui.domain.TituloRecolhivel(tituloSecao(chave), aberto) { aberto = !aberto }
+    // v580 (mockup aprovado, tela 4) -- um contorno só, itens em blocos internos; tocar no título recolhe.
+    var aberto by androidx.compose.runtime.saveable.rememberSaveable(chave) { mutableStateOf(true) }
+    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.bragro.mobile.ui.domain.TituloBloco(tituloSecao(chave), Modifier.clickable { aberto = !aberto })
             if (aberto) when (valor) {
                 is JsonArray -> {
-                    if (valor.isEmpty()) {
-                        Text("Sem dados.", style = MaterialTheme.typography.bodySmall)
-                    } else {
-                        valor.forEach { item ->
-                            if (item is JsonObject) ObjetoCard(item)
-                        }
-                    }
+                    if (valor.isEmpty()) Text("Sem dados.", style = MaterialTheme.typography.bodySmall)
+                    else valor.forEach { item -> if (item is JsonObject) ObjetoCard(item) }
                 }
                 is JsonObject -> ObjetoCard(valor)
-                else -> Text(valorParaTexto(chave, valor), style = MaterialTheme.typography.bodySmall)
+                else -> com.bragro.mobile.ui.domain.LinhaValor(tituloSecao(chave), valorParaTexto(chave, valor))
             }
         }
     }
@@ -617,7 +617,7 @@ private fun AnalisesGraficosBlock(data: JsonObject, naJanela: Boolean = false) {
                             HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
                             // v62 -- recolhido como os outros gráficos (abre ao tocar).
                             com.bragro.mobile.ui.domain.BlocoGraficoBarras(
-                                titulo = "Custo/ha por Fazenda — fonte por fonte",
+                                titulo = "Custo por hectare, por fonte",
                                 categorias = custoHaExibido.map { it.farmName },
                                 series = listOf(
                                     "Financeiro direto" to custoHaExibido.map { it.financeiroDiretoHa },
@@ -629,7 +629,7 @@ private fun AnalisesGraficosBlock(data: JsonObject, naJanela: Boolean = false) {
                                 isMoney = true,
                             ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                com.bragro.mobile.ui.domain.TituloGraficoComDica("Custo/ha por Fazenda — fonte por fonte", "Origem do custo/ha por fazenda. Soma maior que o DRE, que só conta o Financeiro.")
+                                com.bragro.mobile.ui.domain.TituloGraficoComDica("Custo por hectare, por fonte", "Origem do custo/ha por fazenda. Soma maior que o DRE, que só conta o Financeiro.")
                                 Spacer(modifier = Modifier.height(4.dp))
                                 // v271 (site v315/v316) -- traço verde, opções à esquerda.
                                 com.bragro.mobile.ui.domain.TracoOpcoes(
@@ -844,7 +844,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
 
                     Column {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Análises cruzadas", color = MaterialTheme.colorScheme.onSurface)
+                        Text("Análises", color = MaterialTheme.colorScheme.onSurface)
                     }
                 
                     }
@@ -866,10 +866,10 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
         val temRegistros = data != null && data.entries.isNotEmpty()
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp), /* v469 -- margens padrão */
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (data != null) item(key = "painel") {
+            if (!com.bragro.mobile.ui.domain.MONITORAMENTO_DESLIGADO && data != null) item(key = "painel") {
                 val pvr = data.arrOf("planejadoVsRealizado")
                 val orcado = pvr.sumOf { it.numOf("orcado") }
                 val realizado = pvr.sumOf { it.numOf("realizadoSafra") }
@@ -973,7 +973,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                     // pedido do usuário ("análises coloque filtro cultura,
                     // dividindo a mesma linha com o filtro safra, blocos
                     // separados"), mesmo padrão do DRE (DreScreen.kt).
-                    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { // v478 (mockup 13) -- filtros num bloco só, largura toda // v283 (mockup v355) -- bloco estreito à direita
+                    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) { // v478 (mockup 13) -- filtros num bloco só, largura toda // v283 (mockup v355) -- bloco estreito à direita
                     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterDropdown("Safra", safra, safrasDisponiveis) { viewModel.setSafra(it) }
                         FilterDropdown("Cultura", cultura, culturasDisponiveis) { viewModel.setCultura(it) }
@@ -1000,7 +1000,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                     RecordTableRow(columns = ANALISES_EXPORT_COLUMNS, record = linhas[i], domainId = "", hScroll = tableHScroll)
                 }
             } else {
-                item(key = "lanc-header") {
+                if (false) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "lanc-header") {
                     com.bragro.mobile.ui.domain.CabecalhoLancamentos(
                         total = data.entries.size,
                         aberto = contentExpanded,
@@ -1009,9 +1009,6 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                 }
                 if (contentExpanded) data.entries.forEachIndexed { index, (chave, valor) ->
                     item(key = chave) { SecaoAnalise(chave, valor) }
-                    if (index < data.entries.size - 1) {
-                        item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
-                    }
                 }
             }
         }
@@ -1022,7 +1019,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                 properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
                 title = { com.bragro.mobile.ui.domain.TituloJanela("Gráficos · Análises", onFechar = { graficosOpen = false }) }, // v276 (mockup v333) -- ✕ no título
                 text = {
-                    Column(modifier = Modifier.heightIn(max = 600.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    Column(modifier = Modifier.heightIn(max = 600.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                         AnalisesGraficosBlock(data, naJanela = true)
                     }
                 },

@@ -1,5 +1,8 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,11 +83,11 @@ fun PastosCurraisBloco() {
         }
     }
     val d = dados
-    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Pastos e currais", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                IconButton(onClick = { cadastroAberto = true }) {
+                Text("Pastos e currais", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                IconButton(onClick = { cadastroAberto = true }, modifier = Modifier.size(30.dp)) {
                     IconeNegrito(Icons.Outlined.Fence /* v487 (item 2) -- cerca no lugar do lápis */, contentDescription = "Cadastro de piquetes e currais", tint = MaterialTheme.colorScheme.primary, size = 20.dp)
                 }
             }
@@ -95,12 +98,9 @@ fun PastosCurraisBloco() {
                 if (pastos.isEmpty()) Text("Nenhum piquete ou curral cadastrado.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 pastos.take(8).forEach { el ->
                     val p = el.jsonObject
-                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(p.txt("nome") ?: "—", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            p.txt("detalhe")?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        }
-                        Text("${br(p.num("cabecas") ?: 0.0)} cab.", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    BlocoInterno(espaco = 2.dp) {
+                        LinhaValor(p.txt("nome") ?: "—", "${br(p.num("cabecas") ?: 0.0)} cab.", tamanho = 13.5f)
+                        p.txt("detalhe")?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     }
                 }
                 val custos = d["custos"]?.jsonArray.orEmpty().map { it.jsonObject }
@@ -116,12 +116,9 @@ fun PastosCurraisBloco() {
                     Text(custos.filter { (it.num("valor") ?: 0.0) > 0 }.joinToString(" · ") { "${it.txt("rotulo")} ${reais(it.num("valor") ?: 0.0)}" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val manejos = d["manejos"]?.jsonArray.orEmpty()
-                Text("Manejos nos próximos 30 dias: ${manejos.size}", style = MaterialTheme.typography.labelMedium)
-                manejos.take(3).forEach { m -> Text("• ${m.jsonObject.txt("texto") ?: ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                    Indicador("Peso médio", d.num("pesoMedio")?.let { "${br(it)} kg" } ?: "—", Modifier.weight(1f))
-                    Indicador("Prenhez", "${br(d.num("prenhes") ?: 0.0)} cab.", Modifier.weight(1f))
-                }
+                LinhaValor("Manejos nos próximos 30 dias", "${manejos.size}")
+                manejos.take(3).forEach { m -> Text(m.jsonObject.txt("texto") ?: "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                GradeValores(listOf("Peso médio" to (d.num("pesoMedio")?.let { "${br(it)} kg" } ?: "—"), "Prenhez" to "${br(d.num("prenhes") ?: 0.0)} cab."), colunas = 2, emBlocos = true, espaco = 10.dp)
             }
         }
     }
@@ -129,16 +126,6 @@ fun PastosCurraisBloco() {
         cadastroAberto = false
         if (mudou) recarga++ else context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean(PULADO, true).apply()
     })
-}
-
-@Composable
-private fun Indicador(rotulo: String, valor: String, modifier: Modifier) {
-    com.bragro.mobile.ui.theme.Card(modifier = modifier) {
-        Column(Modifier.padding(10.dp)) {
-            Text(rotulo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        }
-    }
 }
 
 private class PiqueteEdit(nome: String = "", tipo: String = "PIQUETE", areaHa: String = "", capacidade: String = "", forrageira: String = "", val original: String? = null, fazenda: String = "", local: String = "") {
@@ -194,17 +181,17 @@ fun PiquetesDialog(onFechar: (mudou: Boolean) -> Unit) {
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
         title = {
             TituloJanela("Piquetes e currais", onFechar = { onFechar(mudou) }, dica = "Cada piquete ou curral vira opção nos lançamentos da Pecuária.") {
-                IconButton(onClick = { itens.add(PiqueteEdit()) }) { IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar", tint = MaterialTheme.colorScheme.primary, size = 22.dp) }
+                IconButton(onClick = { itens.add(PiqueteEdit()) }) { IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar", tint = MaterialTheme.colorScheme.primary, size = 22.dp) }
                 IconButton(onClick = { salvar() }, enabled = !busy) { IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.Salvar, contentDescription = "Salvar", tint = MaterialTheme.colorScheme.primary, size = 22.dp) }
             }
         },
         text = {
-            Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (!carregado) Text("Carregando…", style = MaterialTheme.typography.bodySmall)
                 erro?.let { Text(it, color = corAtencao(), style = MaterialTheme.typography.bodySmall) }
                 itens.forEachIndexed { i, p ->
                     com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 // v488 (mockup aprovado, item 9) -- Piquete | Curral em blocos padrão.
                                 Box(Modifier.weight(1f)) {

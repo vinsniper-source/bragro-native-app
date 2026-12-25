@@ -23,16 +23,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.UploadFile
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
@@ -306,9 +306,7 @@ fun PrescricaoNovoScreen(onBack: () -> Unit, viewModel: PrescricaoNovoViewModel 
                     Column(Modifier.padding(start = 20.dp)) {
                         Spacer(modifier = Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            com.bragro.mobile.ui.domain.NovoLancamentoIcone()
-                            Text("Novo · Prescrição", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false)
-                            com.bragro.mobile.ui.theme.DicaInfo("Importa ISO-XML. SHP só no site.")
+                            com.bragro.mobile.ui.domain.TituloDuplo("Novo · Prescrição", maxSp = 19f, dica = "Importa ISO-XML. SHP só no site.") // v580
                         }
                     }
                 } },
@@ -344,7 +342,7 @@ fun PrescricaoNovoScreen(onBack: () -> Unit, viewModel: PrescricaoNovoViewModel 
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { viewModel.reset() }) { Text("Lançar outra") }
-                    OutlinedButton(border = null, onClick = onBack) { Text("Voltar à lista") }
+                    OutlinedButton(onClick = onBack) { Text("Voltar à lista") }
                 }
             }
             return@Scaffold
@@ -353,8 +351,8 @@ fun PrescricaoNovoScreen(onBack: () -> Unit, viewModel: PrescricaoNovoViewModel 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             // v219 -- margem dos dois lados.
-            contentPadding = PaddingValues(horizontal = 44.dp, vertical = 12.dp), // v281 (mockup v342)
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp), // v281 (mockup v342)
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             if (errorMessage != null) {
                 item { Text(errorMessage ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }

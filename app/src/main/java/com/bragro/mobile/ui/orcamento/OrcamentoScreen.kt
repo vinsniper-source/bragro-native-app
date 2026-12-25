@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.orcamento
 
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.RequestQuote
 import android.Manifest
 import android.app.Activity
@@ -29,17 +30,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.TextButton
 import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.SearchableDropdownField
 import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -47,7 +47,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -467,7 +467,7 @@ private fun OrcamentoLinhaCard(
             androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("Item $numero", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 IconButton(onClick = onAdd, modifier = Modifier.size(36.dp)) {
-                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Add, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
+                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar item", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                 }
                 if (showRemove) IconButton(onClick = onRemove, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Outlined.Delete, contentDescription = "Remover item", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(20.dp))
@@ -663,9 +663,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                         Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             // v280 (mockup v339 item 6) -- ícone novo e tracinho antes do título.
-                            com.bragro.mobile.ui.domain.NovoLancamentoIcone()
-                            Text("Novo · Orçamento", color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-                            com.bragro.mobile.ui.theme.DicaInfo("Pendente até a nota ser conciliada no Financeiro.")
+                            com.bragro.mobile.ui.domain.TituloDuplo("Novo · Orçamento", maxSp = 19f, dica = "Pendente até a nota ser conciliada no Financeiro.") // v580
                         }
                     }
                 } },
@@ -714,7 +712,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                 // de verdade (OrcamentoListScreen.kt, aberta antes deste
                 // form pelo FAB "+"), este botão devolve pra ela em vez de
                 // depender só da seta Voltar do topo.
-                OutlinedButton(border = null, onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
                     Text("Voltar para a lista")
                 }
             }
@@ -723,8 +721,8 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 44.dp, vertical = 12.dp), // v281 (mockup v342) -- margem dos formulários
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp), // v281 (mockup v342) -- margem dos formulários
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             if (errorMessage != null) {
                 item { Text(errorMessage ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }

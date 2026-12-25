@@ -34,12 +34,12 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FlightTakeoff
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.SearchableDropdownField
 import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -47,7 +47,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
@@ -287,11 +287,11 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
         val porTipo = records.groupingBy { it.tipoCaptura }.eachCount()
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(28.dp, 4.dp, 28.dp, 80.dp) /* v469 -- margens padrão */,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(18.dp, 4.dp, 18.dp, 80.dp) /* v469 -- margens padrão */,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             run {
-                item(key = "painel") {
+                if (!com.bragro.mobile.ui.domain.MONITORAMENTO_DESLIGADO) item(key = "painel") {
                     val fotosVideos = (porTipo["FOTO_AEREA"] ?: 0) + (porTipo["VIDEO"] ?: 0)
                     com.bragro.mobile.ui.domain.PainelMonitoramento(
                         com.bragro.mobile.ui.domain.PainelModulo(
@@ -334,9 +334,9 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
                                 onClick = { tipoMenu = true },
                             )
                             com.bragro.mobile.ui.theme.MenuSuspenso(expanded = tipoMenu, onDismissRequest = { tipoMenu = false }) {
-                                androidx.compose.material3.DropdownMenuItem(text = { Text("Todos os tipos") }, onClick = { tipoFiltro = null; tipoMenu = false })
+                                com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text("Todos os tipos") }, onClick = { tipoFiltro = null; tipoMenu = false })
                                 TIPOS_CAPTURA.forEach { (v, rotulo) ->
-                                    androidx.compose.material3.DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(rotulo)) }, onClick = { tipoFiltro = v; tipoMenu = false; lancAberto = true })
+                                    com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(rotulo)) }, onClick = { tipoFiltro = v; tipoMenu = false; lancAberto = true })
                                 }
                             }
                         }
@@ -367,7 +367,7 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
                     },
                 )
             }
-            item(key = "lanc-header") {
+            if (false) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "lanc-header") {
                 com.bragro.mobile.ui.domain.CabecalhoLancamentos(
                     total = filtrados.size,
                     aberto = lancAberto,
@@ -390,7 +390,7 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
             // v278 (mockup v337) -- regra das janelas (ícones no título, ⓘ).
             text = {
                 androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalJanelaIntegracao provides com.bragro.mobile.ui.domain.JanelaIntegracao("Prestadora") { showPrestadora = false }) {
-                Column(modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                Column(modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                     ProviderIntegrationCard(
                         providers = listOf("DJI Cloud", "DJI Terra", "Outro", "Pix4Dfields", "XAG One"),
                         descricao = "Lançamento manual. Automático depende do fabricante.",
@@ -433,42 +433,27 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
 
 @Composable
 private fun DroneRecordCard(record: DroneRecordDto) {
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Column(modifier = Modifier.padding(12.dp)) {
+    val br = java.util.Locale("pt", "BR")
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val tipoLabel = TIPOS_CAPTURA.firstOrNull { it.first == record.tipoCaptura }?.second ?: record.tipoCaptura
-            // Ícone + título -- achado real da re-auditoria (usuário: "faltam
-            // os ícones nos dois módulos"): diferente de FieldView (que já
-            // tinha ícone+label em TalhaoStatusList/MaquinaStatusList/
-            // BoundariesList), este card do Drone era só texto solto, sem
-            // NENHUM ícone -- a auditoria anterior tinha checado só o FAB/
-            // botão de anexo e concluído (errado) que o módulo já estava OK.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(com.bragro.mobile.ui.domain.IconesVazados.FlightTakeoff, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp))
-                Text(tipoLabel, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                // v140 -- registro vindo da DJI (FlightHub 2 ou SmartFarm).
-                if (record.storagePath.startsWith("flighthub:") || record.storagePath.startsWith("smartfarm:")) {
-                    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) {
-                        Text("DJI", style = MaterialTheme.typography.labelSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+            com.bragro.mobile.ui.domain.TituloBloco(tipoLabel) {
+                if (record.storagePath.startsWith("flighthub:") || record.storagePath.startsWith("smartfarm:")) Text("DJI", style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                record.publicUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                    val ctx = LocalContext.current
+                    androidx.compose.material3.IconButton(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } }, modifier = Modifier.size(30.dp)) {
+                        com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.OpenInNew, contentDescription = "Abrir arquivo", tint = MaterialTheme.colorScheme.onSurface, size = 18.dp)
                     }
                 }
             }
-            Text(isoDateOnlyDrone(record.data), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            record.talhao?.let { Text("Talhão: ${com.bragro.mobile.ui.domain.exibirTexto(it, true)}", style = MaterialTheme.typography.bodySmall) }
-            record.piloto?.let { Text("Piloto: ${com.bragro.mobile.ui.domain.exibirTexto(it, true)}", style = MaterialTheme.typography.bodySmall) }
-            record.altitude?.let { Text("Altitude: ${"%,.1f".format(java.util.Locale("pt", "BR"), it)} m", style = MaterialTheme.typography.bodySmall) }
-            record.areaCoberta?.let { Text("Área coberta: ${"%,.2f".format(java.util.Locale("pt", "BR"), it)} ha", style = MaterialTheme.typography.bodySmall) }
-            record.observacoes?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            // "Abrir arquivo" (igual ao card da plataforma).
-            record.publicUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                val ctx = LocalContext.current
-                androidx.compose.material3.TextButton(
-                    onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } },
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
-                    Text("Abrir arquivo")
-                }
+            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 5.dp) {
+                com.bragro.mobile.ui.domain.LinhaValor("Data", isoDateOnlyDrone(record.data))
+                record.talhao?.takeIf { it.isNotBlank() }?.let { com.bragro.mobile.ui.domain.LinhaValor("Talhão", com.bragro.mobile.ui.domain.exibirTexto(it, true)) }
+                record.piloto?.takeIf { it.isNotBlank() }?.let { com.bragro.mobile.ui.domain.LinhaValor("Piloto", com.bragro.mobile.ui.domain.exibirTexto(it, true)) }
+                record.altitude?.let { com.bragro.mobile.ui.domain.LinhaValor("Altitude", "${"%,.1f".format(br, it)} m") }
+                record.areaCoberta?.let { com.bragro.mobile.ui.domain.LinhaValor("Área coberta", "${"%,.2f".format(br, it)} ha") }
             }
+            record.observacoes?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
@@ -516,8 +501,7 @@ private fun NovoDroneRegistroDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // v275 (mockup v330) -- título numa linha; anexo, ✓ e ✕ na primeira linha.
-                com.bragro.mobile.ui.domain.NovoLancamentoIcone() // v281 -- "Novo" vira o ícone
-                Text("Novo · Voo", modifier = Modifier.weight(1f), maxLines = 1, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                com.bragro.mobile.ui.domain.TituloDuplo("Novo · Drone · Voo", modifier = Modifier.weight(1f)) // v580 -- título inteiro (antes cortava: "Novo ·")
                 IconButton(onClick = { filePicker.launch(arrayOf("image/*", "video/*")) }) {
                     com.bragro.mobile.ui.domain.IconeNegrito( // v285 (mockup v359 item 9) -- negrito
                         Icons.Outlined.AttachFile,
@@ -557,8 +541,8 @@ private fun NovoDroneRegistroDialog(
         },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 10.dp), // v580 -- último campo inteiro
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 // v220 (mockup aprovado) -- clipe do arquivo na altura da palavra "Data".
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {

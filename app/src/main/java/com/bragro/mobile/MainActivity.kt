@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.background
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
@@ -80,13 +80,11 @@ class MainActivity : ComponentActivity() {
         // v488 (mockup aprovado) -- a faixa branca do teclado continuava: a barra de status agora fica
         // SEMPRE visível, com relógio e bateria sobre a cor do app (statusBarsPadding no conteúdo).
         // Como ela nunca some nem volta, não sobra faixa.
-        WindowInsetsControllerCompat(window, window.decorView).let { c ->
-            c.show(WindowInsetsCompat.Type.statusBars())
-            // v487 (mockup aprovado, item 3) -- BEHAVIOR_DEFAULT: quando o teclado traz a barra de volta,
-            // ela volta "normal" (transparente sobre a cor do app), e não "temporária" com o véu branco
-            // que o Android põe por cima. O listener abaixo a esconde de novo quando o teclado fecha.
-            c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
-        }
+        // v580 (mockup aprovado) -- barra do Android ESCONDIDA de novo e SEM espaço reservado para ela:
+        // logo, título e ícones sobem. O respiro de 16 dp do cabeçalho continua sendo a folga para a
+        // câmera da tela; se o teclado trouxer a barra de volta, ela aparece transparente nessa folga
+        // (nada muda de lugar, então não há faixa branca). Arrastar do topo mostra a hora por instantes.
+        esconderBarraStatus()
         // v55 -- Android 13+: pede uma vez a permissão de notificação, para
         // os alertas da fazenda aparecerem com o app fechado.
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
@@ -131,7 +129,7 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.foundation.layout.Box(
                         Modifier.fillMaxSize()
                             .background(fundoJanela)
-                            .statusBarsPadding() // v488 -- conteúdo abaixo da barra de status (sempre visível)
+                            .consumeWindowInsets(WindowInsets.statusBars) // v580 -- a barra não empurra o conteúdo
                             .imePadding(),
                     ) {
                         BRAgroNavHost()
@@ -164,6 +162,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** v580 -- esconde a barra de status (hora, bateria, avisos do Android). */
+    private fun esconderBarraStatus() {
+        WindowInsetsControllerCompat(window, window.decorView).let { c ->
+            c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c.hide(WindowInsetsCompat.Type.statusBars())
+        }
+    }
+
     override fun onStop() {
         super.onStop()
         com.bragro.mobile.ui.seguranca.AppLock.aoSair(this)
@@ -172,6 +178,6 @@ class MainActivity : ComponentActivity() {
     // v436 -- reaplica o "hide" quando a janela recupera o foco (ex.: voltou de outro app).
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        // v488 -- não esconde mais a barra de status (ver onCreate).
+        if (hasFocus) esconderBarraStatus() // v580
     }
 }

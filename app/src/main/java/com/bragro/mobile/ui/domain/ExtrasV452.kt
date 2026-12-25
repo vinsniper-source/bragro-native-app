@@ -16,7 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bragro.mobile.data.repo.ExtrasRepository
 import com.bragro.mobile.ui.i18n.Text
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
@@ -69,41 +70,65 @@ fun CustoTalhaoDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         modifier = Modifier.fillMaxWidth(0.94f),
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
-        title = { TituloJanela("Custo por talhão", onFechar = onDismiss, dica = "Insumos (Safra), máquina (Frota) e mão de obra. Laranja = acima da média.") },
+        title = { TituloJanela("Atividades · Custo por talhão", onFechar = onDismiss, dica = "Insumos (Safra), máquina (Frota) e mão de obra. Laranja = acima da média.") },
         text = {
-            Column(modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (erro != null) Text(erro!!, color = corAtencao(), style = MaterialTheme.typography.bodySmall)
                 val d = dados
                 if (d == null && erro == null) Text("Calculando…", style = MaterialTheme.typography.bodySmall)
                 if (d != null) {
                     val safras = d["safras"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
                     val culturas = d["culturas"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
-                    if (safras.isNotEmpty()) {
+                    // v580 (mockup aprovado, tela 45) -- igual à plataforma: Safra e Cultura lado a lado, tabela em bloco
+                // e os quatro resultados em blocos iguais.
+                if (safras.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                         SearchableDropdownFieldCompat("Safra", d.s("safra") ?: "", safras) { safra = it; cultura = null }
                     }
-                    if (culturas.size > 1) {
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                         SearchableDropdownFieldCompat("Cultura", d.s("cultura") ?: "Todas", listOf("Todas") + culturas) { cultura = if (it == "Todas") null else it }
                     }
-                    val linhas = d["linhas"]?.jsonArray.orEmpty()
-                    if (linhas.isEmpty()) Text("Nenhum lançamento com talhão nesta safra.", style = MaterialTheme.typography.bodySmall)
+                }
+                val linhas = d["linhas"]?.jsonArray.orEmpty()
+                if (linhas.isEmpty()) Text("Nenhum lançamento com talhão nesta safra. Preencha o campo Talhão em Safra e Frota.", style = MaterialTheme.typography.bodySmall)
+                if (linhas.isNotEmpty()) BlocoInterno(recuo = 10.dp, espaco = 7.dp) {
+                    @Composable
+                    fun linha(cels: List<String>, cab: Boolean, corUltima: androidx.compose.ui.graphics.Color) {
+                        val pesos = listOf(1.75f, 0.7f, 1.2f, 0.95f, 0.95f, 0.95f)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            cels.forEachIndexed { i, c ->
+                                Text(
+                                    c, fontSize = if (cab) 11.sp else 12.sp, lineHeight = 15.sp,
+                                    fontWeight = if (cab) FontWeight.Medium else if (i == 0) FontWeight.SemiBold else if (i == 5) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (cab) MaterialTheme.colorScheme.onSurfaceVariant else if (i == 5) corUltima else MaterialTheme.colorScheme.onSurface,
+                                    textAlign = if (i == 0) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End,
+                                    maxLines = if (i == 0) 2 else 1, softWrap = i == 0,
+                                    modifier = Modifier.weight(pesos[i]),
+                                )
+                            }
+                        }
+                    }
+                    linha(listOf("Talhão", "ha", "Insumos", "Máq.", "M.O.", "R$/ha"), true, MaterialTheme.colorScheme.onSurface)
                     linhas.forEach { el ->
                         val l = el.jsonObject
                         val acima = l["acimaDaMedia"]?.jsonPrimitive?.booleanOrNull == true
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text("${l.s("talhao")} · ${moeda(l.d("ha"))} ha", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                Text("Insumos ${moeda(l.d("insumos"))} · Máquina ${moeda(l.d("maquina"))} · M.O. ${moeda(l.d("maoDeObra"))}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Text(if (l.d("ha") > 0) "${moeda(l.d("porHa"))} R$/ha" else "—", fontWeight = FontWeight.Bold, color = if (acima) corAtencao() else MaterialTheme.colorScheme.onSurface)
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                    if (linhas.isNotEmpty()) {
-                        Text("Média ${moeda(d.d("mediaPorHa"))} R$/ha · Total ${reais(d.d("custoTotal"))}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                        d["custoPorSaca"]?.jsonPrimitive?.doubleOrNull?.let { Text("Custo por saca ${reais(it)}", style = MaterialTheme.typography.bodySmall) }
-                        d["equilibrioScHa"]?.jsonPrimitive?.doubleOrNull?.let { Text("Ponto de equilíbrio ${"%.1f".format(it)} sc/ha", style = MaterialTheme.typography.bodySmall) }
+                        LinhaFina()
+                        linha(
+                            listOf(l.s("talhao").orEmpty(), moeda(l.d("ha")), moeda(l.d("insumos")), moeda(l.d("maquina")), moeda(l.d("maoDeObra")), if (l.d("ha") > 0) moeda(l.d("porHa")) else "—"),
+                            false, if (acima) corAtencao() else MaterialTheme.colorScheme.onSurface,
+                        )
                     }
                 }
+                if (linhas.isNotEmpty()) GradeValores(
+                    listOf(
+                        "Média" to "${moeda(d.d("mediaPorHa"))} R$/ha",
+                        "Custo total" to reais(d.d("custoTotal")),
+                        "Custo por saca" to (d["custoPorSaca"]?.jsonPrimitive?.doubleOrNull?.let { reais(it) } ?: "Sem colheita"),
+                        "Ponto de equilíbrio" to (d["equilibrioScHa"]?.jsonPrimitive?.doubleOrNull?.let { "${"%.1f".format(java.util.Locale("pt", "BR"), it)} sc/ha" } ?: "—"),
+                    ),
+                    emBlocos = true, espaco = 10.dp,
+                )
+            }
             }
         },
         confirmButton = {},
@@ -164,7 +189,7 @@ fun RastreioLoteBloco(romaneioId: String) {
                 Text("⬅ Semente: " + listOfNotNull(s.s("item"), s.s("variedade")?.let { "cultivar $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
             }
             Text("➡ Comprador: ${destino?.s("comprador") ?: "—"}" + (destino?.s("contrato")?.let { " · contrato $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(border = null, 
+            OutlinedButton(
                 enabled = !gerando,
                 onClick = {
                     gerando = true
@@ -187,7 +212,7 @@ fun PacoteContadorBotao(safra: String?) {
     var gerando by remember { mutableStateOf(false) }
     var erro by remember { mutableStateOf<String?>(null) }
     Column {
-        OutlinedButton(border = null, 
+        OutlinedButton(
             enabled = !gerando,
             onClick = {
                 gerando = true

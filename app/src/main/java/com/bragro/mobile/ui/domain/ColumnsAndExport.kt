@@ -4,13 +4,14 @@ import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import com.bragro.mobile.ui.i18n.Text
@@ -53,7 +54,7 @@ fun ColumnsPickerButton(allColumns: List<ColumnConfig>, visibleKeys: Set<String>
         // v478 (mockup 11) -- a lista da barra fica aberta para o menu aparecer.
         androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalNaoFecharLista provides true) { LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.ViewColumn, label = "Colunas", active = allColumns.size != visibleKeys.size, onClick = { expanded = true }) }
         com.bragro.mobile.ui.theme.MenuSuspenso(expanded = expanded, onDismissRequest = { expanded = false }) {
-            Box(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+            Box(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                 Column {
                     allColumns.forEach { col ->
                         val checked = visibleKeys.contains(col.key)

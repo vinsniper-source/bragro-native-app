@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -83,11 +83,11 @@ fun TesteEncerradoTela() {
                 }
             }
             if (c.email != null) {
-                OutlinedButton(border = null, onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${c.email}"))) } }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${c.email}"))) } }, modifier = Modifier.fillMaxWidth()) {
                     Text(c.email)
                 }
             }
-            OutlinedButton(border = null, 
+            OutlinedButton(
                 onClick = {
                     scope.launch {
                         runCatching { com.bragro.mobile.data.repo.AuthRepository(context).logout() }

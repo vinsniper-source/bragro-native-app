@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Surface
@@ -150,19 +150,15 @@ fun CertificadoDigitalCard(modifier: Modifier = Modifier, abertoExterno: android
                 )
                 if (tipo != "A3") {
                     // Arquivo (.pfx ou .p12) em bloco, com "Escolher" à direita.
-                    val (corA, fundoA) = com.bragro.mobile.ui.theme.corTomCampo(0)
                     Row(
-                        Modifier.fillMaxWidth().background(com.bragro.mobile.ui.theme.fundoCampo(false), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                        Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.campo3d()).padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text("Arquivo (.pfx ou .p12)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(arquivoNome ?: if (tipo == "A1" && validade.isNotBlank()) "Já enviado" else "Nenhum arquivo", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
-                        TextButton(
-                            onClick = { escolherArquivo.launch(arrayOf("application/x-pkcs12", "application/octet-stream", "*/*")) },
-                            modifier = Modifier.background(fundoA, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
-                        ) { Text("Escolher", color = corA, fontWeight = FontWeight.Bold) }
+                        com.bragro.mobile.ui.theme.Button(onClick = { escolherArquivo.launch(arrayOf("application/x-pkcs12", "application/octet-stream", "*/*")) }) { Text("Escolher") }
                     }
                     OutlinedTextField(
                         value = senha,
@@ -235,7 +231,7 @@ fun CertificadoJanela(onFechar: () -> Unit) {
             )
         },
         text = {
-            androidx.compose.foundation.layout.Column(modifier = androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+            androidx.compose.foundation.layout.Column(modifier = androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                 CertificadoDigitalCard(abertoExterno = certAberto)
             }
         },

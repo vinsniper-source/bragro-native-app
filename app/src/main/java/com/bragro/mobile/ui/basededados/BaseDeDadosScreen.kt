@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.basededados
 
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
 
 import androidx.compose.material.icons.outlined.Map
@@ -45,7 +46,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.outlined.Edit
@@ -56,9 +56,9 @@ import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.SearchableDropdownField
 import com.bragro.mobile.ui.theme.appFieldColors
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -66,7 +66,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -464,8 +464,8 @@ fun BaseDeDadosScreen(
             // bloco de fazendas tem 4 campos por linha (Cultura/TOTAL ha/
             // Cultura 1/ha, depois Cultura 2/ha/lat,lon), cada dp a mais de
             // largura útil ajuda os rótulos a caberem sem elipse.
-            contentPadding = if (modoFazendas) PaddingValues(44.dp, padding.calculateTopPadding() + 4.dp, 44.dp, 24.dp) else PaddingValues(6.dp, padding.calculateTopPadding() + 4.dp, 6.dp, 24.dp), // v277 -- margem lateral no cadastro de fazendas
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = if (modoFazendas) PaddingValues(24.dp, padding.calculateTopPadding() + 4.dp, 24.dp, 26.dp) else PaddingValues(18.dp, padding.calculateTopPadding() + 4.dp, 18.dp, 26.dp), // v277 -- margem lateral no cadastro de fazendas
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (error != null) {
                 item(key = "error") { Text(error!!, color = MaterialTheme.colorScheme.error) }
@@ -1081,7 +1081,7 @@ private fun FarmsCard(
                 enabled = !busy,
             ) { Text("Adicionar") }
             Spacer(Modifier.width(8.dp))
-            OutlinedButton(border = null, onClick = onSync, enabled = !busy) { Text("Sincronizar locais") }
+            OutlinedButton(onClick = onSync, enabled = !busy) { Text("Sincronizar locais") }
         }
         if (busy) CircularProgressIndicator(modifier = Modifier.padding(top = 8.dp))
     }
@@ -1217,13 +1217,13 @@ private fun SectorCard(
                         emptyOptionLabel = null,
                     )
                     Spacer(Modifier.width(8.dp))
-                    IconButton(onClick = { if (newValue.isNotBlank()) { onAddValue(category, newValue.trim()); newValue = "" } }, enabled = !busy && newValue.isNotBlank()) { Icon(Icons.Outlined.Add, contentDescription = "Incluir", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) } // v288 (mockup v370) -- "+" virou ícone verde
+                    IconButton(onClick = { if (newValue.isNotBlank()) { onAddValue(category, newValue.trim()); newValue = "" } }, enabled = !busy && newValue.isNotBlank()) { Icon(Icons.Outlined.AddCircleOutline, contentDescription = "Incluir", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) } // v288 (mockup v370) -- "+" virou ícone verde
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
                     OutlinedTextField(value = newValue, onValueChange = { newValue = it }, label = { Text("Novo valor") }, modifier = Modifier.weight(1f), singleLine = true, colors = appFieldColors())
                     Spacer(Modifier.width(8.dp))
-                    IconButton(onClick = { if (newValue.isNotBlank()) { onAddValue(category, newValue.trim()); newValue = "" } }, enabled = !busy && newValue.isNotBlank()) { Icon(Icons.Outlined.Add, contentDescription = "Incluir", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) } // v288 (mockup v370) -- "+" virou ícone verde
+                    IconButton(onClick = { if (newValue.isNotBlank()) { onAddValue(category, newValue.trim()); newValue = "" } }, enabled = !busy && newValue.isNotBlank()) { Icon(Icons.Outlined.AddCircleOutline, contentDescription = "Incluir", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) } // v288 (mockup v370) -- "+" virou ícone verde
                 }
             }
         }
@@ -1357,7 +1357,7 @@ private fun FazendasCadastro(farms: kotlinx.serialization.json.JsonArray?, busy:
             if (editandoId == id && formEdicao != null) {
                 Column(modifier = Modifier.padding(vertical = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Editar fazenda", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f))
+                        com.bragro.mobile.ui.domain.TituloDuplo("Editar · Fazenda", modifier = Modifier.weight(1f))
                         IconButton(onClick = { if (enviar(formEdicao!!, id, nome)) { editandoId = null; formEdicao = null } }, enabled = !busy) {
                             Icon(com.bragro.mobile.ui.domain.IconesVazados.Salvar, contentDescription = "Salvar", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         }
@@ -1399,9 +1399,9 @@ private fun FazendasCadastro(farms: kotlinx.serialization.json.JsonArray?, busy:
             androidx.compose.material3.HorizontalDivider()
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
-            Text("Nova fazenda", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f))
+            com.bragro.mobile.ui.domain.TituloDuplo("Novo · Fazenda", modifier = Modifier.weight(1f))
             IconButton(onClick = { novas.add(FormFazenda()) }) {
-                Icon(Icons.Outlined.Add, contentDescription = "Adicionar outra fazenda", modifier = Modifier.size(20.dp))
+                Icon(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar outra fazenda", modifier = Modifier.size(20.dp))
             }
             IconButton(
                 onClick = {
@@ -1420,7 +1420,7 @@ private fun FazendasCadastro(farms: kotlinx.serialization.json.JsonArray?, busy:
             if (i > 0) {
                 androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Nova fazenda ${i + 1}", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text("Fazenda ${i + 1}", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     IconButton(onClick = { novas.removeAt(i) }) {
                         Icon(Icons.Outlined.Delete, contentDescription = "Excluir este bloco", tint = laranja, modifier = Modifier.size(20.dp))
                     }

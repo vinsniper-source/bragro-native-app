@@ -19,10 +19,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
-import androidx.compose.material3.Button
+import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.bragro.mobile.ui.theme.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -217,7 +217,7 @@ fun PixCobrancaDialog(cobrancaId: String, onDismiss: () -> Unit) {
                         cm?.setPrimaryClip(ClipData.newPlainText("Pix", p.codigo))
                         Toast.makeText(context, "Código Pix copiado", Toast.LENGTH_SHORT).show()
                     }) { Text("Copiar código") }
-                    OutlinedButton(border = null, onClick = {
+                    OutlinedButton(onClick = {
                         val texto = "Pix ${brl(p.valor ?: 0.0)} — ${p.descricao.orEmpty()}" +
                             (dataBr(p.vencimento)?.let { " (vence $it)" } ?: "") +
                             "\n\nPix copia e cola:\n${p.codigo}"
@@ -297,7 +297,7 @@ fun PixConfigDialog(onDismiss: () -> Unit) {
                             com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.SwapHoriz, contentDescription = "Trocar tipo da chave", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp)
                         }
                         com.bragro.mobile.ui.theme.MenuSuspenso(expanded = tipoAberto, onDismissRequest = { tipoAberto = false }) {
-                            TIPOS_PIX.forEach { t -> androidx.compose.material3.DropdownMenuItem(text = { Text(t) }, onClick = { tipo = t; tipoAberto = false }) }
+                            TIPOS_PIX.forEach { t -> com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text(t) }, onClick = { tipo = t; tipoAberto = false }) }
                         }
                     }
                     com.bragro.mobile.ui.theme.LinhaTextField(value = chave, onValueChange = { chave = it }, label = { Text("Chave") }, singleLine = true, modifier = Modifier.fillMaxWidth())
