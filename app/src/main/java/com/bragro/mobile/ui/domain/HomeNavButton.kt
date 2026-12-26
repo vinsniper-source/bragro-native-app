@@ -3,7 +3,7 @@ package com.bragro.mobile.ui.domain
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -29,6 +29,6 @@ fun HomeNavButton() {
 fun BackNavButton() {
     val dispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     IconButton(onClick = { dispatcher?.onBackPressed() }) {
-        IconeNegrito(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar", tint = MaterialTheme.colorScheme.onSurface, size = 27.dp)
+        IconeNegrito(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar", tint = MaterialTheme.colorScheme.onSurface, size = 24.dp)
     }
 }

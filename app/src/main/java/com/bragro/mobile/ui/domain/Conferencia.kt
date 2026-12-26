@@ -210,7 +210,7 @@ fun ConferenciaCard(
         androidx.compose.foundation.layout.Row(M.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(if (problemas.isEmpty()) "Cadastro conferido — nada a corrigir" else "${problemas.size} registro(s) para corrigir", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 13.sp, modifier = M.weight(1f))
             if (corrigiveis.isNotEmpty()) androidx.compose.material3.TextButton(onClick = { confirmar = true }) { Text("Corrigir todos (${corrigiveis.size})", fontSize = 12.sp) }
-            androidx.compose.material3.IconButton(onClick = onFechar) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Fechar") }
+            androidx.compose.material3.IconButton(onClick = onFechar) { com.bragro.mobile.ui.theme.IconeForte(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Fechar") }
         }
         problemas.entries.take(60).forEach { (id, ps) ->
             androidx.compose.material3.HorizontalDivider(color = cs.outlineVariant)

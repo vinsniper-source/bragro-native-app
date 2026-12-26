@@ -23,13 +23,13 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.OutlinedButton
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -263,7 +263,6 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -272,15 +271,13 @@ fun CsvImportScreen(onBack: () -> Unit, viewModel: CsvImportViewModel = viewMode
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Text("Migração de Dados (CSV)", maxLines = 1, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                 
                     }
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { Column {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        com.bragro.mobile.ui.domain.HomeNavButton()
+                        /* v582 -- sem casinha no topo */
                     } } },
             )
         },

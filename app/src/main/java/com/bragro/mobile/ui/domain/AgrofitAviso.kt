@@ -16,7 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.operacoes
 
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.CheckCircle
 
 import androidx.compose.ui.draw.drawBehind
@@ -58,14 +59,14 @@ import com.bragro.mobile.ui.domain.formatMoneyValue
 import com.bragro.mobile.ui.domain.isStatusLikeColumn
 import com.bragro.mobile.ui.theme.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -364,8 +365,16 @@ private fun ItemOperacao(ev: com.bragro.mobile.data.model.OperacaoTimelineItemDa
         ) {
             if (revisado) com.bragro.mobile.ui.domain.SeloIcone("Revisada", "ok")
             else if (pendenteRevisao) com.bragro.mobile.ui.theme.IconeBalao("Pendente de revisão") { com.bragro.mobile.ui.domain.IconeStatus(1, descricao = "Pendente de revisão") }
-            if (!colheita) Text(fmtMoney(ev.realizado), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1)
-            else com.bragro.mobile.ui.domain.StatusBadge(ev.situacao)
+            // v582 (mockup aprovado, 15 cabeçalho) -- Revisar e Editar são ícones aqui em cima.
+            if (aberto) {
+                androidx.compose.material3.IconButton(onClick = { onReview(ev.id, dominio) }, modifier = Modifier.size(32.dp)) {
+                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Checklist, contentDescription = "Marcar como revisada", tint = MaterialTheme.colorScheme.primary, size = 19.dp)
+                }
+                androidx.compose.material3.IconButton(onClick = { onEditRecord(dominio, ev.id) }, modifier = Modifier.size(32.dp)) {
+                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.onSurface, size = 18.dp)
+                }
+            } else if (!colheita) Text(fmtMoney(ev.realizado), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1)
+            if (colheita) com.bragro.mobile.ui.domain.StatusBadge(ev.situacao)
         }
         if (colheita) {
             Text(
@@ -383,15 +392,12 @@ private fun ItemOperacao(ev: com.bragro.mobile.data.model.OperacaoTimelineItemDa
             com.bragro.mobile.ui.domain.LinhaValor("Produção", ev.producao?.let { "${fmtNum0(it)} ${ev.unidadeProducao ?: ""}" } ?: "—", tamanho = 12.5f)
             com.bragro.mobile.ui.domain.LinhaValor("Produtividade", ev.produtividade?.let { "${fmtNum1(it)} ${ev.unidadeProducao ?: ""}/ha" } ?: "—", tamanho = 12.5f)
         } else {
+            com.bragro.mobile.ui.domain.LinhaValor("Valor", fmtMoney(ev.realizado), tamanho = 12.5f)
             com.bragro.mobile.ui.domain.LinhaValor("Área utilizada", (ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—") + (ev.pctFazenda?.let { " · ${fmtNum1(it)}%" } ?: ""), tamanho = 12.5f)
             com.bragro.mobile.ui.domain.LinhaValor("Dose/ha", ev.dosePorHa?.let { "${fmtNum(it)} ${ev.unidade?.lowercase() ?: ""}/ha" } ?: "—", tamanho = 12.5f)
             com.bragro.mobile.ui.domain.LinhaValor("Custo/ha", ev.custoHa?.let { fmtMoney(it) } ?: "—", tamanho = 12.5f)
             com.bragro.mobile.ui.domain.LinhaValor("Orçado", fmtMoney(ev.planejado), tamanho = 12.5f)
             com.bragro.mobile.ui.domain.LinhaValor("Desvio", ev.variacaoPct?.let { if (abs(it) <= ACIMA_LIMITE) "Dentro" else fmtPct(it) } ?: "—", tamanho = 12.5f)
-        }
-        com.bragro.mobile.ui.domain.BotaoBloco("Revisar e editar", Icons.Outlined.CheckCircle, Modifier.padding(top = 4.dp)) {
-            onReview(ev.id, dominio)
-            onEditRecord(dominio, ev.id)
         }
     }
 }
@@ -417,6 +423,8 @@ private fun OperacaoCard(
     // v285 (mockup v359 item 7) -- filtros comuns a todas as fazendas: o bloco
     // aparece uma vez só (no primeiro cartão) e vale para todos.
     filtros: FiltrosOperacao = remember(op.chave) { FiltrosOperacao() },
+    ordemSeta: androidx.compose.runtime.MutableState<Boolean> = remember { mutableStateOf(false) },
+    primeira: Boolean = false,
 ) {
     var etapa by filtros::etapa
     var atividade by filtros::atividade
@@ -440,6 +448,7 @@ private fun OperacaoCard(
             }
         }
         .filter { it.second.isNotEmpty() }
+        .let { if (ordemSeta.value) it.reversed() else it } // v582 -- ordem das fases, ou ao contrário
 
     // Layout v7: o monitoramento da fazenda fica num bloco próprio (borda
     // verde, cartões 3 por linha) e as atividades vêm abaixo, depois de uma
@@ -529,7 +538,7 @@ private fun OperacaoCard(
                 val ordem = (atividades.indexOf(a) + 1).toString().padStart(2, '0')
                 val semEquipe = equipe.all { it.first == "Não lançado" }
                 val nFin = lista.count { it.situacao == "FINALIZADO" }
-                com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
+                com.bragro.mobile.ui.domain.ComSeta(primeira && pos == 0, ordemSeta) { com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.fillMaxWidth().clickable { cardsFechados[a] = aberto }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             com.bragro.mobile.ui.domain.TituloBloco("$ordem · ${tituloAtividade(a)}") {
@@ -581,7 +590,7 @@ private fun OperacaoCard(
                             }
                         }
                     }
-                }
+                } }
             }
 
                 // Financeiro e estoque da fazenda
@@ -716,6 +725,7 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
     var filtrosVisiveis by remember { mutableStateOf(false) }
     val filtrosOperacaoComuns = remember { FiltrosOperacao() } // v285
     var atividadesVisiveis by remember { mutableStateOf(true) }
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("operacoes") // v582
     val tableHScroll = remember { androidx.compose.foundation.ScrollState(0) }
     // Setinha de recolher removida do cabeçalho -- pedido do usuário
     // (imagem do próprio cabeçalho de Operações: "retire a setinha do
@@ -734,7 +744,6 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -743,7 +752,6 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Text("Operações", color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Clip)
                     }
                 
@@ -751,12 +759,10 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                         // v486 (mockup aprovado, item 18) -- o período saiu do topo: virou blocos abaixo do título.
                         // v488 (mockup aprovado, item 15) -- Atividades sobe para o topo (fora da lista suspensa).
                         Column {
-                            Spacer(Modifier.height(16.dp))
                             com.bragro.mobile.ui.domain.AtalhoTopo(com.bragro.mobile.ui.domain.IconesVazados.ViewList, "Lista", cor = MaterialTheme.colorScheme.primary, ativo = atividadesVisiveis) { atividadesVisiveis = !atividadesVisiveis }
                         }
                     }
@@ -860,6 +866,8 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
                             revisados = revisados,
                             onReview = { id, dominio -> viewModel.marcarRevisado(id, dominio) },
                             onEditRecord = onEditRecord,
+                            ordemSeta = ordem,
+                            primeira = op.chave == operacoes.first().chave,
                         )
                     }
                 }

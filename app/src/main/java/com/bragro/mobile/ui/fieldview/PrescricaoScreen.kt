@@ -1,5 +1,10 @@
 package com.bragro.mobile.ui.fieldview
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
+import com.bragro.mobile.ui.domain.porData
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.KeyboardDoubleArrowDown
@@ -32,13 +37,13 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material.icons.outlined.Info
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -259,30 +264,14 @@ fun PrescricaoScreen(onBack: () -> Unit, onNovo: () -> Unit = {}, viewModel: Pre
     }
     val carregando by viewModel.carregando
     val erro by viewModel.erro
-    val prescricoes by viewModel.prescricoes
+    val prescricoesTodas by viewModel.prescricoes
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("prescricao", padrao = true) // v582
+    val prescricoes = remember(prescricoesTodas, ordem.value) { prescricoesTodas.porData(ordem.value) { it.criadoEm } }
     val offline by viewModel.offline
     val exportandoId by viewModel.exportandoId
     var expandidoId by remember { mutableStateOf<String?>(null) }
     var erroExportacao by remember { mutableStateOf<String?>(null) }
     var lancAberto by remember { mutableStateOf(true) } // v471 (mockup v502, a) -- registros já aparecem
-    // Item 2 (v34): SHP e ISO-XML saem da barra e viram botões que exportam a
-    // prescrição expandida na lista (toque no cabeçalho para expandir).
-    val exportarExpandida: (Boolean) -> Unit = { iso ->
-        val alvo = prescricoes.firstOrNull { it.id == expandidoId }
-        if (alvo == null) {
-            erroExportacao = "Toque numa prescrição para expandir e exportar."
-        } else if (iso) {
-            viewModel.exportarIsoXml(alvo.id) { xml, erroMsg, filename ->
-                if (xml != null) shareTextFile(context, filename, "application/xml", xml)
-                else erroExportacao = erroMsg
-            }
-        } else {
-            viewModel.exportarShp(alvo.id) { bytes, erroMsg, filename ->
-                if (bytes != null) shareBinaryFile(context, bytes, filename, "application/zip")
-                else erroExportacao = erroMsg
-            }
-        }
-    }
     val imprimir: () -> Unit = {
         val headers = listOf("Nome", "Produto", "Safra", "Cultura", "Talhão", "Taxa mín.", "Taxa média", "Taxa máx.")
         val rows = prescricoes.map {
@@ -303,7 +292,6 @@ fun PrescricaoScreen(onBack: () -> Unit, onNovo: () -> Unit = {}, viewModel: Pre
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -315,9 +303,9 @@ fun PrescricaoScreen(onBack: () -> Unit, onNovo: () -> Unit = {}, viewModel: Pre
                     // v21 -- ícone verde do módulo ao lado do título.
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
-                    Column {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("Prescrição / Taxa Variável", maxLines = 1, overflow = TextOverflow.Clip, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.basicMarquee())
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Prescrição / Taxa Variável", maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 16.5.sp, color = MaterialTheme.colorScheme.onSurface)
+                        com.bragro.mobile.ui.theme.DicaInfo("Quanto aplicar em cada parte do talhão. Toque no ícone de baixar, no bloco, para levar o mapa à máquina.")
                     }
                 
                     }
@@ -327,9 +315,8 @@ fun PrescricaoScreen(onBack: () -> Unit, onNovo: () -> Unit = {}, viewModel: Pre
                 // altura do título nesses módulos"), mesmo padrão dos demais
                 // módulos (ver DomainListScreen.kt).
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
-                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.Map, "Nova prescrição", onClick = onNovo) } /* v283 (mockup v355) -- ícone de prescrição com + elevado */
+                    androidx.compose.foundation.layout.Column { com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.Map, "Nova prescrição", onClick = onNovo) } /* v283 (mockup v355) -- ícone de prescrição com + elevado */
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
                 } },
@@ -379,8 +366,6 @@ fun PrescricaoScreen(onBack: () -> Unit, onNovo: () -> Unit = {}, viewModel: Pre
                             active = lancAberto,
                             onClick = { lancAberto = !lancAberto },
                         )
-                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Download, label = "SHP", onClick = { exportarExpandida(false) })
-                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Description, label = "ISO-XML", onClick = { exportarExpandida(true) })
                     },
                     operacoes = {
                         com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", onClick = { viewModel.carregar() })
@@ -406,11 +391,11 @@ fun PrescricaoScreen(onBack: () -> Unit, onNovo: () -> Unit = {}, viewModel: Pre
                 com.bragro.mobile.ui.domain.CabecalhoLancamentos(total = prescricoes.size, aberto = lancAberto, titulo = "Prescrições") { lancAberto = !lancAberto }
             }
             // v278 (mockup v337) -- sem texto de lista vazia.
-            if (lancAberto) items(prescricoes) { p ->
-                PrescricaoCard(
+            if (lancAberto) items(prescricoes, key = { it.id }) { p ->
+                com.bragro.mobile.ui.domain.ComSeta(p.id == prescricoes.first().id, ordem) { PrescricaoCard(
                     p = p,
-                    expandido = expandidoId == p.id,
-                    onToggle = { expandidoId = if (expandidoId == p.id) null else p.id },
+                    expandido = (expandidoId ?: prescricoes.first().id) == p.id, // o primeiro já vem com o mapa aberto
+                    onToggle = { expandidoId = if ((expandidoId ?: prescricoes.first().id) == p.id) "" else p.id },
                     exportando = exportandoId == p.id,
                     onExportarShp = {
                         viewModel.exportarShp(p.id) { bytes, erroMsg, filename ->
@@ -424,7 +409,7 @@ fun PrescricaoScreen(onBack: () -> Unit, onNovo: () -> Unit = {}, viewModel: Pre
                             else erroExportacao = erroMsg
                         }
                     },
-                )
+                ) }
             }
         }
     }
@@ -450,42 +435,50 @@ private fun PrescricaoCard(
     onExportarShp: () -> Unit = {},
     onExportarIsoXml: () -> Unit = {},
 ) {
+    // v582 (mockup aprovado, item 12) -- redesenho: baixar na linha do título, dados em blocos
+    // internos, mapa com a taxa escrita e legenda, e mínima/média/máxima coloridas.
+    val br = java.util.Locale("pt", "BR")
+    var menuBaixar by remember { mutableStateOf(false) }
+    fun curto(v: Double?): String = when {
+        v == null -> "—"
+        kotlin.math.abs(v) >= 1_000_000 -> "%,.1f mi".format(br, v / 1_000_000)
+        kotlin.math.abs(v) >= 10_000 -> "%,.0f mil".format(br, v / 1_000)
+        v % 1.0 == 0.0 -> "%,.0f".format(br, v)
+        else -> "%,.1f".format(br, v)
+    }
+    val un = p.unidadeTaxa?.trim().orEmpty()
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(com.bragro.mobile.ui.domain.exibirTexto(p.nome), style = MaterialTheme.typography.bodyLarge)
-                    val subtitulo = listOfNotNull(p.produto, p.safra, p.cultura, p.talhao).joinToString(" • ")
-                    if (subtitulo.isNotBlank()) Text(subtitulo, style = MaterialTheme.typography.labelSmall)
-                }
-                // Exportar SHP/ISO-XML (Task #898, paridade com os 2 botões
-                // já existentes no site, onExportarShp/onExportarIsoXml em
-                // prescricao-client.tsx) -- bytes/texto gerados no servidor,
-                // ver PrescricaoViewModel.exportarShp/exportarIsoXml acima.
-                if (exportando) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                }
-                com.bragro.mobile.ui.domain.CantoL(expandido, onClick = onToggle)
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                val unidade = p.unidadeTaxa?.let { " $it" } ?: ""
-                Column {
-                    Text("Taxa mín.", style = MaterialTheme.typography.labelSmall)
-                    Text("${p.taxaMin?.let { "%,.2f".format(java.util.Locale("pt", "BR"), it) } ?: "--"}$unidade", style = MaterialTheme.typography.bodyMedium)
-                }
-                Column {
-                    Text("Taxa média", style = MaterialTheme.typography.labelSmall)
-                    Text("${p.taxaMedia?.let { "%,.2f".format(java.util.Locale("pt", "BR"), it) } ?: "--"}$unidade", style = MaterialTheme.typography.bodyMedium)
-                }
-                Column {
-                    Text("Taxa máx.", style = MaterialTheme.typography.labelSmall)
-                    Text("${p.taxaMax?.let { "%,.2f".format(java.util.Locale("pt", "BR"), it) } ?: "--"}$unidade", style = MaterialTheme.typography.bodyMedium)
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(p.nome), Modifier.clickable { onToggle() }) {
+                if (exportando) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                else androidx.compose.foundation.layout.Box {
+                    androidx.compose.material3.IconButton(onClick = { menuBaixar = true }, modifier = Modifier.size(32.dp)) {
+                        com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Download, contentDescription = "Baixar para a máquina", tint = MaterialTheme.colorScheme.onSurface, size = 19.dp)
+                    }
+                    com.bragro.mobile.ui.theme.MenuSuspenso(expanded = menuBaixar, onDismissRequest = { menuBaixar = false }) {
+                        com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text("Arquivo SHP") }, onClick = { menuBaixar = false; onExportarShp() })
+                        com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text("Arquivo ISO-XML") }, onClick = { menuBaixar = false; onExportarIsoXml() })
+                    }
                 }
             }
+            val dados = listOf("Produto" to p.produto, "Safra" to p.safra, "Cultura" to p.cultura).mapNotNull { (n, v) -> v?.takeIf { it.isNotBlank() }?.let { n to com.bragro.mobile.ui.domain.exibirTexto(it) } }
+            if (dados.isNotEmpty()) com.bragro.mobile.ui.domain.GradeValores(dados, colunas = 3, emBlocos = true)
             if (expandido) {
                 PrescricaoMap(p)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0.0 to "pouco", 0.5 to "médio", 1.0 to "muito").forEach { (t, r) ->
+                        androidx.compose.foundation.layout.Box(Modifier.size(11.dp).background(androidx.compose.ui.graphics.Color(corPorTaxa(t, 0.0, 1.0)), androidx.compose.foundation.shape.RoundedCornerShape(3.dp)))
+                        Text(r, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 8.dp))
+                    }
+                }
             }
+            com.bragro.mobile.ui.domain.GradeValores(
+                listOf("Mínima" to curto(p.taxaMin), "Média" to curto(p.taxaMedia), "Máxima" to curto(p.taxaMax)),
+                colunas = 3, emBlocos = true,
+            ) { n, _ -> when (n) { "Mínima" -> MaterialTheme.colorScheme.primary; "Máxima" -> com.bragro.mobile.ui.domain.corAtencao(); else -> androidx.compose.ui.graphics.Color.Unspecified } }
+            val porHa = Regex("/ ?ha", RegexOption.IGNORE_CASE)
+            val nomeUn = when (un.replace(porHa, "").trim().lowercase()) { "kg" -> "Quilos"; "l" -> "Litros"; "g" -> "Gramas"; "t", "ton" -> "Toneladas"; "sementes", "sem" -> "Sementes"; "sc", "sacas" -> "Sacas"; "plantas" -> "Plantas"; "" -> "Quanto"; else -> un.replace(porHa, "").trim() }
+            Text(if (nomeUn == "Quanto") "Quanto aplicar em cada parte do talhão" else "$nomeUn por hectare em cada parte do talhão", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -504,7 +497,7 @@ private fun PrescricaoMap(p: PrescricaoData) {
         return
     }
     AndroidView(
-        modifier = Modifier.fillMaxWidth().height(280.dp).padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().height(230.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
         factory = { ctx ->
             MapView(ctx).apply {
                 // v491 (plataforma v542) -- mapa comum (satélite só no cadastro de Fazendas).
@@ -528,9 +521,20 @@ private fun PrescricaoMap(p: PrescricaoData) {
                 // bits como Int (com sinal), igual Java faria implicitamente.
                 polygon.setFillColor((cor and 0x00FFFFFF) or 0x8C000000.toInt())
                 mv.overlays.add(polygon)
+                // v582 -- a taxa escrita no meio de cada parte.
+                if (taxa != null && points.isNotEmpty() && zonas.size <= 40) mv.overlays.add(object : org.osmdroid.views.overlay.Overlay() {
+                    private val centro = GeoPoint(points.map { it.latitude }.average(), points.map { it.longitude }.average())
+                    private val tinta = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; textSize = 13f * mv.resources.displayMetrics.scaledDensity; isFakeBoldText = true; color = android.graphics.Color.WHITE; setShadowLayer(4f, 0f, 0f, android.graphics.Color.BLACK) }
+                    private val ponto = android.graphics.Point()
+                    override fun draw(c: android.graphics.Canvas, m: MapView, sombra: Boolean) {
+                        if (sombra) return
+                        m.projection.toPixels(centro, ponto)
+                        c.drawText(if (taxa >= 10_000) "%,.0f mil".format(java.util.Locale("pt", "BR"), taxa / 1000) else "%,.0f".format(java.util.Locale("pt", "BR"), taxa), ponto.x.toFloat(), ponto.y.toFloat(), tinta)
+                    }
+                })
                 allPoints.addAll(points)
             }
-            if (allPoints.isNotEmpty()) mv.controller.setCenter(allPoints.first())
+            if (allPoints.size > 2) mv.post { runCatching { mv.zoomToBoundingBox(org.osmdroid.util.BoundingBox.fromGeoPoints(allPoints), false, 30) } } // v582 -- o talhão inteiro à vista
             MapaBRAgro.credito(mv)
             mv.invalidate()
         },

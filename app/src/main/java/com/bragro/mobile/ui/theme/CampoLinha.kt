@@ -408,6 +408,8 @@ fun LinhaTextFieldClassico(
     modifier: Modifier = Modifier,
     label: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    textStyle: TextStyle = LocalTextStyle.current,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     singleLine: Boolean = false,
@@ -415,7 +417,7 @@ fun LinhaTextFieldClassico(
 ) {
     CompositionLocalProvider(LocalCampoClassico provides true) {
         LinhaTextField(
-            value = value, onValueChange = onValueChange, modifier = modifier, label = label, trailingIcon = trailingIcon,
+            value = value, onValueChange = onValueChange, modifier = modifier, label = label, trailingIcon = trailingIcon, leadingIcon = leadingIcon, textStyle = textStyle,
             visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, singleLine = singleLine, colors = colors,
         )
     }
@@ -454,13 +456,13 @@ fun DicaInfo(texto: String, nivel: Int = 0) {
             ) {
                 androidx.compose.material3.Surface(
                     color = balaoCores().first,
-                    contentColor = balaoCores().second,
+                    contentColor = corI, // v582 -- a letra segue a cor da bolinha
                     shape = RoundedCornerShape(7.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, corI),
                     shadowElevation = 6.dp,
                     modifier = Modifier.widthIn(max = 260.dp),
                 ) {
-                    Text(texto, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                    Text(texto, fontSize = 13.sp, color = corI, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                 }
             }
         }

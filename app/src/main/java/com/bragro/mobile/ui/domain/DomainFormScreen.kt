@@ -51,7 +51,7 @@ import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
@@ -59,7 +59,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -904,7 +904,6 @@ fun DomainFormScreen(
                 title = { androidx.compose.material3.ProvideTextStyle(androidx.compose.material3.LocalTextStyle.current.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) {
                     // v274 (mockup v329) -- título alinhado com a margem dos campos.
                     Column(Modifier.padding(start = 4.dp)) { // v281 (mockup v343) -- título mais à esquerda
-                        Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             // v580 (mockup aprovado) -- só o ícone (folha = novo, lápis = editar), sem a palavra; quando há um tipo
                             // dentro do módulo ele vira o subtítulo (RH / Benefícios).
@@ -913,7 +912,7 @@ fun DomainFormScreen(
                                 (if (recordId == null) "Novo · " else "Editar · ") +
                                     (config?.label?.let { tituloCurto(com.bragro.mobile.ui.domain.exibirTexto(it)) } ?: "Registro") +
                                     (subForm?.let { " · $it" } ?: ""),
-                                maxSp = 19f,
+                                maxSp = 19f, folha = false,
                                 dica = config?.notice?.takeIf { it.isNotBlank() },
                             )
                         }
@@ -927,7 +926,6 @@ fun DomainFormScreen(
                     // todos os módulos (o copiar item fica no bloco do item); a
                     // câmera fica na linha do 1º campo (Data).
                     if (recordId == null) Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             if (domainId == "clima") {
                                 val climaHojeBusy by viewModel.climaHojeBusy
@@ -945,7 +943,6 @@ fun DomainFormScreen(
                     }
                     // v491 (plataforma v539) -- RH: 🔑 / 🔓 só dentro do registro (saíram da barra).
                     if (domainId == "rh") Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             com.bragro.mobile.ui.domain.CadeadoRhApp(onMudou = { viewModel.recarregarDoServidor(domainId, recordId) })
                         }
@@ -953,7 +950,6 @@ fun DomainFormScreen(
                     // v278 (mockup v335) -- copiar item voltou para o bloco do item.
                     // v276 (mockup v333) -- o ícone com "+" fica só na página inicial do módulo.
                     if (config != null) Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         val nExtrasTopo = MULTI_ITEM_FORM[domainId]?.let { m -> viewModel.itensExtras.count { !it[m.chaveItem].isNullOrBlank() } } ?: 0
                         IconButton(onClick = { if (!saving) viewModel.save(domainId, recordId, onSaved) }) {
                             if (saving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -961,7 +957,6 @@ fun DomainFormScreen(
                         }
                     }
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         val dispatcherFechar = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             com.bragro.mobile.ui.domain.DivisoriaCurta() // v491 -- divisória curta antes do ✕
@@ -969,8 +964,7 @@ fun DomainFormScreen(
                         }
                         }
                         Column {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            com.bragro.mobile.ui.domain.HomeNavButton() // v275 (mockup v331) -- ✕ volta ao módulo, ⌂ vai ao Início
+                            /* v582 -- sem casinha no topo */ // v275 (mockup v331) -- ✕ volta ao módulo, ⌂ vai ao Início
                     }
                 } },
             )
@@ -1694,14 +1688,19 @@ private fun FormField(col: ColumnConfig, options: List<LookupEntity>?, viewModel
 
     when (col.type) {
         "checkbox" -> {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            // v582 (mockup aprovado, item 3) -- nome à esquerda e o círculo à direita; quando o nome já
+            // está em cima do campo, ele não se repete aqui.
+            val nomeEmCima = com.bragro.mobile.ui.theme.LocalNomeAoLado.current
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                if (!nomeEmCima) {
+                    Text(com.bragro.mobile.ui.i18n.Idioma.tr(col.label) + if (col.required) " *" else "")
+                    if (col.hint != null) com.bragro.mobile.ui.theme.DicaInfo(col.hint)
+                }
+                Spacer(Modifier.weight(1f))
                 VistoCheck(
                     checked = value == "true",
                     onCheckedChange = { viewModel.setField(col.key, it.toString()) },
                 )
-                Text(col.label + if (col.required) " *" else "")
-                // v278 (mockup v335 item 15) -- explicação no ⓘ.
-                if (col.hint != null) com.bragro.mobile.ui.theme.DicaInfo(col.hint)
             }
         }
         "select" -> {

@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.nfe
 
+import com.bragro.mobile.ui.domain.porData
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Receipt
@@ -43,7 +44,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.OutlinedButton
@@ -52,7 +53,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -486,6 +487,7 @@ private fun BaixarXmlLoteDialog(pending: Boolean, onDismiss: () -> Unit, onConfi
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("nfe", padrao = true) // v582
     val carregando by viewModel.carregando
     val erro by viewModel.erro
     val invoices by viewModel.invoices
@@ -537,7 +539,7 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                 }
                 // v488 (mockup aprovado, item 6) -- certificado no topo.
                 androidx.compose.material3.IconButton(onClick = { showCertificado = true }) {
-                    androidx.compose.material3.Icon(Icons.Outlined.VerifiedUser, contentDescription = "Certificado digital", tint = MaterialTheme.colorScheme.primary)
+                    com.bragro.mobile.ui.theme.IconeForte(Icons.Outlined.VerifiedUser, contentDescription = "Certificado digital", tint = MaterialTheme.colorScheme.primary)
                 }
                 com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.Receipt, "Nova nota", onClick = { copiaOrigem = null; showNovaNota = true })
             } } /* v275 (mockup v331) -- sem casinha na página inicial do módulo */ } },
@@ -568,6 +570,7 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                 val nSaida = invoices.size - nEntrada
                 val nAutorizadas = invoices.count { it.statusSefaz.orEmpty().uppercase().contains("AUTORIZ") }
                 val ultimaNota = invoices.firstOrNull()
+                val notas = invoices.porData(ordem.value) { it.dataEmissao }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
@@ -623,7 +626,7 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                     if (invoices.isEmpty()) item {
                         Text("Nenhuma nota fiscal lançada ainda.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 16.dp))
                     }
-                    if (lancAberto) items(invoices, key = { it.id }) { inv ->
+                    if (lancAberto) items(notas, key = { it.id }) { inv -> com.bragro.mobile.ui.domain.ComSeta(inv.id == notas.first().id, ordem) {
                         if (viewMode == NfeViewMode.BLOCOS) {
                             InvoiceCard(
                                 inv = inv,
@@ -644,7 +647,7 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                                 HorizontalDivider()
                             }
                         }
-                    }
+                    } }
                 }
             }
         }

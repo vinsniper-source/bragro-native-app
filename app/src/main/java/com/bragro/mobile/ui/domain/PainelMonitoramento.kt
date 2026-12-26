@@ -30,7 +30,7 @@ import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.NorthEast
 import androidx.compose.material.icons.outlined.Agriculture
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.i18n.Text
 import com.bragro.mobile.ui.i18n.Idioma
@@ -726,7 +726,7 @@ fun CartaoGrupo(
     val primary = MaterialTheme.colorScheme.primary
     // v580 (mockup aprovado) -- UM contorno por bloco; tudo o que abre vem em blocos internos 3D aqui dentro.
     com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().clickable { onToggle() }.padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.fillMaxWidth().clickable { onToggle() }.padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TituloBloco(titulo) {
                 if (pendentes > 0 && onPendentes != null) {
                     // situação em ícone: tocar filtra só os pendentes.
@@ -741,18 +741,29 @@ fun CartaoGrupo(
                     }
                 } else if (selo != null) {
                     if (selo.first.startsWith("Melhor")) Text(exibirTexto(selo.first, true), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = primary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
-                    else SeloIcone(selo.first, selo.second)
+                    else {
+                        // v582 (regra geral, item 10) -- situação com ícone E palavra na cor dela, quando cabe.
+                        val palavra = exibirTexto(selo.first)
+                        val tomSelo = when (selo.second) { "ok" -> 0; "lemb" -> 1; "pend" -> 2; else -> 3 }
+                        if (titulo.length + palavra.length < 32) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            IconeStatus(tomSelo, size = 18.dp, descricao = palavra)
+                            Text(palavra, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = corStatus(tomSelo), maxLines = 1)
+                        } else SeloIcone(selo.first, selo.second)
+                    }
                 }
             }
             val contagem = rotuloQtd ?: if (qtdOs != null) "$qtdOs O.S. · $qtd ${if (qtd == 1) "item" else "itens"}" else "$qtd ${if (qtd == 1) "lançamento" else "lançamentos"}"
             Text(
-                listOfNotNull(onde?.takeIf { it.isNotBlank() && !it.equals(titulo, ignoreCase = true) }, contagem).joinToString(" · "),
+                listOfNotNull(onde?.takeIf { it.isNotBlank() && !it.equals(titulo, ignoreCase = true) }, contagem.takeIf { rotuloQtd != null || qtdOs != null }).joinToString(" · "),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (total != null) LinhaValor(totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }, kgCurtoApp(total), tamanho = 14.5f)
+            // v582 (mockup aprovado) -- blocos internos com o que importa, já com a cor.
+            val rotTotal = totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }
+            if (rotuloQtd == null && qtdOs == null) GradeValores(listOfNotNull("Lançamentos" to "$qtd", if (total != null) rotTotal to kgCurtoApp(total) else null), colunas = 2, emBlocos = true, espaco = 10.dp)
+            else if (total != null) LinhaValor(totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }, kgCurtoApp(total), tamanho = 14.5f)
         }
         if (aberto) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (numeros.isNotEmpty()) GradeValores(numeros.map { (n, v) -> n to kgCurtoApp(v) }, colunas = 3, emBlocos = true)
@@ -948,7 +959,7 @@ fun seloGrupo(domainId: String, rows: List<Map<String, String?>>): Pair<String, 
             val p = contar("statusFrete", Regex("PENDENTE|ABERTO|ATRASADO|A PAGAR"))
             if (p > 0) "$p FRETE${if (p > 1) "S" else ""} PENDENTE${if (p > 1) "S" else ""}" to "pend"
             else rows.mapNotNull { it["statusFrete"]?.takeIf { s -> s.isNotBlank() } }.distinct().let { st ->
-                if (st.isEmpty()) null else (if (st.size == 1) com.bragro.mobile.ui.domain.exibirTexto(st[0]) else "Fretes em dia") to "ok"
+                if (st.isEmpty()) null else if (st.size == 1 && up(st[0]).startsWith("SEM")) "Sem frete" to "lemb" else (if (st.size == 1) com.bragro.mobile.ui.domain.exibirTexto(st[0]) else "Fretes em dia") to "ok"
             }
         }
         "planejamentosafra" -> when {

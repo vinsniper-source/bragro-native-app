@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.estoque
 
+import com.bragro.mobile.ui.domain.porNome
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.TableRows
 import androidx.compose.foundation.layout.size
@@ -33,13 +34,13 @@ import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -129,6 +130,7 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
     val totalItensComDivergencia by viewModel.totalItensComDivergencia
     val offline by viewModel.offline
     var soDivergencia by remember { mutableStateOf(true) }
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("reconciliacaoestoque") // v582
     var fCategoria by remember { mutableStateOf<String?>(null) }
     var catMenu by remember { mutableStateOf(false) }
     var listaAberta by remember { mutableStateOf(true) } // v471 (mockup v502, a) -- registros já aparecem
@@ -150,7 +152,6 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -164,7 +165,6 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
                     // v40 -- título fixo (sem letreiro), quebrando em duas
                     // linhas quando não couber numa.
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             "Ajustar Físico x Fiscal",
                             fontSize = 17.sp, // v580 -- uma linha só
@@ -181,10 +181,9 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
                 // do usuário, mesmo padrão dos demais módulos.
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             com.bragro.mobile.ui.domain.AtalhoTopo(androidx.compose.material.icons.Icons.Outlined.TableRows, "Lista", cor = MaterialTheme.colorScheme.primary, ativo = listaAberta) { listaAberta = !listaAberta }
-                            com.bragro.mobile.ui.domain.HomeNavButton()
+                            /* v582 -- sem casinha no topo */
                         }
                     }
                 } },
@@ -205,7 +204,7 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
         }
 
         val divergentes = itens.filter { kotlin.math.abs(it.diferenca) > TOLERANCIA }
-        val visiveis = (if (soDivergencia) divergentes else itens).filter { fCategoria == null || it.categoria == fCategoria }
+        val visiveis = (if (soDivergencia) divergentes else itens).filter { fCategoria == null || it.categoria == fCategoria }.porNome(ordem.value) { it.item }
         val categorias = itens.mapNotNull { it.categoria?.takeIf { c -> c.isNotBlank() } }.distinct().sorted()
         val maior = divergentes.maxByOrNull { kotlin.math.abs(it.diferenca) }
         fun contaOrigem(o: String) = itens.count { i -> i.origensNaoFiscais.any { it.origem.uppercase().contains(o) } }
@@ -281,7 +280,7 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
                     )
                 }
             }
-            if (listaAberta) items(visiveis) { i -> ReconciliacaoItemCard(i) }
+            if (listaAberta) items(visiveis) { i -> com.bragro.mobile.ui.domain.ComSeta(i === visiveis.first(), ordem) { ReconciliacaoItemCard(i) } }
         }
     }
 }

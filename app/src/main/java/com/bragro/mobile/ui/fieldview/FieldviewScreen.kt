@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.fieldview
 
+import com.bragro.mobile.ui.domain.porNome
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.outlined.SatelliteAlt
 import androidx.compose.foundation.layout.size
@@ -60,7 +61,7 @@ import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.OutlinedButton
@@ -70,7 +71,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
@@ -474,6 +475,7 @@ private val RAW_ZERO_OCULTO = setOf("kmOdometro", "horimetro", "custoPorKm", "cu
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOpenPrescricao: () -> Unit = {}, viewModel: FieldviewViewModel = viewModel()) {
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("fieldview") // v582
     val context = LocalContext.current
     LaunchedEffect(Unit) { viewModel.load() }
     // osmdroid exige um user agent nao-vazio (senao os servidores de tile
@@ -529,7 +531,6 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -538,7 +539,6 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Text("Talhões e Mapas", maxLines = 1, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                 
@@ -546,17 +546,15 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
                             com.bragro.mobile.ui.domain.AtalhoTopo(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Prestadora", cor = if (integration != null) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Unspecified) { prestadoraAberta = 1 }
                             com.bragro.mobile.ui.domain.AtalhoTopo(Icons.Outlined.SatelliteAlt, "NDVI", cor = if (camadasNdvi.isNotEmpty()) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Unspecified) { prestadoraAberta = 2 }
                         }
                     }
-                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.EditLocationAlt, "Novo talhão", onClick = { manualDialogOpen = true }) }
+                    androidx.compose.foundation.layout.Column { com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.EditLocationAlt, "Novo talhão", onClick = { manualDialogOpen = true }) }
                     // v18 -- ícone de Prescrição saiu do cabeçalho; fica só
                     // em Arquivos > Prescrição (mesmo ícone).
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
                 } },
@@ -620,8 +618,8 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                 }
                 data == null -> Text("Sem conexão. Não foi possível carregar.", modifier = Modifier.padding(16.dp))
                 else -> when (tab) {
-                    0 -> TalhaoStatusList(data!!.talhaoStatus)
-                    1 -> MaquinaStatusList(data!!.maquinaStatus)
+                    0 -> TalhaoStatusList(data!!.talhaoStatus.porNome(ordem.value) { (it["talhao"] as? kotlinx.serialization.json.JsonPrimitive)?.content }, ordem)
+                    1 -> MaquinaStatusList(data!!.maquinaStatus.porNome(ordem.value) { ((it["maquina"] ?: it["frota"] ?: it["veiculo"]) as? kotlinx.serialization.json.JsonPrimitive)?.content }, ordem)
                     // v486 (mockup aprovado, item 5) -- o mapa de desenho foi para Fazendas: aqui ficam o
                     // lançamento manual e a lista. O mapa só aparece para ver a camada do NDVI.
                     else -> if (mostrarNdvi && camadasNdvi.isNotEmpty()) FazendasKmlTab(
@@ -631,7 +629,7 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                         mostrarNdvi = mostrarNdvi,
                         onMostrarNdvi = { viewModel.mostrarNdvi.value = it },
                         onPolygonDrawn = { poly -> pendingPolygons = listOf(poly); pendingIndex = 0 },
-                    ) else BoundariesList(data!!.boundaries, modifier = Modifier.fillMaxSize())
+                    ) else BoundariesList(data!!.boundaries.porNome(ordem.value) { it.talhao }, modifier = Modifier.fillMaxSize(), ordem = ordem)
                 }
             }
             }
@@ -747,13 +745,14 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
 }
 
 @Composable
-private fun TalhaoStatusList(rows: List<JsonObject>) {
+private fun TalhaoStatusList(rows: List<JsonObject>, ordem: androidx.compose.runtime.MutableState<Boolean>) {
     if (rows.isEmpty()) {
         Text("Nenhum registro de Safra com talhão preenchido ainda.", modifier = Modifier.padding(16.dp))
         return
     }
     LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         items(rows.size) { i ->
+            if (i == 0) com.bragro.mobile.ui.domain.SetaOrdem(ordem.value) { ordem.value = !ordem.value }
             // Setinha de recolher/expandir -- pedido do usuário ("na imagem
             // 3 coloque setinha nos blocos"): mesmo padrão ExpandLess/
             // ExpandMore já usado nos cards de registro (DomainListScreen.kt),
@@ -789,13 +788,14 @@ private fun TalhaoStatusList(rows: List<JsonObject>) {
 }
 
 @Composable
-private fun MaquinaStatusList(rows: List<JsonObject>) {
+private fun MaquinaStatusList(rows: List<JsonObject>, ordem: androidx.compose.runtime.MutableState<Boolean>) {
     if (rows.isEmpty()) {
         Text("Nenhum registro de Frota ainda.", modifier = Modifier.padding(16.dp))
         return
     }
     LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         items(rows.size) { i ->
+            if (i == 0) com.bragro.mobile.ui.domain.SetaOrdem(ordem.value) { ordem.value = !ordem.value }
             // proxRevisao vencida -- achado da auditoria de paridade (Task
             // #201, pedido do usuário "insira tudo que falta no fieldview
             // da plataforma no app native"): o site calcula `vencida =
@@ -860,13 +860,14 @@ private fun isDatePast(iso: String): Boolean {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BoundariesList(boundaries: List<FieldBoundaryDto>, modifier: Modifier = Modifier) {
+private fun BoundariesList(boundaries: List<FieldBoundaryDto>, modifier: Modifier = Modifier, ordem: androidx.compose.runtime.MutableState<Boolean>) {
     if (boundaries.isEmpty()) {
         Text("Nenhum talhão. Desenhe no mapa ou importe KML/KMZ.", modifier = modifier.padding(16.dp))
         return
     }
     LazyColumn(modifier = modifier, contentPadding = PaddingValues(top = 4.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         items(boundaries, key = { it.id }) { b ->
+            if (b.id == boundaries.first().id) com.bragro.mobile.ui.domain.SetaOrdem(ordem.value) { ordem.value = !ordem.value }
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     // Row sem largura definida + Text sem maxLines/overflow --
@@ -979,7 +980,7 @@ private fun FazendasKmlTab(
             destino = destinoCoord ?: farms.firstNotNullOfOrNull { f -> farmCentroid(boundaries, f.id)?.let { it to f.name } },
         )
         if (mostrarNdvi && camadasNdvi.isNotEmpty()) LegendaNdvi()
-        if (!embutido) BoundariesList(boundaries, modifier = Modifier.weight(1f))
+        if (!embutido) BoundariesList(boundaries, modifier = Modifier.weight(1f), ordem = com.bragro.mobile.ui.domain.rememberOrdem("fieldview"))
     }
 }
 
@@ -992,7 +993,7 @@ const val AJUDA_DESENHO = "Toque no polígono (à direita) e marque os cantos. A
  * Concluir e a mesma janela de salvar, com a fazenda do bloco já escolhida.
  */
 @Composable
-fun MapaTalhoesEmbutido(fazendaPadraoId: String?, onFechar: () -> Unit, viewModel: FieldviewViewModel = viewModel()) {
+fun MapaTalhoesEmbutido(fazendaPadraoId: String?, importar: Int = 0, onImportarAberto: () -> Unit = {}, viewModel: FieldviewViewModel = viewModel()) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         Configuration.getInstance().apply {
@@ -1013,13 +1014,9 @@ fun MapaTalhoesEmbutido(fazendaPadraoId: String?, onFechar: () -> Unit, viewMode
             if (parsed.isNotEmpty()) { pendentes = parsed; indice = 0 }
         }
     }
+    LaunchedEffect(importar) { if (importar > 0) { kmlPicker.launch(arrayOf("*/*")); onImportarAberto() } }
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Map, label = "Mapa", active = true, onClick = {})
-            com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.UploadFile, label = "Importar", onClick = { kmlPicker.launch(arrayOf("*/*")) })
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onFechar) { Text("✕ Fechar mapa") }
-        }
+        // v582 -- Importar e Mapa ficam no topo da tela (sem repetir aqui dentro).
         val d = data
         if (d == null) {
             CircularProgressIndicator(modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally))

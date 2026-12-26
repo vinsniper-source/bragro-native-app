@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.orcamento
 
+import com.bragro.mobile.ui.domain.porData
 import androidx.compose.material.icons.outlined.FilterAltOff
 import androidx.compose.material.icons.outlined.Backspace
 import androidx.compose.foundation.layout.size
@@ -50,7 +51,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.OutlinedButton
@@ -60,7 +61,7 @@ import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -401,6 +402,7 @@ private fun PeriodoDialog(from: String, to: String, onDismiss: () -> Unit, onApl
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OrcamentoListScreen(onBack: () -> Unit, onNovo: () -> Unit, viewModel: OrcamentoListViewModel = viewModel()) {
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("orcamentos", padrao = true) // v582
     val orcamentos by viewModel.orcamentos
     val carregando by viewModel.carregando
     val erro by viewModel.erro
@@ -437,7 +439,6 @@ fun OrcamentoListScreen(onBack: () -> Unit, onNovo: () -> Unit, viewModel: Orcam
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -447,7 +448,6 @@ fun OrcamentoListScreen(onBack: () -> Unit, onNovo: () -> Unit, viewModel: Orcam
                         // v274 (mockup v329) -- sem ícone ao lado do título.
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Orçamentos", maxLines = 1, overflow = TextOverflow.Clip, color = MaterialTheme.colorScheme.onSurface)
                             com.bragro.mobile.ui.theme.DicaInfo("Pendente NF aguarda a nota mãe para conciliação.") // v275 (mockup v330)
@@ -459,7 +459,6 @@ fun OrcamentoListScreen(onBack: () -> Unit, onNovo: () -> Unit, viewModel: Orcam
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     // v274 (mockup v329) -- novo orçamento: ícone com "+" na linha do título.
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BotaoTopo(onClick = onNovo) { // v468 -- "+" sem recorte
                             androidx.compose.foundation.layout.Box {
                                 com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.RequestQuote, contentDescription = "Novo orçamento", tint = MaterialTheme.colorScheme.primary, size = 22.dp) // v460 (mockup v469) -- verde
@@ -468,7 +467,6 @@ fun OrcamentoListScreen(onBack: () -> Unit, onNovo: () -> Unit, viewModel: Orcam
                         }
                     }
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
                 } },
@@ -609,6 +607,7 @@ val headers = listOf("Data", "Nº Orçamento", "Requisição", "Autorizado por",
                     )
                 }
             }
+            val emOrdem = filtered.porData(ordem.value) { it.data }
             when {
                 carregando && orcamentos.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -627,7 +626,8 @@ val headers = listOf("Data", "Nº Orçamento", "Requisição", "Autorizado por",
                     }
                 }
                 tableView -> {
-                    OrcamentoTable(filtered, visibleKeys = visibleColumnKeys) { viewingOrcamento = it }
+                    Box(Modifier.fillMaxSize()) { OrcamentoTable(emOrdem, visibleKeys = visibleColumnKeys) { viewingOrcamento = it }
+                        Box(Modifier.padding(end = 18.dp)) { com.bragro.mobile.ui.domain.SetaOrdem(ordem.value) { ordem.value = !ordem.value } } }
                 }
                 else -> {
                     LazyColumn(
@@ -635,8 +635,8 @@ val headers = listOf("Data", "Nº Orçamento", "Requisição", "Autorizado por",
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        items(filtered, key = { it.id }) { o ->
-                            OrcamentoCard(o, expanded = cardsExpanded) { viewingOrcamento = o }
+                        items(emOrdem, key = { it.id }) { o ->
+                            com.bragro.mobile.ui.domain.ComSeta(o.id == emOrdem.first().id, ordem) { OrcamentoCard(o, expanded = cardsExpanded) { viewingOrcamento = o } }
                         }
                     }
                 }

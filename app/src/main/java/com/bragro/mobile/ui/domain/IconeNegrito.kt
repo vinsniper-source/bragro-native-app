@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Close
@@ -41,16 +41,8 @@ val LocalIconeNegrito = androidx.compose.runtime.compositionLocalOf { true }
 fun IconeNegrito(icon: ImageVector, contentDescription: String?, tint: Color, size: Dp, modifier: Modifier = Modifier) {
     // v460 (mockup v470 aprovado) -- no cabeçalho dos módulos os ícones crescem para o tamanho do Início.
     val sz = size * LocalEscalaIconeTopo.current
-    if (!LocalIconeNegrito.current) {
-        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = modifier.size(sz))
-        return
-    }
-    val d = 0.55.dp // v286 (mockup v362 item 9) -- traço um pouco mais grosso
-    Box(modifier.size(sz)) {
-        listOf(0.dp to 0.dp, d to 0.dp, -d to 0.dp, 0.dp to d, 0.dp to -d).forEachIndexed { i, (x, y) ->
-            Icon(icon, contentDescription = if (i == 0) contentDescription else null, tint = tint, modifier = Modifier.size(sz).offset(x, y))
-        }
-    }
+    // v582 (mockup aprovado) -- todo ícone do app é vazado e em negrito, com o desenho da plataforma.
+    Icon(icon, contentDescription = contentDescription, tint = tint, modifier = modifier.size(sz))
 }
 
 /** v460 (mockup v470 aprovado) -- escala dos ícones do cabeçalho dos módulos (1 = normal). */
@@ -111,11 +103,11 @@ fun partesTitulo(t: String): PartesTitulo {
 
 /** v580 -- ícone (novo/lápis) + título em negrito + subtítulo embaixo, quando houver um tipo dentro do módulo. */
 @Composable
-fun TituloDuplo(texto: String, modifier: Modifier = Modifier, maxSp: Float = 17f, dica: String? = null) {
+fun TituloDuplo(texto: String, modifier: Modifier = Modifier, maxSp: Float = 17f, dica: String? = null, folha: Boolean = true) {
     val p = partesTitulo(texto)
     val cor = androidx.compose.material3.MaterialTheme.colorScheme
     androidx.compose.foundation.layout.Row(modifier = modifier, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        if (p.modo == 1) NovoLancamentoIcone()
+        if (p.modo == 1 && folha) NovoLancamentoIcone()
         if (p.modo == 2) {
             IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Edit, contentDescription = "Editar", tint = cor.onSurface, size = 20.dp)
             androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
@@ -264,7 +256,7 @@ private fun androidx.compose.ui.graphics.vector.ImageVector.Builder.traco(corpo:
     path(
         fill = null,
         stroke = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black),
-        strokeLineWidth = 1.6f,
+        strokeLineWidth = com.bragro.mobile.ui.theme.TRACO_FORTE,
         strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
         strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
         pathBuilder = corpo,
@@ -273,7 +265,7 @@ private fun androidx.compose.ui.graphics.vector.ImageVector.Builder.traco(corpo:
 
 val NovoLancamentoVetor: androidx.compose.ui.graphics.vector.ImageVector by lazy {
     androidx.compose.ui.graphics.vector.ImageVector.Builder(
-        name = "NovoLancamento", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f,
+        name = com.bragro.mobile.ui.theme.PREFIXO_FORTE + "NovoLancamento", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f,
     ).apply {
         // v279 (mockup v338) -- folha com a dobra no canto e o traço (imagem 8).
         traco { moveTo(4f, 3f); lineTo(15f, 3f); lineTo(20f, 8f); lineTo(20f, 21f); lineTo(4f, 21f); close() }
@@ -299,10 +291,10 @@ fun NovoLancamentoIcone(modifier: Modifier = Modifier) {
 fun BotaoTopo(onClick: () -> Unit, descricao: String? = null, conteudo: @Composable () -> Unit) {
     androidx.compose.foundation.layout.Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(40.dp) // v582 -- mesma altura dos outros ícones do topo
             .clickable(
                 interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = androidx.compose.material.ripple.rememberRipple(bounded = false, radius = 22.dp),
+                indication = androidx.compose.material.ripple.rememberRipple(bounded = false, radius = 20.dp),
                 onClick = onClick,
             )
             .then(if (descricao != null) Modifier.semantics { contentDescription = descricao } else Modifier),

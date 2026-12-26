@@ -160,7 +160,8 @@ private val DarkColors = darkColorScheme(
     // acinzentados... sem poluir a tela"), em vez do BrGreen puro (mais
     // saturado, "vibrava" em cima do fundo quase-preto).
     // v43 -- mesmo verde do modo claro (o da barra de categorias).
-    primary = VerdeBarra,
+    // v582 (item 7) -- verde claro da plataforma no escuro (--primary-texto): o escuro sumia no fundo.
+    primary = Color(0xFF6FA98C),
     onPrimary = Color(0xFF0A1F10),
     primaryContainer = Color(0xFF1E3326),
     onPrimaryContainer = Color(0xFFB7D9C7),

@@ -44,7 +44,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.OutlinedButton
@@ -52,7 +52,7 @@ import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -660,17 +660,15 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                 // copiar, ícone com "+", ✓, ✕ (volta ao módulo) e ⌂ na linha do título.
                 title = { androidx.compose.material3.ProvideTextStyle(androidx.compose.material3.LocalTextStyle.current.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) {
                     Column(Modifier.padding(start = 20.dp)) {
-                        Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             // v280 (mockup v339 item 6) -- ícone novo e tracinho antes do título.
-                            com.bragro.mobile.ui.domain.TituloDuplo("Novo · Orçamento", maxSp = 19f, dica = "Pendente até a nota ser conciliada no Financeiro.") // v580
+                            com.bragro.mobile.ui.domain.TituloDuplo("Novo · Orçamento", maxSp = 19f, folha = false, dica = "Pendente até a nota ser conciliada no Financeiro.") // v580
                         }
                     }
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     // v438 (mockup aprovado) -- a foto IA do comprovante saiu daqui e foi para o título "Itens".
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.material3.IconButton(onClick = { if (!copiando) viewModel.preencherComUltimo() }) {
                             if (copiando) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                             else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar último", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
@@ -679,12 +677,10 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                     // v276 (mockup v333) -- sem o ícone com "+" no formulário.
                     com.bragro.mobile.ui.domain.SalvarTopo(onClick = { viewModel.submit() }, enabled = successMessage == null && viewModel.podeSalvar(), loading = pending, descricao = "Lançar orçamento")
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.FecharIcone(onClick = onBack)
                     }
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        com.bragro.mobile.ui.domain.HomeNavButton()
+                        /* v582 -- sem casinha no topo */
                     }
                 } },
             )
@@ -736,7 +732,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                         Text("Data *", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         androidx.compose.material3.IconButton(onClick = { if (!uploadingRequisicao) launchCameraComPermissao("requisicao", { uri -> pendingRequisicaoUri = uri }, takeRequisicaoPicture) }, modifier = Modifier.size(32.dp)) {
                             if (uploadingRequisicao) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            else androidx.compose.material3.Icon(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoRequisicaoUrl != null) "Trocar foto da requisição" else "Foto da requisição (lê automaticamente)", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+                            else com.bragro.mobile.ui.theme.IconeForte(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoRequisicaoUrl != null) "Trocar foto da requisição" else "Foto da requisição (lê automaticamente)", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
                         }
                     }
                     OutlinedTextField(
@@ -833,7 +829,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                     // v438 (mockup aprovado) -- foto IA do comprovante/orçamento (lê os itens) na linha do título "Itens".
                     androidx.compose.material3.IconButton(onClick = { launchCameraComPermissao("comprovante", { uri -> pendingComprovanteUri = uri }, takeComprovantePicture) }, enabled = !uploadingComprovante) {
                         if (uploadingComprovante) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else androidx.compose.material3.Icon(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoComprovanteUrl != null) "Trocar foto do comprovante/orçamento" else "Foto do comprovante/orçamento (lê os itens)", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+                        else com.bragro.mobile.ui.theme.IconeForte(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoComprovanteUrl != null) "Trocar foto do comprovante/orçamento" else "Foto do comprovante/orçamento (lê os itens)", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
                     }
                     // v471 (mockup v502, item 8) -- o ＋ foi para o título de cada bloco de item.
                 }

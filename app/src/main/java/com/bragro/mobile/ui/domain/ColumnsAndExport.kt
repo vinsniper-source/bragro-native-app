@@ -12,7 +12,7 @@ import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import com.bragro.mobile.ui.theme.DropdownMenuItem
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.runtime.Composable

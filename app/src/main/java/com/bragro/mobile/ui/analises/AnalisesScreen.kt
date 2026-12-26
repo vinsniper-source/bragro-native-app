@@ -46,7 +46,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +56,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -801,6 +801,7 @@ private fun FilterDropdown(label: String, value: String?, options: List<String>,
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel()) {
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("analises") // v582
     val analises by viewModel.analises
     val safrasDisponiveis by viewModel.safrasDisponiveis
     val culturasDisponiveis by viewModel.culturasDisponiveis
@@ -834,7 +835,6 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -843,7 +843,6 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Text("Análises", color = MaterialTheme.colorScheme.onSurface)
                     }
                 
@@ -855,7 +854,6 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                 // aba registros").
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
                 } },
@@ -994,8 +992,8 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                     Text(if (loading) "Carregando..." else "Sem dados. Conecte e atualize.")
                 }
             } else if (tableView) {
-                item(key = "table-header") { RecordTableHeader(ANALISES_EXPORT_COLUMNS, tableHScroll, showActions = false) }
-                val linhas = analisesExportRecords(data)
+                item(key = "table-header") { Column { com.bragro.mobile.ui.domain.SetaOrdem(ordem.value) { ordem.value = !ordem.value }; RecordTableHeader(ANALISES_EXPORT_COLUMNS, tableHScroll, showActions = false) } }
+                val linhas = analisesExportRecords(data).let { if (ordem.value) it.reversed() else it }
                 items(linhas.size, key = { linhas[it].hashCode() }) { i ->
                     RecordTableRow(columns = ANALISES_EXPORT_COLUMNS, record = linhas[i], domainId = "", hScroll = tableHScroll)
                 }
@@ -1007,8 +1005,8 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                         titulo = "Indicadores",
                     ) { contentExpanded = !contentExpanded }
                 }
-                if (contentExpanded) data.entries.forEachIndexed { index, (chave, valor) ->
-                    item(key = chave) { SecaoAnalise(chave, valor) }
+                if (contentExpanded) data.entries.toList().let { if (ordem.value) it.reversed() else it }.forEachIndexed { index, (chave, valor) ->
+                    item(key = chave) { com.bragro.mobile.ui.domain.ComSeta(index == 0, ordem) { SecaoAnalise(chave, valor) } }
                 }
             }
         }

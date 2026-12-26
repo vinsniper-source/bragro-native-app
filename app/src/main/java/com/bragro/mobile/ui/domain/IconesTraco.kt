@@ -13,13 +13,13 @@ import androidx.compose.ui.unit.dp
 // traço, sem preenchimento; a cor vem do `tint` de quem desenha.
 
 private fun iconeTraco(nome: String, vararg caminhos: String): ImageVector =
-    ImageVector.Builder(name = nome, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+    ImageVector.Builder(name = com.bragro.mobile.ui.theme.PREFIXO_FORTE + nome, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
         caminhos.forEach { d ->
             addPath(
                 pathData = addPathNodes(d),
                 fill = null,
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.7f,
+                strokeLineWidth = com.bragro.mobile.ui.theme.TRACO_FORTE, // v582 -- negrito
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             )
@@ -232,6 +232,10 @@ object IconesVazados {
     val Assessment: ImageVector by lazy { iconeTraco("Assessment", QUADRO, "M8 17v-4M12 17V8M16 17v-6") }
     val Insights: ImageVector by lazy { iconeTraco("Insights", "M3 17l6-6 4 4 8-8", "M15 7h6v6") }
     val Grass: ImageVector get() = IconePastagem
+    val SetaEsquerda: ImageVector by lazy { iconeTraco("SetaEsquerda", "M12 19l-7-7 7-7", "M19 12H5") }
+    val SetaDireita: ImageVector by lazy { iconeTraco("SetaDireita", "M5 12h14", "M12 5l7 7-7 7") }
+    val PuxarLargura: ImageVector by lazy { iconeTraco("PuxarLargura", "M18 8l4 4-4 4", "M2 12h20", "M6 8l-4 4 4 4") }
+    val PuxarAltura: ImageVector by lazy { iconeTraco("PuxarAltura", "M12 2v20", "M8 18l4 4 4-4", "M8 6l4-4 4 4") }
     val StopCircle: ImageVector by lazy { iconeTraco("StopCircle", CIRCULO, "M9 9h6v6H9z") }
     val PlayCircle: ImageVector by lazy { iconeTraco("PlayCircle", CIRCULO, "M10 8l6 4-6 4z") }
     val RadioButtonChecked: ImageVector by lazy { iconeTraco("RadioButtonChecked", CIRCULO, "M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0z") }

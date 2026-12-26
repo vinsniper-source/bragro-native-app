@@ -29,14 +29,14 @@ import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.OutlinedButton
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -304,15 +304,13 @@ fun PrescricaoNovoScreen(onBack: () -> Unit, viewModel: PrescricaoNovoViewModel 
                 // aos campos com o ícone novo e ⓘ; importar, ⧉, ✓, ✕ e ⌂ à direita.
                 title = { androidx.compose.material3.ProvideTextStyle(androidx.compose.material3.LocalTextStyle.current.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) {
                     Column(Modifier.padding(start = 20.dp)) {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            com.bragro.mobile.ui.domain.TituloDuplo("Novo · Prescrição", maxSp = 19f, dica = "Importa ISO-XML. SHP só no site.") // v580
+                            com.bragro.mobile.ui.domain.TituloDuplo("Novo · Prescrição", maxSp = 19f, folha = false, dica = "Importa ISO-XML. SHP só no site.") // v580
                         }
                     }
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { isoXmlPicker.launch(arrayOf("text/xml", "application/xml", "*/*")) }, modifier = Modifier.size(40.dp)) {
                                 com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.UploadFile, contentDescription = "Importar ISO-XML (.xml)", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp)
@@ -323,7 +321,7 @@ fun PrescricaoNovoScreen(onBack: () -> Unit, viewModel: PrescricaoNovoViewModel 
                             }
                             com.bragro.mobile.ui.domain.SalvarIcone(onClick = { viewModel.salvar() }, enabled = successId == null, loading = busy, descricao = "Salvar prescrição")
                             com.bragro.mobile.ui.domain.FecharIcone(onClick = onBack)
-                            com.bragro.mobile.ui.domain.HomeNavButton()
+                            /* v582 -- sem casinha no topo */
                         }
                     }
                 } },

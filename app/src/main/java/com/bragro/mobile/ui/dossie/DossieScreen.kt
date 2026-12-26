@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.dossie
 
+import com.bragro.mobile.ui.domain.porNome
 import androidx.compose.material.icons.outlined.TrendingDown
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.SelectAll
@@ -47,13 +48,13 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -283,6 +284,7 @@ private fun AnoDropdown(ano: Int, onSelect: (Int) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("dossie") // v582
     val carregando by viewModel.carregando
     val erro by viewModel.erro
     val dados by viewModel.dados
@@ -447,6 +449,8 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                             abertas[id] = abrir
                             if (abrir) indiceSecao[id]?.let { i -> scope.launch { listState.animateScrollToItem(i) } }
                         }
+                        // v582 -- vale para as listas de fazendas, contratos e patrimônio.
+                        if (todas.any { aberta(it) }) com.bragro.mobile.ui.domain.SetaOrdem(ordem.value, abaixo = true) { ordem.value = !ordem.value }
                         }
                     }
                 }
@@ -474,7 +478,7 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                         item { Text("Nenhuma fazenda cadastrada.", style = MaterialTheme.typography.bodyMedium) }
                         n++
                     } else {
-                        items(dre.porFazenda) { f -> FazendaDreCard(f) }
+                        items(dre.porFazenda.porNome(ordem.value) { it.farmName }) { f -> FazendaDreCard(f) }
                         n += dre.porFazenda.size
                     }
                 }
@@ -500,7 +504,7 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                     item { Text("Nenhum contrato ativo cadastrado.", style = MaterialTheme.typography.bodyMedium) }
                     n++
                 } else {
-                    items(d.contratosAtivos) { c -> ContratoCard(c) }
+                    items(d.contratosAtivos.porNome(ordem.value) { it.descricao }) { c -> ContratoCard(c) }
                     n += d.contratosAtivos.size
                 }
             }
@@ -517,7 +521,7 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                             LinhaResumo("Valor contábil (atual)", formatMoneyBrl(patrimonio.valorContabilTotal), destaquePositivo = true)
                             if (patrimonio.principais.isNotEmpty()) {
                                 HorizontalDivider()
-                                patrimonio.principais.forEach { p -> PatrimonioItemLinha(p) }
+                                patrimonio.principais.porNome(ordem.value) { it.descricao }.forEach { p -> PatrimonioItemLinha(p) }
                                 if (patrimonio.totalItens > patrimonio.principais.size) {
                                     Text(
                                         "Os ${patrimonio.principais.size} de maior valor. Lista completa em Inventário.",

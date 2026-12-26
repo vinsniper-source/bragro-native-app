@@ -21,12 +21,12 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -121,7 +121,7 @@ fun ColheitaQrScreen(onBack: () -> Unit, viewModel: ColheitaQrViewModel = viewMo
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     com.bragro.mobile.ui.domain.AtalhoTopo(com.bragro.mobile.ui.domain.IconesVazados.Print, "Imprimir") { val items = lotes.mapNotNull { l -> bitmaps[l.id]?.let { l.label to it } }; if (items.isNotEmpty()) HtmlPrinter.printQrCodes(context, "QR Code de Rastreabilidade", items) }
                     com.bragro.mobile.ui.domain.AtalhoTopo(com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf, "PDF") { val items = lotes.mapNotNull { l -> bitmaps[l.id]?.let { l.label to it } }; if (items.isNotEmpty()) { android.widget.Toast.makeText(context, "Na próxima tela, escolha \"Salvar como PDF\".", android.widget.Toast.LENGTH_LONG).show(); HtmlPrinter.printQrCodes(context, "QR Code de Rastreabilidade", items) } }
-                    com.bragro.mobile.ui.domain.HomeNavButton()
+                    /* v582 -- sem casinha no topo */
                 } },
             )
         },

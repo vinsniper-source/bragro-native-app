@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.drone
 
+import com.bragro.mobile.ui.domain.porData
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.KeyboardDoubleArrowDown
@@ -44,7 +45,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.OutlinedButton
@@ -52,7 +53,7 @@ import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -239,6 +240,7 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
     var tipoMenu by remember { mutableStateOf(false) }
     var lancAberto by remember { mutableStateOf(true) } // v471 (mockup v502, a) -- registros já aparecem
     val context = LocalContext.current
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("drone", padrao = true) // v582
 
     Scaffold(
         // v215 -- adicionar no botão verde (antes ficava em Operações).
@@ -247,7 +249,6 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -256,7 +257,6 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Drone", color = MaterialTheme.colorScheme.onSurface)
                             com.bragro.mobile.ui.theme.DicaInfo("Voos e capturas, até 50 MB.") // v275 (mockup v330)
@@ -269,9 +269,10 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
                 // achado de auditoria ("veja se há algum módulo ainda sem a
                 // nuvem"). Mesmo padrão simples usado em Operações.
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
-                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(com.bragro.mobile.ui.domain.IconesVazados.FlightTakeoff, "Novo voo", onClick = { showNovo = true }) }
+                    // v582 (mockup aprovado, item 8) -- Prestadora no canto, fora da lista de Operações.
+                    com.bragro.mobile.ui.domain.AtalhoTopo(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, "Prestadora", ativo = integration != null) { showPrestadora = true }
+                    androidx.compose.foundation.layout.Column { com.bragro.mobile.ui.domain.NovoIconeTopo(com.bragro.mobile.ui.domain.IconesVazados.FlightTakeoff, "Novo voo", onClick = { showNovo = true }) }
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
                 } },
@@ -282,7 +283,7 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
         // Padrão da plataforma: Painel de monitoramento + Ações (Tipo,
         // Prestadora, + Voo) + REGISTROS em cards. A prestadora abre numa
         // janela (antes ocupava o topo da tela).
-        val filtrados = if (tipoFiltro == null) records else records.filter { it.tipoCaptura == tipoFiltro }
+        val filtrados = (if (tipoFiltro == null) records else records.filter { it.tipoCaptura == tipoFiltro }).porData(ordem.value) { it.data }
         val area = records.sumOf { it.areaCoberta ?: 0.0 }
         val porTipo = records.groupingBy { it.tipoCaptura }.eachCount()
         LazyColumn(
@@ -348,7 +349,6 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
                         )
                     },
                     operacoes = {
-                        com.bragro.mobile.ui.domain.LabeledIconButton(icon = com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, label = "Prestadora", active = integration != null, onClick = { showPrestadora = true })
                         com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", loading = loading, onClick = { viewModel.load() })
                         com.bragro.mobile.ui.domain.NuvemButton()
                     },
@@ -377,7 +377,7 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
             when {
                 loading -> item { CircularProgressIndicator(modifier = Modifier.padding(top = 24.dp)) }
                 records.isEmpty() -> {} // v278 (mockup v337) -- sem texto de lista vazia
-                lancAberto -> items(filtrados, key = { it.id }) { record -> DroneRecordCard(record) }
+                lancAberto -> items(filtrados, key = { it.id }) { record -> com.bragro.mobile.ui.domain.ComSeta(record.id == filtrados.first().id, ordem) { DroneRecordCard(record) } }
             }
         }
     }
@@ -446,13 +446,17 @@ private fun DroneRecordCard(record: DroneRecordDto) {
                     }
                 }
             }
-            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 5.dp) {
-                com.bragro.mobile.ui.domain.LinhaValor("Data", isoDateOnlyDrone(record.data))
-                record.talhao?.takeIf { it.isNotBlank() }?.let { com.bragro.mobile.ui.domain.LinhaValor("Talhão", com.bragro.mobile.ui.domain.exibirTexto(it, true)) }
-                record.piloto?.takeIf { it.isNotBlank() }?.let { com.bragro.mobile.ui.domain.LinhaValor("Piloto", com.bragro.mobile.ui.domain.exibirTexto(it, true)) }
-                record.altitude?.let { com.bragro.mobile.ui.domain.LinhaValor("Altitude", "${"%,.1f".format(br, it)} m") }
-                record.areaCoberta?.let { com.bragro.mobile.ui.domain.LinhaValor("Área coberta", "${"%,.2f".format(br, it)} ha") }
-            }
+            // v582 (mockup aprovado, item 8) -- um bloco interno para cada dado.
+            com.bragro.mobile.ui.domain.GradeValores(
+                listOfNotNull(
+                    "Data" to isoDateOnlyDrone(record.data),
+                    record.talhao?.takeIf { it.isNotBlank() }?.let { "Talhão" to com.bragro.mobile.ui.domain.exibirTexto(it, true) },
+                    record.altitude?.let { "Altitude" to "${"%,.1f".format(br, it)} m" },
+                    record.areaCoberta?.let { "Área coberta" to "${"%,.2f".format(br, it)} ha" },
+                ),
+                colunas = 2, emBlocos = true,
+            )
+            record.piloto?.takeIf { it.isNotBlank() }?.let { com.bragro.mobile.ui.domain.BlocoInterno { com.bragro.mobile.ui.domain.LinhaValor("Piloto", com.bragro.mobile.ui.domain.exibirTexto(it, true)) } }
             record.observacoes?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }

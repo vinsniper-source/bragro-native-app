@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,12 +64,33 @@ fun BlocoInterno(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, e
     }
 }
 
+private val PALAVRAS_OK = Regex("^(finalizad|conclu|pag[oa]$|pag[oa] |recebid|quitad|ativ[oa]$|v[aá]lid|registrad|atendid|entregue|em dia|ok$|conferid|autorizad|emitid|lucro|dentro|em pastejo|irrigando|melhor|aprovad|sim$)", RegexOption.IGNORE_CASE)
+private val PALAVRAS_LEMBRETE = Regex("^(pendente|aguardando|em aberto|abert[oa]$|a pagar|a receber|a vencer|em car[eê]ncia|repor|reavaliar|em andamento|andamento|parcial|sem frete|sem nota|prox)", RegexOption.IGNORE_CASE)
+private val PALAVRAS_ATENCAO = Regex("^(vencid|atrasad|falta|cr[ií]tic|cancelad|preju[ií]zo|acima|estour|sem seguro|parad[oa]|rejeitad|negativ)", RegexOption.IGNORE_CASE)
+private val NOMES_DESTAQUE = Regex("^(colhid|[aá]rea|entregue|l[ií]quido|peso l[ií]quido|produtiv|lota[cç])", RegexOption.IGNORE_CASE)
+
+/** v582 (regra geral, item 10) -- cor automática do valor: situação (verde, amarelo ou laranja),
+ * número negativo em laranja e o número principal do bloco em verde. Sem regra = cor do texto. */
+@Composable
+fun corDoValor(nome: String, valor: String): Color {
+    val v = valor.trim()
+    return when {
+        v.isEmpty() || v == "—" || v == "--" -> Color.Unspecified
+        Regex("^[-−](R\\$)? ?\\d.*").matches(v) -> corAtencao()
+        PALAVRAS_ATENCAO.containsMatchIn(v) -> corStatus(2)
+        PALAVRAS_LEMBRETE.containsMatchIn(v) -> corStatus(1)
+        PALAVRAS_OK.containsMatchIn(v) -> MaterialTheme.colorScheme.primary
+        NOMES_DESTAQUE.containsMatchIn(nome.trim()) && v.firstOrNull()?.let { it.isDigit() || it == 'R' } == true && !v.startsWith("0 ") && v != "0" -> MaterialTheme.colorScheme.primary
+        else -> Color.Unspecified
+    }
+}
+
 /** Nome pequeno em cima, valor em negrito embaixo. */
 @Composable
 fun NomeValor(nome: String, valor: String, modifier: Modifier = Modifier, cor: Color = Color.Unspecified, centro: Boolean = false) {
     Column(modifier, horizontalAlignment = if (centro) Alignment.CenterHorizontally else Alignment.Start, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         com.bragro.mobile.ui.i18n.Text(nome, fontSize = 11.5.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(semQuebra(valor), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = if (cor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else cor, textAlign = if (centro) TextAlign.Center else TextAlign.Start)
+        Text(semQuebra(valor), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = cor.takeOrElse { corDoValor(nome, valor).takeOrElse { MaterialTheme.colorScheme.onSurface } }, textAlign = if (centro) TextAlign.Center else TextAlign.Start)
     }
 }
 
@@ -77,7 +99,7 @@ fun NomeValor(nome: String, valor: String, modifier: Modifier = Modifier, cor: C
 fun LinhaValor(nome: String, valor: String, modifier: Modifier = Modifier, cor: Color = Color.Unspecified, tamanho: Float = 13f, peso: FontWeight = FontWeight.Bold) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         com.bragro.mobile.ui.i18n.Text(nome, fontSize = tamanho.sp, lineHeight = (tamanho * 1.3f).sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        Text(semQuebra(valor), fontSize = tamanho.sp, fontWeight = peso, color = if (cor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else cor, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
+        Text(semQuebra(valor), fontSize = tamanho.sp, fontWeight = peso, color = cor.takeOrElse { corDoValor(nome, valor).takeOrElse { MaterialTheme.colorScheme.onSurface } }, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
     }
 }
 
@@ -142,14 +164,14 @@ fun AtalhoTopo(icone: ImageVector, nome: String, cor: Color = Color.Unspecified,
     var balao by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Box(
         Modifier.size(40.dp).clip(RoundedCornerShape(9.dp))
-            .then(if (ativo) Modifier.background(com.bragro.mobile.ui.theme.corEscolhido().second) else Modifier)
+            // v582 (mockup aprovado) -- sem fundo verde: ligado, o próprio ícone fica verde.
             .combinedClickable(onClick = onClick, onLongClick = { balao = true }),
         contentAlignment = Alignment.Center,
     ) {
         BalaoNomeIcone(nome, balao, abaixo = true) { balao = false }
         if (aviso != null) BalaoNomeIcone(aviso, true, abaixo = true) { onAvisoFechar() }
         Box(Modifier.girar(girando)) {
-            IconeNegrito(icone, contentDescription = nome, tint = if (cor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else cor, size = 21.dp)
+            IconeNegrito(icone, contentDescription = nome, tint = if (ativo) MaterialTheme.colorScheme.primary else if (cor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else cor, size = 21.dp)
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.pivos
 
+import com.bragro.mobile.ui.domain.porNome
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.OpenInFull
@@ -61,7 +62,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.zIndex
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.size
@@ -70,7 +71,7 @@ import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -309,7 +310,9 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
     val farmSel = com.bragro.mobile.ui.domain.FarmSelection.selected.value
     val farms by viewModel.farms
     // v14: só a fazenda escolhida no topo.
-    val pivos = remember(pivosTodos, farms, farmSel) {
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("pivos") // v582
+    val pivos = remember(pivosTodos, farms, farmSel, ordem.value) {
+        run {
         // v1.6.8 (mockup v109b) -- nunca esconde pivôs da conta: pivô cuja
         // fazenda não está no cadastro guardado no celular entra na lista, e
         // se o filtro deixaria a lista vazia, mostra todos.
@@ -321,6 +324,7 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
             }
             filtrados.ifEmpty { pivosTodos }
         }
+        }.porNome(ordem.value) { it.nome }
     }
     // v53 -- só os últimos 30 dias de verdade: nada depois de hoje.
     val balancoBruto by viewModel.balanco
@@ -351,7 +355,6 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -360,7 +363,6 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Pivôs de Irrigação", color = MaterialTheme.colorScheme.onSurface)
                             com.bragro.mobile.ui.theme.DicaInfo("Cadastre e lance manualmente.") // v469 (mockup v498, item 13)
@@ -371,10 +373,9 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     // v488 (mockup aprovado, item 14) -- Fabricante (acesso automático) no topo, como em Silos.
-                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); androidx.compose.material3.IconButton(onClick = { prestadoraAberta = true }, modifier = Modifier.size(40.dp)) { com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, contentDescription = "Acesso automático (fabricante)", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) } }
-                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.WaterDrop, "Novo pivô", onClick = { editing = null; showNovo = true }) }
+                    androidx.compose.foundation.layout.Column { androidx.compose.material3.IconButton(onClick = { prestadoraAberta = true }, modifier = Modifier.size(40.dp)) { com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, contentDescription = "Acesso automático (fabricante)", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) } }
+                    androidx.compose.foundation.layout.Column { com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.WaterDrop, "Novo pivô", onClick = { editing = null; showNovo = true }) }
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     } } },
             )
@@ -444,7 +445,7 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
                     }
                 }
                 else -> items(pivos, key = { it.id }) { pivo ->
-                    PivoCard(
+                    com.bragro.mobile.ui.domain.ComSeta(pivo.id == pivos.first().id, ordem) { PivoCard(
                         pivo = pivo,
                         farmNome = farms.firstOrNull { it.id == pivo.farmId }?.name,
                         onEdit = { editing = pivo; showNovo = true },
@@ -455,7 +456,7 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
                         onLigar = { viewModel.ligar(pivo) },
                         onDesligar = { desligarPivo = pivo },
                         busy = busy,
-                    )
+                    ) }
                 }
             }
             // Balanço Hídrico -- lâmina aplicada + chuva (pluviômetro) por dia.

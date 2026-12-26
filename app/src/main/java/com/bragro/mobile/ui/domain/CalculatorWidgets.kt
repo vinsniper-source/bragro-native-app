@@ -19,7 +19,7 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import com.bragro.mobile.ui.theme.Card
 import com.bragro.mobile.ui.theme.appFieldColors
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import com.bragro.mobile.ui.i18n.Text

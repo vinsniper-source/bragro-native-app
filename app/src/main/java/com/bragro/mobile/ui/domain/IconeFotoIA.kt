@@ -18,18 +18,18 @@ import androidx.compose.foundation.layout.padding
 val IconeFotoIA: ImageVector by lazy {
     // v260 (mockup v257 aprovado) -- minimalista: câmera limpa (corpo + lente)
     // e o brilho de IA por fora, no canto superior direito.
-    ImageVector.Builder(name = "FotoIA", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+    ImageVector.Builder(name = com.bragro.mobile.ui.theme.PREFIXO_FORTE + "FotoIA", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
         .addPath(
             pathData = addPathNodes("M2 10.5a2 2 0 0 1 2-2h2.4L8 6.2h6.4l1.6 2.3H18a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"),
             stroke = SolidColor(Color.Black),
-            strokeLineWidth = 1.9f,
+            strokeLineWidth = com.bragro.mobile.ui.theme.TRACO_FORTE,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
         )
         .addPath(
             pathData = addPathNodes("M14.4 14.6a3.4 3.4 0 1 1-6.8 0a3.4 3.4 0 1 1 6.8 0z"),
             stroke = SolidColor(Color.Black),
-            strokeLineWidth = 1.9f,
+            strokeLineWidth = com.bragro.mobile.ui.theme.TRACO_FORTE,
         )
         .addPath(
             pathData = addPathNodes("M20.6 0.8c.32 1.7 1.03 2.41 2.73 2.73-1.7.32-2.41 1.03-2.73 2.73-.32-1.7-1.03-2.41-2.73-2.73 1.7-.32 2.41-1.03 2.73-2.73z"),

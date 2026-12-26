@@ -681,5 +681,5 @@ fun IconeStatus(tom: Int, modifier: Modifier = Modifier, size: androidx.compose.
         2 -> androidx.compose.material.icons.Icons.Outlined.WarningAmber
         else -> androidx.compose.material.icons.Icons.Outlined.Info
     }
-    androidx.compose.material3.Icon(icone, contentDescription = descricao, tint = corStatus(tom), modifier = modifier.size(size))
+    com.bragro.mobile.ui.theme.IconeForte(icone, contentDescription = descricao, tint = corStatus(tom), modifier = modifier.size(size))
 }

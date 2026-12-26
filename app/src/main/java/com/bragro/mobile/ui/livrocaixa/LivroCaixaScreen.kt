@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.livrocaixa
 
+import com.bragro.mobile.ui.domain.porData
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.automirrored.outlined.ViewList
@@ -48,7 +49,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
@@ -58,7 +59,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -590,6 +591,7 @@ private fun ResumoMensalCard(porMes: List<com.bragro.mobile.data.model.LivroCaix
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewModel()) {
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("livrocaixa") // v582
     val resultado by viewModel.resultado
     val loading by viewModel.loading
     val offline by viewModel.offline
@@ -625,7 +627,6 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -634,7 +635,6 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Text("Livro Caixa", color = MaterialTheme.colorScheme.onSurface)
                     }
                 
@@ -642,15 +642,14 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                         // v488 (mockup aprovado, itens 6 e 10) -- LCDPR e Produtor sobem para o topo.
                         Row {
                             androidx.compose.material3.IconButton(onClick = {
                                 viewModel.exportarLcdpr(context) { erro -> android.widget.Toast.makeText(context, erro, android.widget.Toast.LENGTH_LONG).show() }
-                            }) { androidx.compose.material3.Icon(Icons.Outlined.Description, contentDescription = "Exportar LCDPR (.txt)") }
+                            }) { com.bragro.mobile.ui.theme.IconeForte(Icons.Outlined.Description, contentDescription = "Exportar LCDPR (.txt)") }
                             androidx.compose.material3.IconButton(onClick = { produtorRuralOpen = !produtorRuralOpen }) {
-                                androidx.compose.material3.Icon(Icons.Outlined.Badge, contentDescription = "Produtor rural", tint = if (produtorRuralOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                com.bragro.mobile.ui.theme.IconeForte(Icons.Outlined.Badge, contentDescription = "Produtor rural", tint = if (produtorRuralOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                             }
                         }
                     }
@@ -733,6 +732,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                     LabeledIconButton(icon = Icons.Outlined.GridOn, label = "Excel", onClick = { if (temRegistros) exportXlsx(context, "Livro Caixa", LIVRO_CAIXA_EXPORT_COLUMNS, livroCaixaExportRecords(data!!.lancamentos)) else semDados() })
                 }
                 LivroCaixaCategoryTabs(listOf(dadosBlock, operacoesBlock, arquivosBlock), modifier = Modifier.fillMaxWidth())
+                if (!tableView && contentExpanded && data != null) com.bragro.mobile.ui.domain.SetaOrdem(ordem.value, abaixo = true) { ordem.value = !ordem.value }
             } } }
             if (filtrosOpen) {
                 item {
@@ -759,8 +759,8 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
             if (data == null) {
                 item { Text(if (loading) "Carregando..." else "Sem dados. Conecte e atualize.") }
             } else if (tableView) {
-                item(key = "table-header") { RecordTableHeader(LIVRO_CAIXA_EXPORT_COLUMNS, tableHScroll, showActions = false) }
-                items(livroCaixaExportRecords(data.lancamentos), key = { it.hashCode() }) { row ->
+                item(key = "table-header") { Column { com.bragro.mobile.ui.domain.SetaOrdem(ordem.value) { ordem.value = !ordem.value }; RecordTableHeader(LIVRO_CAIXA_EXPORT_COLUMNS, tableHScroll, showActions = false) } }
+                items(livroCaixaExportRecords(data.lancamentos.porData(ordem.value) { it.data }), key = { it.hashCode() }) { row ->
                     RecordTableRow(columns = LIVRO_CAIXA_EXPORT_COLUMNS, record = row, domainId = "", hScroll = tableHScroll)
                 }
             } else if (contentExpanded) {
@@ -793,13 +793,13 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                     item { ResumoPorImovelCard(data.imoveis) { imovelSelecionado -> viewModel.setImovel(imovelSelecionado) } }
                 }
                 if (data.porMes.any { it.entradas > 0 || it.saidas > 0 }) {
-                    item { ResumoMensalCard(data.porMes) }
+                    item { ResumoMensalCard(if (ordem.value) data.porMes.reversed() else data.porMes) }
                 }
                 // v36 -- um bloco por extrato; cresce conforme os registros e abre/
                 // recolhe pelo canto curvo na borda inferior direita.
                 val gruposExtrato = data.lancamentos.groupBy { it.tipoDocumento?.takeIf { d -> d.isNotBlank() } ?: "Sem extrato" }
                 gruposExtrato.forEach { (nomeExtrato, lista) ->
-                    item(key = "extrato-$nomeExtrato") { ExtratoBloco(nomeExtrato, lista) }
+                    item(key = "extrato-$nomeExtrato") { ExtratoBloco(nomeExtrato, lista.porData(ordem.value) { it.data }) }
                 }
             }
         }

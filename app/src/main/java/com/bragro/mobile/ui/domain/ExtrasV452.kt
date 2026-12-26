@@ -278,7 +278,7 @@ fun AlertasCelularBloco() {
                     prefs = lista.map { if (it.first == id) Triple(id, rotulo, v) else it }
                     scope.launch { repo.run("alertas_set", id = id, ligado = v) }
                 }) {
-                    androidx.compose.material3.Icon(
+                    com.bragro.mobile.ui.theme.IconeForte(
                         if (ligado) androidx.compose.material.icons.Icons.Outlined.Notifications else androidx.compose.material.icons.Icons.Outlined.NotificationsOff,
                         contentDescription = if (ligado) "$rotulo: ligado" else "$rotulo: desligado",
                         tint = if (ligado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),

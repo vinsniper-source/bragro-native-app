@@ -59,7 +59,7 @@ import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.DropdownMenu
 import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -176,7 +176,6 @@ private val BOTTOM_TABS = listOf(
             SectorTarget.Domain("pastagem", "Pastagem", category = "Produção"),
             // Ex-aba "Painéis" (ver comentário acima do BottomTab) --
             // absorvida aqui como 2ª categoria do dropdown.
-            SectorTarget.Special("controleinsumos", "Controle de Insumos", category = "Painéis"),
             SectorTarget.Special("operacoes", "Operações", category = "Painéis"),
         ),
     ),
@@ -344,7 +343,6 @@ private val OWNER_BOTTOM_TABS = listOf(
             // Pivôs de Irrigação (Task #904-909) -- mesmo critério de
             // Drone/FieldView/Prescrição acima.
             SectorTarget.Special("pivos", "Pivôs de Irrigação", category = "Monitoramento"),
-            SectorTarget.Special("controleinsumos", "Controle de Insumos", category = "Painéis"),
             SectorTarget.Special("operacoes", "Operações", category = "Painéis"),
         ),
     ),

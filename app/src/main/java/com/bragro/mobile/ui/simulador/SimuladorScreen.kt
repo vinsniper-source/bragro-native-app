@@ -25,7 +25,7 @@ import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.TrendingDown
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.OutlinedButton
@@ -33,7 +33,7 @@ import com.bragro.mobile.ui.theme.LinhaTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -226,7 +226,7 @@ fun SimuladorScreen(onBack: () -> Unit, viewModel: SimuladorViewModel = viewMode
                 com.bragro.mobile.ui.domain.TituloRecolhivel("Premissas do Cenário", premissasAbertas, acoes = {
                     // v20 -- Restaurar padrão na linha das Premissas.
                     androidx.compose.material3.IconButton(onClick = { viewModel.restaurarPadrao() }, modifier = Modifier.size(36.dp)) {
-                        androidx.compose.material3.Icon(Icons.Outlined.Refresh, contentDescription = "Restaurar padrão", tint = MaterialTheme.colorScheme.onSurface)
+                        com.bragro.mobile.ui.theme.IconeForte(Icons.Outlined.Refresh, contentDescription = "Restaurar padrão", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 }) { premissasAbertas = !premissasAbertas }
             }

@@ -211,7 +211,7 @@ fun CertificadoDigitalCard(modifier: Modifier = Modifier, abertoExterno: android
 fun CertificadoIconeTopo() {
     var aberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.material3.IconButton(onClick = { aberto = true }) {
-        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.VerifiedUser, contentDescription = "Certificado digital", tint = MaterialTheme.colorScheme.primary)
+        com.bragro.mobile.ui.theme.IconeForte(androidx.compose.material.icons.Icons.Outlined.VerifiedUser, contentDescription = "Certificado digital", tint = MaterialTheme.colorScheme.primary)
     }
     if (aberto) CertificadoJanela(onFechar = { aberto = false })
 }

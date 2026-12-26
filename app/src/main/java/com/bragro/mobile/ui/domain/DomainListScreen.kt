@@ -105,7 +105,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -117,7 +117,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -578,7 +578,7 @@ fun DomainListScreen(
     var lancMenu by remember { mutableStateOf(false) }
     // v1.6.21 (mockup v126b) -- ordem pela data do módulo, CRESCENTE por
     // padrão; a setinha ao lado de "DATA" troca para decrescente.
-    var dataDesc by androidx.compose.runtime.saveable.rememberSaveable(domainId) { mutableStateOf(false) }
+    var dataDesc by com.bragro.mobile.ui.domain.rememberOrdem(domainId) // v582 -- guardada por módulo
     val filteredRecords = remember(records, periodo, intervalFrom, intervalTo, dateCol, columnFilters.toMap(), pendingOnly, pendingReviewIds, tipoLanc, tipoKey, dataDesc) {
         var result = records
         if (pendingOnly) result = result.filter { it["id"] in pendingReviewIds }
@@ -595,10 +595,17 @@ fun DomainListScreen(
         columnFilters.forEach { (key, value) ->
             if (value.isNotBlank()) result = result.filter { it[key] == value }
         }
-        val kData = dateCol?.key
+        // v582 -- RH por nome e Planejamento por cultura/fazenda (A-Z); os demais pela data do módulo.
+        val kData = if (domainId == "rh" || domainId == "planejamentosafra") null else dateCol?.key
+        if (kData == null) {
+            val chaves = if (domainId == "rh") listOf("colaborador") else if (domainId == "planejamentosafra") listOf("cultura", "local", "safra")
+                else listOfNotNull(config?.columns?.firstOrNull { !it.computed && !it.hideInTable }?.key)
+            val cmpNome = compareBy<Map<String, String?>> { reg -> chaves.joinToString("|") { reg[it].orEmpty().trim().lowercase() } }
+            result = if (dataDesc) result.sortedWith(cmpNome.reversed()) else result.sortedWith(cmpNome)
+        }
         if (kData != null) {
             val cmp = compareBy<Map<String, String?>>({ it[kData].orEmpty().take(10) }, { it["criadoEm"].orEmpty() })
-            result = if (dataDesc && domainId !in SEM_SETA_DATA) result.sortedWith(cmp.reversed()) else result.sortedWith(cmp)
+            result = if (dataDesc) result.sortedWith(cmp.reversed()) else result.sortedWith(cmp)
         }
         result
     }
@@ -641,7 +648,6 @@ fun DomainListScreen(
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -658,7 +664,6 @@ fun DomainListScreen(
                         // v274 (mockup v329) -- sem ícone ao lado do título.
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         // maxLines/ellipsis defensivo -- pedido do usuário
                         // ("adapte ao tamanho da fonte sem cortes e dentro
                         // do limite da tela"): nomes de bloco dinâmicos
@@ -694,7 +699,6 @@ fun DomainListScreen(
                     // v274 (mockup v329) -- regra geral: os atalhos do módulo e o
                     // ícone do módulo com "+" (novo lançamento) na linha do título.
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             @Composable
                             fun atalhoArea() = com.bragro.mobile.ui.domain.AtalhoTopo(Icons.Outlined.Autorenew, "Recalcular área", ativo = expandedBlocks["recalcular-area"] == true, girando = com.bragro.mobile.ui.domain.AcaoEmAndamento.ativo.value) { expandedBlocks["recalcular-area"] = expandedBlocks["recalcular-area"] != true; scope.launch { listState.animateScrollToItem(0) } }
@@ -722,7 +726,11 @@ fun DomainListScreen(
                                 // v580 -- Área e Calcular saíram da lista Operações e subiram para cá.
                         "safra" -> { atalhoArea(); atalhoCalcular(); atalho(Icons.Outlined.Landscape, "Custo por talhão") { showCustoTalhao = true } }
                                 // v488 (mockup aprovado, item 6) -- certificado digital do NFS-e no topo.
-                                "nfse" -> atalho(Icons.Outlined.VerifiedUser, "Certificado digital") { certificadoNfse = true }
+                                "nfse" -> {
+                                    atalho(Icons.Outlined.QrCode2, "Pix") { pixConfigAberto = true } // v582 (item 16) -- subiu da lista Operações
+                                    atalho(Icons.Outlined.VerifiedUser, "Certificado digital") { certificadoNfse = true }
+                                }
+                                "cobrancas" -> atalho(Icons.Outlined.QrCode2, "Pix") { pixConfigAberto = true }
                                 // v486 (mockup aprovado, item 1) -- Prioridade (peso da melhor proposta) vale para
                                 // todas as cotações: ícone ao lado do título, fora do novo registro.
                                 "cotacoesfornecedores" -> PrioridadeCotacaoAtalho(prioridadeRecarga) { prioridadeAberta = true } // v580 -- com o peso do preço
@@ -784,7 +792,6 @@ fun DomainListScreen(
                         }
                     }
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
                 } },
@@ -1104,11 +1111,6 @@ fun DomainListScreen(
                         }
                     }
                     val operacoesBlock = ModuleBlockSpec("Operações", vertical = false, badgeCount = pendingVisibleCount, footer = revisarFooter) {
-                        if (dateCol != null && !tableView && domainId !in SEM_SETA_DATA) LabeledIconButton( // v580 -- a seta solta virou item da lista
-                            icon = if (dataDesc) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
-                            label = "Ordem",
-                            onClick = { dataDesc = !dataDesc },
-                        )
                         LabeledIconButton(
                             icon = Icons.Outlined.Refresh,
                             label = "Atualizar",
@@ -1124,9 +1126,6 @@ fun DomainListScreen(
                                 onPeriodo = { periodo = it; if (it != null) { intervalFrom = ""; intervalTo = "" } },
                                 onInterval = { from, to -> intervalFrom = from; intervalTo = to; if (from.isNotBlank() || to.isNotBlank()) periodo = null },
                             )
-                        }
-                        if (domainId == "cobrancas") {
-                            LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.QrCode2, label = "Pix", onClick = { pixConfigAberto = true })
                         }
                         // v486 (mockup aprovado, item 1) -- Prioridade saiu daqui: virou ícone ao lado do título.
                         com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
@@ -1239,11 +1238,6 @@ fun DomainListScreen(
                     // recalcular área) -- personalização confirmada por
                     // imagem, módulo por módulo.
                     val operacoesBlock = ModuleBlockSpec("Operações", vertical = false, badgeCount = pendingVisibleCount, footer = revisarFooter) {
-                        if (dateCol != null && !tableView && domainId !in SEM_SETA_DATA) LabeledIconButton( // v580 -- a seta solta virou item da lista
-                            icon = if (dataDesc) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
-                            label = "Ordem",
-                            onClick = { dataDesc = !dataDesc },
-                        )
                         LabeledIconButton(
                             icon = Icons.Outlined.Refresh,
                             label = "Atualizar",
@@ -1332,11 +1326,6 @@ fun DomainListScreen(
                     // reverteu ("os ícones estão mal distribuídos, estão na
                     // vertical, volte para a horizontal").
                     val operacoesBlockCobrancas = ModuleBlockSpec("Operações", vertical = false, badgeCount = pendingVisibleCount, footer = revisarFooter) {
-                        if (dateCol != null && !tableView && domainId !in SEM_SETA_DATA) LabeledIconButton( // v580 -- a seta solta virou item da lista
-                            icon = if (dataDesc) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
-                            label = "Ordem",
-                            onClick = { dataDesc = !dataDesc },
-                        )
                         LabeledIconButton(
                             icon = Icons.Outlined.Refresh,
                             label = "Atualizar",
@@ -1354,8 +1343,6 @@ fun DomainListScreen(
                                 onInterval = { from, to -> intervalFrom = from; intervalTo = to; if (from.isNotBlank() || to.isNotBlank()) periodo = null },
                             )
                         }
-                        // v1.6.4 (mockup v105, item 12) -- Pix na barra da tela de Cobranças.
-                        LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.QrCode2, label = "Pix", onClick = { pixConfigAberto = true })
                         com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
                     }
                     val arquivosBlockCobrancas = ModuleBlockSpec("Arquivos", vertical = false) {
@@ -1428,7 +1415,6 @@ fun DomainListScreen(
                     }
                     if (domainId == "cobrancas") {
                         // v1.6.0 (mockup v101, item 13) -- Pix na barra Ações, igual à plataforma.
-                        LabeledIconButton(icon = androidx.compose.material.icons.Icons.Outlined.QrCode2, label = "Pix", onClick = { pixConfigAberto = true })
                     }
                     if (dateCol != null) {
                         GenericPeriodoDropdown(
@@ -1606,7 +1592,8 @@ fun DomainListScreen(
                 val tableColumns = cfg.columns.filter { !it.hideInTable && visibleKeys.contains(it.key) }
                 if (tableView && tableColumns.isNotEmpty()) {
                     item(key = "table-header") {
-                        RecordTableHeader(tableColumns, tableHScroll, colunaData = dateCol?.key, dataDesc = dataDesc, onTrocarOrdem = { dataDesc = !dataDesc })
+                        SetaOrdem(dataDesc) { dataDesc = !dataDesc }
+                        RecordTableHeader(tableColumns, tableHScroll)
                     }
                 }
                 // Cards unificados por atividade (chaveAtividade da
@@ -1646,7 +1633,8 @@ fun DomainListScreen(
                     }
                 }
                 lancTail[0] = entradas.size + if (tableView && tableColumns.isNotEmpty()) 1 else 0
-                itemsIndexed(entradas, key = { _, e -> if (e is Pair<*, *>) "grupo:${e.first}" else listaVisivel[e as Int].let { it["id"] ?: it.hashCode().toString() } }) { _, entrada ->
+                itemsIndexed(entradas, key = { _, e -> if (e is Pair<*, *>) "grupo:${e.first}" else listaVisivel[e as Int].let { it["id"] ?: it.hashCode().toString() } }) { posEntrada, entrada ->
+                    if (posEntrada == 0 && !(tableView && tableColumns.isNotEmpty())) SetaOrdem(dataDesc) { dataDesc = !dataDesc } // v582
                     if (entrada is Pair<*, *>) {
                         val chaveGrupo = entrada.first as String
                         val qtdGrupo = entrada.second as Int
@@ -2755,8 +2743,6 @@ fun PrioridadeCotacaoAtalho(recarga: Int = 0, onValor: (String?) -> Unit = {}, o
     }
 }
 
-/** v1.6.27 (mockup v131) -- blocos por fazenda/fase: sem setinha de data. */
-val SEM_SETA_DATA = setOf("safra", "pedidos")
 private fun conteudoNulo(domainId: String) = domainId != "financeiro"
 
 
@@ -2911,8 +2897,12 @@ private fun CartaoRegistro(
             }
         }
         curtos.chunked(2).forEach { par ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                par.forEach { c -> CampoRegistro(c, record, domainId, Modifier.weight(1f)) }
+            // v582 (regra geral, itens 10 e 16) -- cada dado num bloco interno; dentro de outro bloco segue em linha.
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(if (interno) 12.dp else 8.dp)) {
+                par.forEach { c ->
+                    if (interno) CampoRegistro(c, record, domainId, Modifier.weight(1f))
+                    else Box(Modifier.weight(1f)) { BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth()) } }
+                }
                 if (par.size == 1) Spacer(Modifier.weight(1f))
             }
         }

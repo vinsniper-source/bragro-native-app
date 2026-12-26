@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.dre
 
+import com.bragro.mobile.ui.domain.porNome
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.TrendingDown
 
@@ -58,7 +59,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -68,7 +69,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -461,6 +462,7 @@ private fun FarmCard(f: DreFazendaData, arvore: List<DreRamoItemData>, expanded:
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("dre") // v582
     val dre by viewModel.dre
     val loading by viewModel.loading
     val offline by viewModel.offline
@@ -503,7 +505,6 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -512,7 +513,6 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Text("DRE", color = MaterialTheme.colorScheme.onSurface)
                     }
                 
@@ -524,7 +524,6 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
                 // usuário ("aplique o mesmo padrão... da aba registros").
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
                 } },
@@ -687,8 +686,8 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
                     Text(if (loading) "Carregando..." else "Sem dados. Conecte e atualize.")
                 }
             } else if (tableView) {
-                item(key = "table-header") { RecordTableHeader(DRE_EXPORT_COLUMNS, tableHScroll, showActions = false) }
-                items(dreExportRecords(data), key = { it["farmName"] ?: it.hashCode().toString() }) { row ->
+                item(key = "table-header") { Column { com.bragro.mobile.ui.domain.SetaOrdem(ordem.value) { ordem.value = !ordem.value }; RecordTableHeader(DRE_EXPORT_COLUMNS, tableHScroll, showActions = false) } }
+                items(dreExportRecords(data).porNome(ordem.value) { it["farmName"] }, key = { it["farmName"] ?: it.hashCode().toString() }) { row ->
                     RecordTableRow(columns = DRE_EXPORT_COLUMNS, record = row, domainId = "", hScroll = tableHScroll)
                 }
             } else {
@@ -701,14 +700,15 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
                         titulo = "Resultado por fazenda",
                     ) { resultadoOpen = !resultadoOpen }
                 }
+                val fazendasDre = data.porFazenda.porNome(ordem.value) { it.farmName }
                 if (resultadoOpen) {
-                    items(data.porFazenda, key = { it.farmId }) { f ->
-                        FarmCard(
+                    items(fazendasDre, key = { it.farmId }) { f ->
+                        com.bragro.mobile.ui.domain.ComSeta(f.farmId == fazendasDre.first().farmId, ordem) { FarmCard(
                             f = f,
                             arvore = data.arvores[f.farmId].orEmpty(),
                             expanded = f.farmId in expandedFarmIds,
                             onToggle = { viewModel.toggleFarm(f.farmId) },
-                        )
+                        ) }
                     }
                 }
                 // Painel de Indicadores Zootécnicos (Pecuária/Pastagem) --

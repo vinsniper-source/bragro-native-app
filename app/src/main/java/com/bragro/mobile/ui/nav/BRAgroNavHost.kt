@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.nav
 
+import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
@@ -101,6 +102,8 @@ private object Routes {
     const val BASE_DE_DADOS = "base_de_dados"
     // v326 -- tela Fazendas logo após o login (casinha leva ao Início).
     const val FAZENDAS = "fazendas"
+    // v582 -- cadastro de piquetes e currais aberto pelo login.
+    const val PECUARIA_CADASTRO = "pecuaria_cadastro"
     const val CSV_IMPORT = "csv_import"
     const val SEGURANCA = "seguranca"
     const val PAINEL_DONO = "painel_dono"
@@ -144,6 +147,13 @@ fun BRAgroNavHost() {
     // depende de nenhuma chamada de rede pra saber se o usuario ja logou
     // antes neste aparelho).
     LaunchedEffect(Unit) {
+        // v582 (regra aprovada) -- só entra no Início quem toca em Entrar: se o app foi fechado no
+        // meio do cadastro aberto pelo login, volta para o login.
+        val prefs = context.getSharedPreferences("bragro_prefs", android.content.Context.MODE_PRIVATE)
+        if (prefs.getBoolean("cadastro_pelo_login", false)) {
+            runCatching { AuthRepository(context).logout() }
+            prefs.edit().putBoolean("cadastro_pelo_login", false).commit()
+        }
         val loggedIn = AuthRepository(context).isLoggedIn()
         startDestination = if (loggedIn) Routes.HOME else Routes.LOGIN
     }
@@ -249,40 +259,45 @@ fun BRAgroNavHost() {
             modifier = Modifier.padding(outerPadding),
         ) {
         composable(Routes.LOGIN) {
+            val escopo = androidx.compose.runtime.rememberCoroutineScope()
             LoginScreen(
                 // v279 (mockup v338 item 10) -- Login vai direto ao Início; o
-                // cadastro de fazendas só abre pelo atalho "Fazendas" do login.
+                // cadastro só abre pelos atalhos "Fazendas" e "Pecuária" do login.
                 onLoggedIn = { navController.navigate(Routes.HOME) { popUpTo(Routes.LOGIN) { inclusive = true } } },
-                onLoggedInFazendas = { navController.navigate(Routes.FAZENDAS) { popUpTo(Routes.LOGIN) { inclusive = true } } },
+                onCadastro = { destino, negar ->
+                    escopo.launch {
+                        val s = db.sessionDao().get()
+                        val mods = s?.allowedModulesCsv.orEmpty().split(",").map { it.trim() }.toSet()
+                        val pode = if (destino == "pecuaria") "*" in mods || "pecuaria" in mods || "pastagem" in mods
+                            else s?.role == "OWNER" || s?.role == "ADMIN"
+                        if (!pode) {
+                            runCatching { AuthRepository(context).logout() }
+                            negar()
+                        } else {
+                            context.getSharedPreferences("bragro_prefs", android.content.Context.MODE_PRIVATE).edit().putBoolean("cadastro_pelo_login", true).commit()
+                            navController.navigate(if (destino == "pecuaria") Routes.PECUARIA_CADASTRO else Routes.FAZENDAS) { popUpTo(Routes.LOGIN) { inclusive = true } }
+                        }
+                    }
+                },
             )
         }
+        // v582 (regra aprovada) -- Fazendas e Pecuária sempre voltam ao login (sai da sessão).
+        val sairParaLogin: (kotlinx.coroutines.CoroutineScope) -> Unit = { escopo ->
+            escopo.launch {
+                runCatching { AuthRepository(context).logout() }
+                context.getSharedPreferences("bragro_prefs", android.content.Context.MODE_PRIVATE).edit().putBoolean("cadastro_pelo_login", false).commit()
+                navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
+            }
+        }
         composable(Routes.FAZENDAS) {
-            val irInicio = {
-                navController.navigate(Routes.HOME) { popUpTo(Routes.FAZENDAS) { inclusive = true } }
-            }
-            // Quem não é dono nem administrador não cadastra fazendas: segue direto.
-            val papel = session?.role
-            LaunchedEffect(papel) {
-                if (papel != null && papel != "OWNER" && papel != "ADMIN") {
-                    // v294 (mockup v392b) -- aviso: o cadastro de fazendas é só do Dono/Admin.
-                    android.widget.Toast.makeText(context, "Cadastro de fazendas: só Dono ou Administrador.", android.widget.Toast.LENGTH_LONG).show()
-                    irInicio()
-                }
-            }
-            // v283 (mockup v353) -- ← em Fazendas sai da sessão e volta ao Login
-            // (antes voltava para o Início e entrava sem login).
-            val escopoSair = androidx.compose.runtime.rememberCoroutineScope()
-            val sairParaLogin: () -> Unit = {
-                escopoSair.launch {
-                    runCatching { AuthRepository(context).logout() }
-                    navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
-                }
-            }
-            BaseDeDadosScreen(
-                onBack = sairParaLogin,
-                modoFazendas = true,
-                onHome = irInicio,
-            )
+            val escopo = androidx.compose.runtime.rememberCoroutineScope()
+            BackHandler { sairParaLogin(escopo) }
+            BaseDeDadosScreen(onBack = { sairParaLogin(escopo) }, modoFazendas = true)
+        }
+        composable(Routes.PECUARIA_CADASTRO) {
+            val escopo = androidx.compose.runtime.rememberCoroutineScope()
+            BackHandler { sairParaLogin(escopo) }
+            com.bragro.mobile.ui.domain.PecuariaCadastroScreen(onSair = { sairParaLogin(escopo) })
         }
         composable(Routes.HOME) {
             HomeScreen(

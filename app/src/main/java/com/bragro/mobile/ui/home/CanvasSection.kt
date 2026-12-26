@@ -29,7 +29,7 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Grass
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.runtime.Composable
@@ -353,7 +353,7 @@ fun CanvasCirclesRow(
                         // v194 (mockup aprovado) -- círculo só com a foto, sem ícone.
                     } else {
                         // v1.6.9 (mockup v110, item 3) -- ícone de mapa da plataforma, sem texto.
-                        androidx.compose.material3.Icon(
+                        com.bragro.mobile.ui.theme.IconeForte(
                             androidx.compose.material.icons.Icons.Outlined.Map,
                             contentDescription = "Ver mapa",
                             tint = statusColor(f.status),
@@ -457,7 +457,7 @@ fun CanvasCirclesRow(
                             Box(modifier = Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.38f)))
                         }
                         // v194 -- com foto, só a foto; sem foto continua o ícone.
-                        if (!temMapa) androidx.compose.material3.Icon(
+                        if (!temMapa) com.bragro.mobile.ui.theme.IconeForte(
                             androidx.compose.material.icons.Icons.Outlined.Map,
                             contentDescription = null,
                             tint = if (temMapa) Color.White else statusColor(f.status),
@@ -552,7 +552,7 @@ fun CanvasDetailCard(fazenda: CanvasFazendaCardData) {
     // v272 (site v320, mockup v320b) -- custo sem caixa: barra fina e o valor
     // de cada categoria na legenda.
     CartaoPlano {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(com.bragro.mobile.ui.domain.exibirTexto(fazenda.nome, true), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -621,26 +621,26 @@ fun CanvasDetailCard(fazenda: CanvasFazendaCardData) {
                 // SpaceBetween espalha os itens ate a borda direita do card
                 // em vez de deixar tudo grudado a esquerda -- mesmo raciocinio
                 // do "justify-between" aplicado no site (canvas-view.tsx).
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    fazenda.breakdown.forEachIndexed { i, b ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(BREAKDOWN_COLORS[i % BREAKDOWN_COLORS.size]),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            val pctLeg = if (total > 0) (b.valor / total) else 0.0
-                            Text(
-                                "${com.bragro.mobile.ui.domain.exibirTexto(b.categoria)} ${fmtBrlCanvas(b.valor)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                // v582 (mockup aprovado, item 2) -- duas por linha, com o valor curto na margem; nome comprido usa a linha toda.
+                val linhasLeg = mutableListOf<MutableList<Int>>()
+                fazenda.breakdown.indices.forEach { k ->
+                    val longo = fazenda.breakdown[k].categoria.length > 14
+                    val ult = linhasLeg.lastOrNull()
+                    if (!longo && ult != null && ult.size == 1 && fazenda.breakdown[ult[0]].categoria.length <= 14) ult.add(k) else linhasLeg.add(mutableListOf(k))
+                }
+                Column(Modifier.fillMaxWidth().padding(top = 7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    linhasLeg.forEach { linha ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            linha.forEach { k ->
+                                val b = fazenda.breakdown[k]
+                                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.size(8.dp).clip(CircleShape).background(BREAKDOWN_COLORS[k % BREAKDOWN_COLORS.size]))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(com.bragro.mobile.ui.domain.exibirTexto(b.categoria), fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                    Text(valorCurto(b.valor), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                                }
+                            }
+                            if (linha.size == 1 && fazenda.breakdown[linha[0]].categoria.length <= 14) Spacer(Modifier.weight(1f))
                         }
                     }
                 }

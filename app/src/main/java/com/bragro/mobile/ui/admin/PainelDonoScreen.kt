@@ -30,7 +30,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -150,7 +150,7 @@ private fun SeloIcone(texto: String, cor: Color, ok: Boolean, info: String = tex
         )
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { balao = !balao }) {
-        androidx.compose.material3.Icon(
+        com.bragro.mobile.ui.theme.IconeForte(
             if (ok) Icons.Outlined.CheckCircle else Icons.Outlined.WarningAmber,
             contentDescription = texto,
             tint = cor,
@@ -242,11 +242,11 @@ private fun EntrarPainelApp(onBack: () -> Unit, onLiberado: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Painel do dono", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                     androidx.compose.material3.IconButton(onClick = onBack) {
-                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.ChevronLeft, contentDescription = "Voltar", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        com.bragro.mobile.ui.theme.IconeForte(androidx.compose.material.icons.Icons.Outlined.ChevronLeft, contentDescription = "Voltar", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     androidx.compose.material3.IconButton(onClick = { entrar() }, enabled = !busy && senha.isNotBlank()) {
                         if (busy) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Login, contentDescription = "Entrar", tint = MaterialTheme.colorScheme.primary)
+                        else com.bragro.mobile.ui.theme.IconeForte(androidx.compose.material.icons.Icons.Outlined.Login, contentDescription = "Entrar", tint = MaterialTheme.colorScheme.primary)
                     }
                 }
                 Text("Confirme sua senha para entrar.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -275,14 +275,12 @@ private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewMode
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
                 title = {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Column {
-                            Spacer(modifier = Modifier.height(16.dp))
                             Text("Painel do dono", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
@@ -449,7 +447,7 @@ private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewMode
                         onClick = { viewModel.novoTeste(cliente.trim(), dias.toIntOrNull() ?: 30, validade.toIntOrNull() ?: 7) },
                         enabled = cliente.isNotBlank(),
                     ) {
-                        androidx.compose.material3.Icon(com.bragro.mobile.ui.domain.IconesVazados.Link, contentDescription = "Gerar link", tint = if (cliente.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                        com.bragro.mobile.ui.theme.IconeForte(com.bragro.mobile.ui.domain.IconesVazados.Link, contentDescription = "Gerar link", tint = if (cliente.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
                     }
                 }) {
                     val link by viewModel.linkTeste
@@ -495,7 +493,7 @@ private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewMode
                                 com.bragro.mobile.ui.theme.OutlinedButton(onClick = { viewModel.prorrogar(orgId, 7) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+7 dias") }
                                 com.bragro.mobile.ui.theme.OutlinedButton(onClick = { viewModel.prorrogar(orgId, 15) }, enabled = ocupado == null, modifier = Modifier.weight(1f)) { Text("+15 dias") }
                                 androidx.compose.material3.IconButton(onClick = { viewModel.ativar(orgId) }, enabled = ocupado == null) {
-                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Ativar plano", tint = MaterialTheme.colorScheme.primary)
+                                    com.bragro.mobile.ui.theme.IconeForte(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Ativar plano", tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }

@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.outlined.AddCircleOutline
@@ -64,8 +65,6 @@ private fun JsonObject.txt(k: String) = this[k]?.jsonPrimitive?.contentOrNull
 private fun JsonObject.num(k: String) = this[k]?.jsonPrimitive?.doubleOrNull
 private fun br(v: Double, casas: Int = 0) = java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { maximumFractionDigits = casas; minimumFractionDigits = 0 }.format(v)
 private fun reais(v: Double) = java.text.NumberFormat.getCurrencyInstance(java.util.Locale("pt", "BR")).format(v)
-private const val PREF = "bragro_prefs"
-private const val PULADO = "piquetes_pulado"
 
 @Composable
 fun PastosCurraisBloco() {
@@ -78,8 +77,7 @@ fun PastosCurraisBloco() {
         repo.run("pastos").onSuccess { r ->
             val d = r?.jsonObject
             dados = d
-            val pulado = context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean(PULADO, false)
-            if (recarga == 0 && (d?.num("cadastrados") ?: 0.0) == 0.0 && !pulado) cadastroAberto = true
+            // v582 -- o cadastro não abre mais sozinho: fica no ícone da cerca e no login.
         }
     }
     val d = dados
@@ -124,7 +122,7 @@ fun PastosCurraisBloco() {
     }
     if (cadastroAberto) PiquetesDialog(onFechar = { mudou ->
         cadastroAberto = false
-        if (mudou) recarga++ else context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean(PULADO, true).apply()
+        if (mudou) recarga++
     })
 }
 
@@ -150,8 +148,10 @@ fun PiquetesDialog(onFechar: (mudou: Boolean) -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var erro by remember { mutableStateOf<String?>(null) }
     var mudou by remember { mutableStateOf(false) }
+    var fazendas by remember { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(Unit) {
         repo.run("piquetes_listar").onSuccess { r ->
+            fazendas = r?.jsonObject?.get("fazendas")?.jsonArray.orEmpty().mapNotNull { it.jsonPrimitive.contentOrNull }
             r?.jsonObject?.get("itens")?.jsonArray.orEmpty().forEach { el ->
                 val o = el.jsonObject
                 val dd = o["dados"]?.jsonObject
@@ -203,26 +203,7 @@ fun PiquetesDialog(onFechar: (mudou: Boolean) -> Unit) {
                                     if (orig != null) scope.launch { repo.run("piquetes_excluir", value = orig).onSuccess { mudou = true } }
                                 }) { IconeNegrito(Icons.Outlined.Delete, contentDescription = "Excluir", tint = corAtencao(), size = 20.dp) }
                             }
-                            // v488 (mockup aprovado, item 9) -- campos no padrão (rótulo em cima, campo-bloco),
-                            // cada rótulo numa linha só.
-                            com.bragro.mobile.ui.theme.NomeAoLado("Nome") { OutlinedTextField(value = p.nome, onValueChange = { p.nome = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Área (ha)") { OutlinedTextField(value = p.areaHa, onValueChange = { p.areaHa = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
-                                Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Cap. (cab)") { OutlinedTextField(value = p.capacidade, onValueChange = { p.capacidade = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
-                            }
-                            if (p.tipo == "PIQUETE") com.bragro.mobile.ui.theme.NomeAoLado("Forrageira") { OutlinedTextField(value = p.forrageira, onValueChange = { p.forrageira = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-                            // v491 (plataforma) -- Latitude e Longitude separadas; o alfinete preenche as duas.
-                            com.bragro.mobile.ui.theme.NomeAoLado("Localização", acoes = {
-                                com.bragro.mobile.ui.basededados.LocalizacaoBotoes(onLocal = { v ->
-                                    val partes = v.split(",")
-                                    p.lat = partes.getOrNull(0)?.trim().orEmpty()
-                                    p.lng = partes.getOrNull(1)?.trim().orEmpty()
-                                }, onAviso = { erro = it })
-                            }) {}
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Latitude") { OutlinedTextField(value = p.lat, onValueChange = { p.lat = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
-                                Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Longitude") { OutlinedTextField(value = p.lng, onValueChange = { p.lng = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
-                            }
+                            CamposPiquete(p, fazendas) { erro = it }
                         }
                     }
                 }
@@ -231,4 +212,127 @@ fun PiquetesDialog(onFechar: (mudou: Boolean) -> Unit) {
         },
         confirmButton = {},
     )
+}
+
+@Composable
+private fun CamposPiquete(p: PiqueteEdit, fazendas: List<String>, onAviso: (String) -> Unit) {
+    // v488 (mockup aprovado, item 9) -- campos no padrão (rótulo em cima, campo-bloco),
+    // cada rótulo numa linha só.
+    com.bragro.mobile.ui.theme.NomeAoLado("Nome") { OutlinedTextField(value = p.nome, onValueChange = { p.nome = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Área (ha)") { OutlinedTextField(value = p.areaHa, onValueChange = { p.areaHa = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
+        Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Capacidade") { OutlinedTextField(value = p.capacidade, onValueChange = { p.capacidade = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
+    }
+    // v582 -- fazenda do piquete, igual à plataforma.
+    if (fazendas.isNotEmpty()) com.bragro.mobile.ui.theme.SearchableDropdownField(
+        value = p.fazenda, label = "Fazenda", options = fazendas.map { it to exibirTexto(it, true) }, onSelect = { p.fazenda = it }, modifier = Modifier.fillMaxWidth(), emptyOptionLabel = "(nenhuma)",
+    )
+    if (p.tipo == "PIQUETE") com.bragro.mobile.ui.theme.NomeAoLado("Forrageira") { OutlinedTextField(value = p.forrageira, onValueChange = { p.forrageira = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+    // v491 (plataforma) -- Latitude e Longitude separadas; o alfinete preenche as duas.
+    com.bragro.mobile.ui.theme.NomeAoLado("Localização", acoes = {
+        com.bragro.mobile.ui.basededados.LocalizacaoBotoes(onLocal = { v ->
+            val partes = v.split(",")
+            p.lat = partes.getOrNull(0)?.trim().orEmpty()
+            p.lng = partes.getOrNull(1)?.trim().orEmpty()
+        }, onAviso = { onAviso(it) })
+    }) {}
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Latitude") { OutlinedTextField(value = p.lat, onValueChange = { p.lat = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
+        Column(Modifier.weight(1f)) { com.bragro.mobile.ui.theme.NomeAoLado("Longitude") { OutlinedTextField(value = p.lng, onValueChange = { p.lng = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) } }
+    }
+}
+
+private fun linhaParaSalvar(it: PiqueteEdit) = mapOf(
+    "nome" to it.nome, "tipo" to it.tipo, "areaHa" to it.areaHa, "capacidade" to it.capacidade, "fazenda" to it.fazenda, "forrageira" to it.forrageira,
+    "local" to (if (it.lat.isNotBlank() && it.lng.isNotBlank()) "${it.lat.replace(",", ".")}, ${it.lng.replace(",", ".")}" else ""),
+)
+
+/** v582 (mockup aprovado) -- "Cadastre seus piquetes e currais", aberto pelo ícone Pecuária do login.
+ *  Igual ao cadastro de fazendas: lista em cima, novo embaixo, e só o ícone de voltar ao login. */
+@Composable
+fun PecuariaCadastroScreen(onSair: () -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { ExtrasRepository(context) }
+    val scope = rememberCoroutineScope()
+    val salvos = remember { mutableStateListOf<PiqueteEdit>() }
+    val novos = remember { mutableStateListOf(PiqueteEdit()) }
+    var fazendas by remember { mutableStateOf<List<String>>(emptyList()) }
+    var carregando by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var aviso by remember { mutableStateOf<String?>(null) }
+    var recarga by remember { mutableStateOf(0) }
+    LaunchedEffect(recarga) {
+        repo.run("piquetes_listar").onSuccess { r ->
+            fazendas = r?.jsonObject?.get("fazendas")?.jsonArray.orEmpty().mapNotNull { it.jsonPrimitive.contentOrNull }
+            salvos.clear()
+            r?.jsonObject?.get("itens")?.jsonArray.orEmpty().forEach { el ->
+                val o = el.jsonObject
+                val dd = o["dados"]?.jsonObject
+                fun n(k: String) = dd?.get(k)?.jsonPrimitive?.doubleOrNull?.let { br(it, 2) } ?: ""
+                salvos.add(PiqueteEdit(o.txt("label") ?: "", dd?.txt("tipo") ?: "PIQUETE", n("areaHa"), n("capacidade"), dd?.txt("forrageira") ?: "", original = o.txt("value"), fazenda = dd?.txt("fazenda") ?: "", local = dd?.txt("local") ?: ""))
+            }
+        }.onFailure { aviso = it.message }
+        carregando = false
+    }
+    androidx.compose.material3.Scaffold(
+        topBar = {
+            com.bragro.mobile.ui.theme.TopoBarra(
+                title = { com.bragro.mobile.ui.login.MarcaBRAgro(modifier = Modifier.height(34.dp)) },
+                actions = { AtalhoTopo(Icons.AutoMirrored.Outlined.Login, "Voltar ao login") { onSair() } },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Cadastre seus piquetes e currais", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                com.bragro.mobile.ui.theme.DicaInfo("Os nomes viram a lista de Piquete/Local nos lançamentos da Pecuária.")
+            }
+            aviso?.let { Text(it, color = corAtencao(), style = MaterialTheme.typography.bodySmall) }
+            if (carregando) Text("Carregando…", style = MaterialTheme.typography.bodySmall)
+            salvos.toList().forEach { p ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(exibirTexto(p.nome, true), fontWeight = FontWeight.Bold)
+                        Text(
+                            listOfNotNull(
+                                exibirTexto(p.tipo), p.areaHa.takeIf { it.isNotBlank() }?.let { "$it ha" }, p.capacidade.takeIf { it.isNotBlank() }?.let { "$it cab" },
+                                p.fazenda.takeIf { it.isNotBlank() }?.let { exibirTexto(it, true) }, p.forrageira.takeIf { it.isNotBlank() }?.let { exibirTexto(it) },
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    ExcluirInline(onConfirm = { val v = p.original; if (v != null) scope.launch { repo.run("piquetes_excluir", value = v).onSuccess { recarga++ }.onFailure { aviso = it.message } } }, tamanhoBotao = 36.dp)
+                }
+                LinhaFina()
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TituloDuplo("Novo · Piquete ou curral", modifier = Modifier.weight(1f))
+                IconButton(onClick = { novos.add(PiqueteEdit()) }) { IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar outro", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) }
+                IconButton(enabled = !busy, onClick = {
+                    val lista = novos.filter { it.nome.isNotBlank() }
+                    if (lista.isEmpty()) aviso = "Preencha o nome."
+                    else {
+                        busy = true
+                        scope.launch {
+                            repo.run("piquetes_salvar", itens = lista.map { linhaParaSalvar(it) })
+                                .onSuccess { aviso = null; novos.clear(); novos.add(PiqueteEdit()); recarga++ }
+                                .onFailure { aviso = it.message ?: "Não foi possível salvar." }
+                            busy = false
+                        }
+                    }
+                }) { IconeNegrito(IconesVazados.Salvar, contentDescription = "Salvar", tint = MaterialTheme.colorScheme.primary, size = 22.dp) }
+            }
+            novos.forEachIndexed { i, p ->
+                if (i > 0) LinhaFina()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { OpcoesPadrao(listOf(OpcaoPadrao("PIQUETE", "Piquete"), OpcaoPadrao("CURRAL", "Curral")), p.tipo, onSelect = { p.tipo = it }) }
+                    if (i > 0) IconButton(onClick = { novos.removeAt(i) }) { IconeNegrito(Icons.Outlined.Delete, contentDescription = "Tirar", tint = corAtencao(), size = 20.dp) }
+                }
+                CamposPiquete(p, fazendas) { aviso = it }
+            }
+        }
+    }
 }

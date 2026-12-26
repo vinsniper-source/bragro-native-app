@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.silos
 
+import com.bragro.mobile.ui.domain.porNome
 import androidx.compose.material.icons.outlined.PanTool
 import androidx.compose.material.icons.outlined.FilterAlt
 
@@ -57,7 +58,7 @@ import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +67,7 @@ import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -268,10 +269,13 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
     val farmSel = com.bragro.mobile.ui.domain.FarmSelection.selected.value
     val farms by viewModel.farms
     // v14: só a fazenda escolhida no topo.
-    val silos = remember(silosTodos, farms, farmSel) {
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("silos") // v582
+    val silos = remember(silosTodos, farms, farmSel, ordem.value) {
+        run {
         // v1.6.4 (mockup v105, item 7) -- fazenda do topo que não existe mais: mostra todos.
         val existe = farmSel != null && farms.any { com.bragro.mobile.ui.domain.normalizarTexto(it.name) == com.bragro.mobile.ui.domain.normalizarTexto(farmSel) }
         if (farmSel == null || (farms.isNotEmpty() && !existe)) silosTodos else silosTodos.filter { x -> farms.firstOrNull { it.id == x.farmId }?.name?.let { com.bragro.mobile.ui.domain.normalizarTexto(it) } == com.bragro.mobile.ui.domain.normalizarTexto(farmSel) }
+        }.porNome(ordem.value) { it.nome }
     }
     val estoque by viewModel.estoque
     val loading by viewModel.loading
@@ -295,7 +299,6 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -304,7 +307,6 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         // v275 (mockup v330) -- avisos (nível crítico / leitura pendente) no ⓘ.
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Silos", color = MaterialTheme.colorScheme.onSurface)
@@ -318,10 +320,9 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     // v468 (mockup v497, itens 6/7) -- ⚡ da prestadora (acesso automático) no topo dos Silos.
-                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); androidx.compose.material3.IconButton(onClick = { prestadoraAberta = true }, modifier = Modifier.size(40.dp)) { com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, contentDescription = "Acesso automático (prestadora)", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) } }
-                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp)); com.bragro.mobile.ui.domain.NovoIconeTopo(com.bragro.mobile.ui.domain.IconesVazados.Storage, "Novo silo", onClick = { editing = null; showForm = true }) }
+                    androidx.compose.foundation.layout.Column { androidx.compose.material3.IconButton(onClick = { prestadoraAberta = true }, modifier = Modifier.size(40.dp)) { com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.OfflineBolt, contentDescription = "Acesso automático (prestadora)", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) } }
+                    androidx.compose.foundation.layout.Column { com.bragro.mobile.ui.domain.NovoIconeTopo(com.bragro.mobile.ui.domain.IconesVazados.Storage, "Novo silo", onClick = { editing = null; showForm = true }) }
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     } } },
             )
@@ -447,7 +448,7 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
                     }
                 }
                 else -> items(silos, key = { it.id }) { silo ->
-                    SiloCard(
+                    com.bragro.mobile.ui.domain.ComSeta(silo.id == silos.first().id, ordem) { SiloCard(
                         silo = silo,
                         farmNome = farms.firstOrNull { it.id == silo.farmId }?.name,
                         onEdit = { editing = silo; showForm = true },
@@ -457,7 +458,7 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
                         onSalvarRapido = { pct -> viewModel.leituraRapida(silo, pct) },
                         busy = busy,
                         onAbrirRomaneio = onAbrirRomaneio,
-                    )
+                    ) }
                 }
             }
         }

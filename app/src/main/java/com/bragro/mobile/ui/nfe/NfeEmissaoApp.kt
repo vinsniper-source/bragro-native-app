@@ -18,7 +18,7 @@ import com.bragro.mobile.ui.theme.JanelaApp as AlertDialog
 import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.OutlinedButton
@@ -335,7 +335,7 @@ internal fun AcoesNotaNativaDialog(
                             ctxCopia.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Chave de acesso", chave))
                             android.widget.Toast.makeText(ctxCopia, "Chave copiada", android.widget.Toast.LENGTH_SHORT).show()
                         }, modifier = Modifier.size(32.dp)) {
-                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.ContentCopy, contentDescription = "Copiar chave de acesso", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+                            com.bragro.mobile.ui.theme.IconeForte(androidx.compose.material.icons.Icons.Outlined.ContentCopy, contentDescription = "Copiar chave de acesso", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
                         }
                     }
                 }

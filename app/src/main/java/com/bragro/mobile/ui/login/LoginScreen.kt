@@ -21,7 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import com.bragro.mobile.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import com.bragro.mobile.ui.theme.LinhaTextFieldClassico as OutlinedTextField
 import com.bragro.mobile.ui.i18n.Text
@@ -125,12 +125,20 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LoginScreen(onLoggedIn: () -> Unit, onLoggedInFazendas: () -> Unit = onLoggedIn, viewModel: LoginViewModel = viewModel()) {
+fun LoginScreen(onLoggedIn: () -> Unit, onCadastro: (destino: String, negar: () -> Unit) -> Unit = { _, _ -> onLoggedIn() }, viewModel: LoginViewModel = viewModel()) {
     // v279 (mockup v338 item 10) -- atalho "Fazendas": entra e abre o cadastro.
-    var irFazendas by remember { mutableStateOf(false) }
+    var destino by remember { mutableStateOf("") } // v582 -- "", "fazendas" ou "pecuaria"
     // v281 (mockup v343) -- o ícone Fazendas fica no canto superior direito (fora do formulário).
     var acionarFazendas by remember { mutableStateOf(0) }
-    val aoEntrar: () -> Unit = { if (irFazendas) onLoggedInFazendas() else onLoggedIn() }
+    var avisoCadastro by remember { mutableStateOf<String?>(null) }
+    val aoEntrar: () -> Unit = {
+        if (destino.isNotBlank()) onCadastro(destino) {
+            // v582 -- quem não pode cadastrar fica no login, com o aviso (antes entrava no Início).
+            avisoCadastro = if (destino == "pecuaria") "Você não tem acesso ao cadastro da Pecuária. Toque em Entrar para usar o BRAgro."
+            else "O cadastro de fazendas é só para Dono ou Administrador. Toque em Entrar para usar o BRAgro."
+            destino = ""
+        } else onLoggedIn()
+    }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     val loading by viewModel.loading
@@ -177,6 +185,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onLoggedInFazendas: () -> Unit = onLogge
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
+            textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), // v582 -- preenchimento à direita, como na plataforma
             label = { com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Email, contentDescription = "E-mail", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp) },
             // autoCorrect = false -- pedido do usuário ("aplique isso também
             // nos campos" da tela de login): e-mail não deve sofrer
@@ -201,10 +210,11 @@ fun LoginScreen(onLoggedIn: () -> Unit, onLoggedInFazendas: () -> Unit = onLogge
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
+            textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), // v582 -- preenchimento à direita, como na plataforma
             label = { com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Lock, contentDescription = "Senha", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp) },
             visualTransformation = if (senhaVisivel) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            trailingIcon = {
+            leadingIcon = { // v582 -- olho à esquerda, como na plataforma
                 IconButton(onClick = { senhaVisivel = !senhaVisivel }) {
                     com.bragro.mobile.ui.domain.IconeNegrito(
                         if (senhaVisivel) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
@@ -265,6 +275,11 @@ fun LoginScreen(onLoggedIn: () -> Unit, onLoggedInFazendas: () -> Unit = onLogge
             Text(error!!, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
         }
 
+        avisoCadastro?.let {
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 8.dp))
+            Text(it, color = com.bragro.mobile.ui.domain.corAtencao(), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
+        }
+
         // v279 (mockup v338 item 10) -- "Entrar" minimalista: texto verde com seta, à direita.
         val entrar: () -> Unit = {
             if (viewModel.trocarSenha.value != null) viewModel.salvarNovaSenha(email, nova, repetir, aoEntrar)
@@ -273,10 +288,9 @@ fun LoginScreen(onLoggedIn: () -> Unit, onLoggedInFazendas: () -> Unit = onLogge
         }
         androidx.compose.runtime.LaunchedEffect(acionarFazendas) {
             if (acionarFazendas > 0 && !loading) {
-                irFazendas = true
                 // v284 -- como na plataforma: Fazendas entra com o e-mail e a senha
                 // digitados e abre o cadastro de fazendas; sem eles, avisa o que falta.
-                if (email.isBlank() || password.isBlank()) viewModel.errorMessage.value = "Preencha e-mail e senha e toque em Fazendas."
+                if (email.isBlank() || password.isBlank()) viewModel.errorMessage.value = if (destino == "pecuaria") "Preencha e-mail e senha e toque em Pecuária." else "Preencha e-mail e senha e toque em Fazendas."
                 else entrar()
             }
         }
@@ -291,7 +305,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onLoggedInFazendas: () -> Unit = onLogge
                 com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.PersonAdd, contentDescription = "Criar conta", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp)
             }
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            IconButton(onClick = { irFazendas = false; entrar() }, enabled = !loading) {
+            IconButton(onClick = { destino = ""; avisoCadastro = null; entrar() }, enabled = !loading) {
                 if (loading) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.KeyboardDoubleArrowRight, contentDescription = if (trocar != null) "Salvar e entrar" else "Entrar", tint = androidx.compose.material3.MaterialTheme.colorScheme.primary, size = 30.dp)
             }
@@ -315,8 +329,12 @@ fun LoginScreen(onLoggedIn: () -> Unit, onLoggedInFazendas: () -> Unit = onLogge
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // v281 (mockup v343) -- Fazendas só com o ícone, na cor do texto: entra e abre o cadastro.
-        IconButton(onClick = { acionarFazendas++ }) {
+        IconButton(onClick = { avisoCadastro = null; destino = "fazendas"; acionarFazendas++ }) {
             com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Grass, contentDescription = "Fazendas", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, size = 22.dp)
+        }
+        // v582 (mockup aprovado) -- Pecuária ao lado de Fazendas, igual à plataforma.
+        IconButton(onClick = { avisoCadastro = null; destino = "pecuaria"; acionarFazendas++ }) {
+            com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconePecuaria, contentDescription = "Pecuária", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, size = 22.dp)
         }
         LoginIdiomaMenu()
         com.bragro.mobile.ui.theme.ThemeToggle()

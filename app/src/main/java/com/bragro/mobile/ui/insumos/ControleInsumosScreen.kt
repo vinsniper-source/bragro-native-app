@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.insumos
 
+import com.bragro.mobile.ui.domain.porNome
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.CheckCircle
 import android.app.Application
@@ -41,7 +42,7 @@ import com.bragro.mobile.ui.theme.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.OutlinedButton
@@ -50,7 +51,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -217,7 +218,10 @@ private fun InsumoItemRow(i: InsumoItemSituacaoData) {
                 "% aplicado" to (i.percentualAplicado?.let { "${fmtNum(it)}%" } ?: "—"),
             ),
             colunas = 3, centro = true,
-        ) { _, v -> if (v.startsWith("-")) com.bragro.mobile.ui.domain.corAtencao() else Color.Unspecified }
+        ) { n, v ->
+            // v582 -- negativo laranja; entregue verde.
+            if (v.startsWith("-")) com.bragro.mobile.ui.domain.corAtencao() else if (n == "Entregue" && i.entregue > 0) MaterialTheme.colorScheme.primary else Color.Unspecified
+        }
     }
 }
 
@@ -299,6 +303,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
     val loading by viewModel.loading
     val offline by viewModel.offline
     val context = LocalContext.current
+    val ordem = com.bragro.mobile.ui.domain.rememberOrdem("controleinsumos") // v582
     var categoriaAberta by remember { mutableStateOf<String?>("SAFRA") }
     var fCat by remember { mutableStateOf<String?>(null) }
     var fSit by remember { mutableStateOf<String?>(null) }
@@ -314,7 +319,6 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -323,15 +327,13 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("Insumos", color = MaterialTheme.colorScheme.onSurface, maxLines = 1) // v275 -- título curto
+                        Text("Controle de Insumos", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false) // v582 -- nome inteiro
                     }
                 
                     }
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.AtalhoTopo(com.bragro.mobile.ui.domain.IconesVazados.ViewList, "Itens", cor = MaterialTheme.colorScheme.primary, ativo = listaAberta) { listaAberta = !listaAberta }
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
@@ -436,6 +438,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
                 com.bragro.mobile.ui.domain.BlocoComFaixa("Ações") {
                     InsumosCategoryTabs(listOf(dadosBlock, operacoesBlock, arquivosBlock), modifier = Modifier.fillMaxWidth())
                 }
+                if (d != null && (listaAberta || criticosAbertos || saldoAberto)) com.bragro.mobile.ui.domain.SetaOrdem(ordem.value, abaixo = true) { ordem.value = !ordem.value }
             }
             if (offline) {
                 item { Text(NetworkStatus.failureMessage(context), style = MaterialTheme.typography.bodySmall) }
@@ -450,9 +453,9 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
                     return fEst == null || st == fEst
                 }
                 val categorias = CATEGORIAS_ORDEM.filter { fCat == null || it == fCat }.associateWith { cat ->
-                    sit?.porCategoria?.get(cat).orEmpty().filter { (fSit == null || it.status == fSit) && passaEstoque(it.item) }
+                    sit?.porCategoria?.get(cat).orEmpty().filter { (fSit == null || it.status == fSit) && passaEstoque(it.item) }.porNome(ordem.value) { it.item }
                 }
-                val criticosFiltrados = d.itensCriticos.filter { fEst == null || it.status == fEst }
+                val criticosFiltrados = d.itensCriticos.filter { fEst == null || it.status == fEst }.porNome(ordem.value) { it.item }
                 val totalLista = categorias.values.sumOf { it.size }
                 if (d.saldoTop10.isNotEmpty()) {
                     if (false && saldoAberto) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "saldo-header") {

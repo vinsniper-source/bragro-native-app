@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.basededados
 
+import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
 
@@ -62,7 +63,7 @@ import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -74,7 +75,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -329,6 +330,7 @@ fun BaseDeDadosScreen(
     var showImportConfirm by remember { mutableStateOf(false) }
     var showDeclineConfirm by remember { mutableStateOf(false) }
     // v486 (mockup aprovado, item 5) -- o mapa dos talhões mora em Fazendas (saiu de Talhões).
+    var importarMapa by remember { mutableStateOf(0) }
     var mapaFazendas by remember { mutableStateOf(true) } // v488 (mockup aprovado, item 13) -- mapa já aberto no alto de Fazendas
     Scaffold(
         topBar = {
@@ -336,30 +338,20 @@ fun BaseDeDadosScreen(
                 TopAppBar(
                     title = {
                         Column {
-                            Spacer(modifier = Modifier.height(16.dp))
                             com.bragro.mobile.ui.login.MarcaBRAgro(modifier = Modifier.height(34.dp))
                         }
                     },
                     actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
-                        Column {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            androidx.compose.material3.IconButton(onClick = { mapaFazendas = !mapaFazendas }) {
-                                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Map, contentDescription = "Mapa dos talhões", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                            }
-                        }
-                        Column {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            androidx.compose.material3.IconButton(onClick = { onHome?.invoke() }) {
-                                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Home, contentDescription = "Ir para o Início", modifier = Modifier.size(22.dp))
-                            }
-                        }
+                        // v582 (mockup aprovado) -- Importar, Mapa (liga e desliga) e voltar ao login; sem casinha.
+                        com.bragro.mobile.ui.domain.AtalhoTopo(androidx.compose.material.icons.Icons.Outlined.UploadFile, "Importar contorno (KML/KMZ)") { mapaFazendas = true; importarMapa++ }
+                        com.bragro.mobile.ui.domain.AtalhoTopo(androidx.compose.material.icons.Icons.Outlined.Map, "Mapa dos talhões", ativo = mapaFazendas) { mapaFazendas = !mapaFazendas }
+                        com.bragro.mobile.ui.domain.AtalhoTopo(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Login, "Voltar ao login") { onBack() }
                     } },
                 )
             } else
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -370,7 +362,6 @@ fun BaseDeDadosScreen(
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         // v275 (mockup v330) -- aviso no ⓘ; importar/recusar/CSV viram ícones.
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Base de dados", color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
@@ -382,7 +373,6 @@ fun BaseDeDadosScreen(
                     }
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             val faltamTopo = data?.get("missingCount")?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0
@@ -481,7 +471,7 @@ fun BaseDeDadosScreen(
             }
             if (modoFazendas && mapaFazendas) item(key = "farms_mapa") {
                 // Desenhar/importar o contorno: a fazenda é obrigatória e a área sai sozinha.
-                com.bragro.mobile.ui.fieldview.MapaTalhoesEmbutido(fazendaPadraoId = null, onFechar = { mapaFazendas = false })
+                com.bragro.mobile.ui.fieldview.MapaTalhoesEmbutido(fazendaPadraoId = null, importar = importarMapa, onImportarAberto = { importarMapa = 0 })
             }
             if (modoFazendas) item(key = "farms") {
                 FazendasCadastro(farms = farms, busy = busy, viewModel = viewModel)

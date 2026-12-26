@@ -44,7 +44,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.OutlinedButton
@@ -53,7 +53,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -595,7 +595,6 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                     }
                 },
                 title = { androidx.compose.material3.ProvideTextStyle(androidx.compose.material3.LocalTextStyle.current.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) {
@@ -604,8 +603,7 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
                         // v274 (mockup v329) -- sem ícone ao lado do título.
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        com.bragro.mobile.ui.domain.TituloDuplo("Novo · Cotações", maxSp = 19f) // v580
+                        com.bragro.mobile.ui.domain.TituloDuplo("Novo · Cotações", maxSp = 19f, folha = false) // v580
                     }
                 
                     }
@@ -613,22 +611,18 @@ fun CotacaoMultiItemScreen(onBack: () -> Unit, viewModel: CotacaoMultiItemViewMo
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { /* v276 (mockup v333) -- sem o ícone com "+" no formulário */ // v274 (mockup v329)
                     // v458 (mockup v460 aprovado) -- câmera na mesma linha dos outros ícones.
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.PrioridadeCotacaoAtalho(recargaPrio, onValor = { prioridade = it }) { prioridadeAberta = true }
                     }
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.OcrFotoButton(label = "Preencher com foto da proposta", somenteIcone = true) { url -> viewModel.aplicarOcrFoto(url) }
                     }
                     com.bragro.mobile.ui.domain.SalvarTopo(onClick = { viewModel.submit() }, enabled = successMessage == null && viewModel.podeSalvar(), loading = pending, descricao = "Lançar propostas")
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         val dispFechar = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
                         com.bragro.mobile.ui.domain.FecharIcone(onClick = { dispFechar?.onBackPressed() })
                         }
                         Column {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            com.bragro.mobile.ui.domain.HomeNavButton() // v275 (mockup v331) -- ✕ volta ao módulo, ⌂ vai ao Início
+                            /* v582 -- sem casinha no topo */ // v275 (mockup v331) -- ✕ volta ao módulo, ⌂ vai ao Início
                     } } },
             )
         },

@@ -43,7 +43,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import com.bragro.mobile.ui.theme.DropdownMenuItem
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.bragro.mobile.ui.theme.LinhaTextField as OutlinedTextField
@@ -51,7 +51,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import com.bragro.mobile.ui.i18n.Text
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -263,7 +263,6 @@ fun SegurancaScreen(onBack: () -> Unit, viewModel: SegurancaViewModel = viewMode
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -274,14 +273,12 @@ fun SegurancaScreen(onBack: () -> Unit, viewModel: SegurancaViewModel = viewMode
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Text("Acessos", color = MaterialTheme.colorScheme.onSurface, maxLines = 1) // v275 -- título curto
                     }
                 
                     }
                 } },
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) { Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                         // v275 (mockup v330) -- "Novo usuário" vira ícone na linha do título.
                         com.bragro.mobile.ui.domain.NovoIconeTopo(androidx.compose.material.icons.Icons.Outlined.PersonAdd, "Novo usuário", onClick = { NovoUsuarioPedido.aberto = true }, mais = false)
@@ -750,7 +747,7 @@ private fun AuditLogsCard(auditLogs: kotlinx.serialization.json.JsonArray?) {
                     else -> Triple(androidx.compose.material.icons.Icons.Outlined.Edit, com.bragro.mobile.ui.domain.corStatus(1), "Alterou")
                 }
                 com.bragro.mobile.ui.theme.IconeBalao(rotAcao) {
-                    androidx.compose.material3.Icon(icAcao, contentDescription = rotAcao, tint = corAcao, modifier = Modifier.padding(end = 8.dp).size(18.dp))
+                    com.bragro.mobile.ui.theme.IconeForte(icAcao, contentDescription = rotAcao, tint = corAcao, modifier = Modifier.padding(end = 8.dp).size(18.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(nomeModuloHistorico(domainId), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)

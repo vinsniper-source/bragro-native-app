@@ -75,7 +75,7 @@ import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -86,7 +86,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.bragro.mobile.ui.theme.TopoBarra as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -218,7 +218,7 @@ fun FinanceiroScreen(
     // botão único (ícone+rótulo) do módulo genérico, ver RecordTable.kt e
     // o comentário completo em DomainListScreen.kt.
     var tableView by remember { mutableStateOf(false) }
-    var dataDescFin by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var dataDescFin by com.bragro.mobile.ui.domain.rememberOrdem("financeiro") // v582
     val tableHScroll = remember { androidx.compose.foundation.ScrollState(0) }
     val cardOverrides = remember { mutableStateMapOf<String, Boolean>() }
     // Confirmação antes de excluir -- mesmo padrão do módulo genérico
@@ -305,7 +305,6 @@ fun FinanceiroScreen(
             TopAppBar(
                 navigationIcon = {
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.BackNavButton()
                     }
                 },
@@ -336,7 +335,6 @@ fun FinanceiroScreen(
                     // usuário ("retire essa seta de recolher ao lado do
                     // título"); ela mora só dentro do bloco Dados agora.
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         // maxLines/ellipsis defensivo -- pedido do usuário
                         // ("adapte ao tamanho da fonte sem cortes e dentro
                         // do limite da tela").
@@ -364,7 +362,6 @@ fun FinanceiroScreen(
                     // v580 (mockup aprovado, telas 1 e 17) -- Calcular e Recalcular vencimentos no topo; o aviso
                     // aparece no balão do próprio ícone (a faixa "Recalc. vcto" saiu).
                     if (!isQuickView) Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             AtalhoTopo(Icons.Outlined.Calculate, "Calcular", ativo = expandedBlocks["calculators"] == true) { expandedBlocks["calculators"] = expandedBlocks["calculators"] != true }
                             val vmVcto: ModuleActionButtonViewModel = viewModel(key = "recalc-vcto")
@@ -380,11 +377,9 @@ fun FinanceiroScreen(
                     }
                     // v274 (mockup v329) -- novo lançamento: ícone do módulo com "+" na linha do título.
                     if (!isQuickView) Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         com.bragro.mobile.ui.domain.NovoModuloIcone("financeiro", onClick = onNewRecord)
                     }
                     Column {
-                        Spacer(modifier = Modifier.height(16.dp))
                         /* v275 (mockup v331) -- sem casinha na página inicial do módulo */
                     }
                 } },
@@ -650,7 +645,9 @@ fun FinanceiroScreen(
                         ) {
                             // v36 -- registros sempre ocultos até tocar em Registros.
                             if (allExpanded) {
-                                items(fRows, key = { it.original["id"] ?: it.hashCode().toString() }) { row ->
+                                val fOrd = if (dataDescFin) fRows.asReversed() else fRows
+                                itemsIndexed(fOrd, key = { _, it -> it.original["id"] ?: it.hashCode().toString() }) { pos, row ->
+                                    if (pos == 0) SetaOrdem(dataDescFin) { dataDescFin = !dataDescFin }
                                     FluxoCard(row, onClick = { row.original["id"]?.let(onEditRecord) })
                                 }
                             } else {
@@ -694,7 +691,10 @@ fun FinanceiroScreen(
                             }
                             if (allExpanded) {
                             if (tableView && cols.isNotEmpty()) {
-                                item(key = "table-header") { RecordTableHeader(cols, tableHScroll, colunaData = "data", dataDesc = dataDescFin, onTrocarOrdem = { dataDescFin = !dataDescFin }) }
+                                item(key = "table-header") {
+                                    SetaOrdem(dataDescFin) { dataDescFin = !dataDescFin }
+                                    RecordTableHeader(cols, tableHScroll)
+                                }
                             }
                             if (tableView && cols.isNotEmpty()) {
                             // v1.6.28 (mockup v132, item 4) -- setinha só na tabela, ao lado de Data.
@@ -799,8 +799,14 @@ fun FinanceiroScreen(
                             // uma, vencimento e lápis), igual à plataforma. Notas de NF-e
                             // com várias fazendas continuam no cartão da nota.
                             val nfeIdx = financeiroGroupByStartIndex.values.flatten().toSet()
-                            financeiroGroupByStartIndex.forEach { (start, idxs) ->
+                            // v582 (mockup aprovado) -- a setinha ordena as notas e as categorias pela data.
+                            val notasOrd = financeiroGroupByStartIndex.toList().let { l ->
+                                fun d(i: List<Int>) = i.maxOfOrNull { filtered[it]["data"].orEmpty().take(10) }.orEmpty()
+                                if (dataDescFin) l.sortedByDescending { d(it.second) } else l.sortedBy { d(it.second) }
+                            }
+                            notasOrd.forEachIndexed { pos, (start, idxs) ->
                                 item(key = "nfe:$start") {
+                                    if (pos == 0) SetaOrdem(dataDescFin) { dataDescFin = !dataDescFin }
                                     FinanceiroNfeGroupCard(
                                         groupRecords = idxs.map { filtered[it] },
                                         onEditRecord = onEditRecord,
@@ -810,8 +816,14 @@ fun FinanceiroScreen(
                             }
                             val gruposCat = filtered.filterIndexed { i, _ -> i !in nfeIdx }
                                 .groupBy { r -> r["categoria"]?.trim()?.uppercase()?.takeIf { it.isNotEmpty() } ?: "SEM CATEGORIA" }
-                            gruposCat.forEach { (cat, rows) ->
+                                .toList().let { l ->
+                                    fun ini(r: List<Map<String, String?>>) = r.minOfOrNull { it["data"].orEmpty().take(10) }.orEmpty()
+                                    fun fim(r: List<Map<String, String?>>) = r.maxOfOrNull { it["data"].orEmpty().take(10) }.orEmpty()
+                                    if (dataDescFin) l.sortedByDescending { fim(it.second) } else l.sortedBy { ini(it.second) }
+                                }
+                            gruposCat.forEachIndexed { pos, (cat, rows) ->
                                 item(key = "fgrp:$cat") {
+                                    if (pos == 0 && notasOrd.isEmpty()) SetaOrdem(dataDescFin) { dataDescFin = !dataDescFin }
                                     var abertoCat by androidx.compose.runtime.saveable.rememberSaveable(cat) { mutableStateOf(false) }
                                     val locais = rows.mapNotNull { it["local"]?.takeIf { l -> l.isNotBlank() } }.distinct()
                                     val safras = rows.mapNotNull { it["safra"]?.takeIf { l -> l.isNotBlank() } }.distinct()
