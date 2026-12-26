@@ -910,7 +910,7 @@ fun DomainFormScreen(
                             val subForm = Submodulos.doModulo(domainId)?.let { subs -> subs.firstOrNull { it.id == Submodulos.atual[domainId] } ?: subs.firstOrNull() }?.label
                             com.bragro.mobile.ui.domain.TituloDuplo(
                                 (if (recordId == null) "Novo · " else "Editar · ") +
-                                    (config?.label?.let { tituloCurto(com.bragro.mobile.ui.domain.exibirTexto(it)) } ?: "Registro") +
+                                    (config?.label?.let { com.bragro.mobile.ui.domain.exibirTexto(it).replace(Regex("\\s*\\(.*\\)$"), "") } ?: "Registro") +
                                     (subForm?.let { " · $it" } ?: ""),
                                 maxSp = 19f, folha = false,
                                 dica = config?.notice?.takeIf { it.isNotBlank() },
@@ -1961,22 +1961,7 @@ private fun FormField(col: ColumnConfig, options: List<LookupEntity>?, viewModel
                     }
                 },
             )
-            if (showPicker) {
-                val pickerState = rememberDatePickerState(initialSelectedDateMillis = brDateToMillisOrNull(value) ?: System.currentTimeMillis())
-                DatePickerDialog(
-                    onDismissRequest = { showPicker = false },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            pickerState.selectedDateMillis?.let { viewModel.setField(col.key, millisToBrDate(it)) }
-                            showPicker = false
-                        }) { Text("OK") }
-                    },
-                    dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancelar") } },
-                ) {
-                    com.bragro.mobile.ui.theme.OcultarBarraNaJanela() // v581
-                    DatePicker(state = pickerState, colors = com.bragro.mobile.ui.theme.appDatePickerColors())
-                }
-            }
+            if (showPicker) com.bragro.mobile.ui.domain.CalendarioApp(value, onFechar = { showPicker = false }, onEscolher = { viewModel.setField(col.key, it) }, nome = fieldLabel(col).removeSuffix(" *"))
         }
         "textarea" -> {
             OutlinedTextField(
@@ -2037,15 +2022,6 @@ private fun millisToBrDate(millis: Long): String {
     val mo = cal.get(java.util.Calendar.MONTH) + 1
     val y = cal.get(java.util.Calendar.YEAR)
     return "%02d/%02d/%04d".format(d, mo, y)
-}
-
-private fun brDateToMillisOrNull(br: String): Long? {
-    val m = Regex("^(\\d{2})/(\\d{2})/(\\d{4})$").find(br.trim()) ?: return null
-    val (d, mo, y) = m.destructured
-    val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
-    cal.clear()
-    cal.set(y.toInt(), mo.toInt() - 1, d.toInt())
-    return cal.timeInMillis
 }
 
 
@@ -2391,7 +2367,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                     Modifier.fillMaxWidth().height(40.dp).then(com.bragro.mobile.ui.theme.campo3d(tom = 0)).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Fazenda", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = corF)
+                    androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalRotuloCampo provides true) { Text("Fazenda", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = corF) }
                     Spacer(Modifier.weight(1f))
                     Text(com.bragro.mobile.ui.domain.exibirTexto(localPadrao, true), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
@@ -2632,7 +2608,7 @@ private fun BaixaValorPagoApp(viewModel: DomainFormViewModel, campoData: String,
     val ajuste = if (txt.isNotBlank()) ParcelasCalc.ajusteDaBaixa(valorParcela, numeroBr(txt)) else null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Valor pago", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalRotuloCampo provides true) { Text("Valor pago", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold) }
             com.bragro.mobile.ui.theme.DicaInfo("Digite o valor realmente pago. Se passou do vencimento e pagou a mais, a diferença é o excedente (juros/multa); se pagou antes e a menos, é desconto. Vai sozinha para o Juros / desconto desta parcela.")
         }
         // v486 (mockup aprovado, item 15) -- campo inteiro, igual aos outros (antes era curto ao lado do rótulo).

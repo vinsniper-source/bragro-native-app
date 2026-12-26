@@ -40,10 +40,15 @@ val LocalIconeNegrito = androidx.compose.runtime.compositionLocalOf { true }
 @Composable
 fun IconeNegrito(icon: ImageVector, contentDescription: String?, tint: Color, size: Dp, modifier: Modifier = Modifier) {
     // v460 (mockup v470 aprovado) -- no cabeçalho dos módulos os ícones crescem para o tamanho do Início.
-    val sz = size * LocalEscalaIconeTopo.current
+    // v584 (mockup aprovado, item 8) -- no topo todos têm o MESMO tamanho; a câmera com a estrela de IA ocupa
+    // menos da caixa, então cresce um pouco para parecer igual aos vizinhos.
+    val sz = tamanhoIcone(icon, if (LocalEscalaIconeTopo.current > 1f && size >= 21.dp) 26.dp else size * LocalEscalaIconeTopo.current)
     // v582 (mockup aprovado) -- todo ícone do app é vazado e em negrito, com o desenho da plataforma.
     Icon(icon, contentDescription = contentDescription, tint = tint, modifier = modifier.size(sz))
 }
+
+/** v584 -- ajuste ótico: a câmera de IA desenha em 18 dos 24 pontos da caixa. */
+fun tamanhoIcone(icon: ImageVector, size: Dp): Dp = if (icon.name.endsWith("FotoIA")) size * 1.125f else size
 
 /** v460 (mockup v470 aprovado) -- escala dos ícones do cabeçalho dos módulos (1 = normal). */
 val LocalEscalaIconeTopo = androidx.compose.runtime.compositionLocalOf { 1f }

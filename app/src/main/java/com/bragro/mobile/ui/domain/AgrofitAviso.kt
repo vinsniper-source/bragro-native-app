@@ -249,19 +249,15 @@ fun GuiaPraga(cultura: String?, alvo: String?) {
                         )
                     }
                     if (p.bool("emEstoque")) {
-                        Text(
-                            "em estoque",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(start = 6.dp).background(verde, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
-                        )
+                        // v584 (regra geral) -- situação com ícone e palavra na cor, sem fundo verde.
+                        androidx.compose.foundation.layout.Box(Modifier.padding(start = 6.dp)) { SituacaoTexto("Em estoque", 0) }
                     }
                 }
             }
         }
         if (lista.size > 5) {
             Text(
-                if (aberto) "Mostrar menos ▴" else "Ver os ${lista.size} produtos ▾",
+                if (aberto) "Mostrar menos" else "Ver os ${lista.size} produtos",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = verde,

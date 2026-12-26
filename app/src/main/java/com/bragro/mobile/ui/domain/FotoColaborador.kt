@@ -7,6 +7,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -99,6 +102,7 @@ fun FotoColaborador(id: String, mini: Boolean = false, editavel: Boolean = false
 
     val forma = if (mini) CircleShape else RoundedCornerShape(12.dp)
     val tamanho = if (mini) Modifier.size(36.dp) else Modifier.size(width = 112.dp, height = 140.dp)
+    Row(verticalAlignment = Alignment.Bottom) {
     Box(modifier = tamanho) {
         Box(modifier = Modifier.fillMaxSize().clip(forma).background(MaterialTheme.colorScheme.surfaceVariant)) {
             val org = orgId
@@ -120,19 +124,18 @@ fun FotoColaborador(id: String, mini: Boolean = false, editavel: Boolean = false
                 )
             } else silhueta()
         }
-        if (editavel) {
-            Surface(
-                shape = CircleShape,
-                shadowElevation = 3.dp,
-                color = MaterialTheme.colorScheme.background,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp).size(32.dp).clickable(enabled = !enviando) { seletor.launch("image/*") },
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (enviando) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Outlined.CameraAlt, contentDescription = "Tirar ou escolher foto", modifier = Modifier.size(16.dp))
-                }
-            }
+    }
+    if (editavel) {
+        // v584 (mockup aprovado, item 8) -- a câmera fica AO LADO da foto, em bloco próprio, do tamanho das outras.
+        Spacer(Modifier.width(12.dp))
+        Box(
+            Modifier.size(48.dp).then(com.bragro.mobile.ui.theme.campo3d()).clickable(enabled = !enviando, onClickLabel = "Tirar ou escolher foto") { seletor.launch("image/*") },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (enviando) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            else IconeNegrito(Icons.Outlined.CameraAlt, contentDescription = "Tirar ou escolher foto", tint = MaterialTheme.colorScheme.onSurface, size = 26.dp)
         }
+    }
     }
 }
 

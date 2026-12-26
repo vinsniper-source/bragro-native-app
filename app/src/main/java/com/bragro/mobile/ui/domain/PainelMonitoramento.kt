@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.Print
@@ -737,7 +740,7 @@ fun CartaoGrupo(
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         IconeStatus(1, size = 18.dp, descricao = "$pendentes pendente${if (pendentes > 1) "s" else ""}")
-                        Text("$pendentes", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = corStatus(1))
+                        Text(if (titulo.length < 22) "$pendentes pendente${if (pendentes > 1) "s" else ""}" else "$pendentes", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = corStatus(1), maxLines = 1) // v584 -- com a palavra quando cabe
                     }
                 } else if (selo != null) {
                     if (selo.first.startsWith("Melhor")) Text(exibirTexto(selo.first, true), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = primary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
@@ -1122,7 +1125,7 @@ fun CartaoResumoPedido(res: ResumoPedido, onEdit: (String) -> Unit, onDelete: (L
             BlocoInterno {
                 TituloBloco(exibirTexto(it.item, true), tamanho = 14f) {
                     val tom = if (it.status == "ATENDIDO") 0 else if (it.status == "PARCIAL") 1 else 2
-                    com.bragro.mobile.ui.theme.IconeBalao(exibirTexto(it.status)) { IconeStatus(tom, size = 18.dp, descricao = exibirTexto(it.status)) }
+                    SituacaoTexto(exibirTexto(it.status), tom, if (tom == 0) Icons.Outlined.CheckCircle else if (tom == 1) Icons.Outlined.Schedule else Icons.Outlined.WarningAmber)
                 }
                 GradeValores(listOf("Pedida" to "${nf.format(it.pedida)} ${it.unidade}".trim(), "Entregue" to nf.format(it.entregue), "Saldo" to nf.format(it.saldo)), colunas = 3)
             }

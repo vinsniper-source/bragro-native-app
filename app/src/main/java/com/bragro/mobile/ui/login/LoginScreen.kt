@@ -186,7 +186,10 @@ fun LoginScreen(onLoggedIn: () -> Unit, onCadastro: (destino: String, negar: () 
             value = email,
             onValueChange = { email = it },
             textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), // v582 -- preenchimento à direita, como na plataforma
-            label = { com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Email, contentDescription = "E-mail", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp) },
+            // v584 (mockup aprovado, item 4) -- ícone à esquerda, texto à direita na mesma linha; o espaço do olho
+            // também existe aqui, para o e-mail e a senha terminarem na mesma coluna.
+            leadingIcon = { com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Email, contentDescription = "E-mail", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp) },
+            trailingIcon = { androidx.compose.foundation.layout.Spacer(Modifier.size(48.dp)) },
             // autoCorrect = false -- pedido do usuário ("aplique isso também
             // nos campos" da tela de login): e-mail não deve sofrer
             // autocorreção do teclado (evita o teclado reinserir/alterar
@@ -211,10 +214,10 @@ fun LoginScreen(onLoggedIn: () -> Unit, onCadastro: (destino: String, negar: () 
             value = password,
             onValueChange = { password = it },
             textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), // v582 -- preenchimento à direita, como na plataforma
-            label = { com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Lock, contentDescription = "Senha", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp) },
+            leadingIcon = { com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Lock, contentDescription = "Senha", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp) },
             visualTransformation = if (senhaVisivel) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            leadingIcon = { // v582 -- olho à esquerda, como na plataforma
+            trailingIcon = { // v584 -- cadeado à esquerda, olho à direita
                 IconButton(onClick = { senhaVisivel = !senhaVisivel }) {
                     com.bragro.mobile.ui.domain.IconeNegrito(
                         if (senhaVisivel) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,

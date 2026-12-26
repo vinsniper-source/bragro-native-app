@@ -147,7 +147,7 @@ fun OcrFotoButton(
         // v221 -- só o ícone, para ficar na linha do nome do primeiro campo.
         androidx.compose.material3.IconButton(onClick = { abrir() }, enabled = !busy, modifier = modifier.size(40.dp)) {
             if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            else Icon(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = label, modifier = Modifier.size(24.dp))
+            else IconeNegrito(IconeFotoIA, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface, size = 24.dp)
         }
         return
     }
@@ -156,7 +156,7 @@ fun OcrFotoButton(
             // v216 (mockup aprovado) -- foto com IA só com o ícone, sem rótulo.
             androidx.compose.material3.IconButton(onClick = { abrir() }, enabled = !busy) {
                 if (busy) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Icon(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = label, modifier = Modifier.size(24.dp))
+                else IconeNegrito(IconeFotoIA, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface, size = 24.dp)
             }
         }
         if (mensagem != null) {

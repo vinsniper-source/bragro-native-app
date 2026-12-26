@@ -647,9 +647,9 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                         Row {
                             androidx.compose.material3.IconButton(onClick = {
                                 viewModel.exportarLcdpr(context) { erro -> android.widget.Toast.makeText(context, erro, android.widget.Toast.LENGTH_LONG).show() }
-                            }) { com.bragro.mobile.ui.theme.IconeForte(Icons.Outlined.Description, contentDescription = "Exportar LCDPR (.txt)") }
+                            }) { com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Description, contentDescription = "Exportar LCDPR (.txt)", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) }
                             androidx.compose.material3.IconButton(onClick = { produtorRuralOpen = !produtorRuralOpen }) {
-                                com.bragro.mobile.ui.theme.IconeForte(Icons.Outlined.Badge, contentDescription = "Produtor rural", tint = if (produtorRuralOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Badge, contentDescription = "Produtor rural", tint = if (produtorRuralOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, size = 22.dp)
                             }
                         }
                     }

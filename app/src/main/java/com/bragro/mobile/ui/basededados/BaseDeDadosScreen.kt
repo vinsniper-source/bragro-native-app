@@ -1180,16 +1180,16 @@ private fun SectorCard(
                     )
                     if (temFoto) {
                         IconButton(onClick = { onAttachFoto(category, valorReal) }, enabled = !busy && !uploadingFoto) {
-                            Icon(Icons.Outlined.CameraAlt, contentDescription = "Anexar foto")
+                            Icon(Icons.Outlined.CameraAlt, contentDescription = "Anexar foto", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
                         }
                     }
                     // v43 -- o interruptor virou o ícone de editar; ligar e
                     // desligar o item passou para dentro da edição.
                     IconButton(onClick = { editando = LookupEmEdicao(id, category, vLabel, ativo) }, enabled = !busy) {
-                        Icon(Icons.Outlined.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Outlined.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
                     }
                     if (false) Switch(checked = ativo, onCheckedChange = { onToggle(id, it) }, enabled = !busy, colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary, checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)))
-                    IconButton(onClick = { excluindo = id to vLabel }, enabled = !busy) { Icon(Icons.Outlined.Delete, contentDescription = "Excluir") }
+                    IconButton(onClick = { excluindo = id to vLabel }, enabled = !busy) { Icon(Icons.Outlined.Delete, contentDescription = "Excluir", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(24.dp)) }
                 }
             }
             if (category == "locais") {

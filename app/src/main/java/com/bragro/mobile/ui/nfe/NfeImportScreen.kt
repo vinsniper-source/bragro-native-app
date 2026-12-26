@@ -344,8 +344,12 @@ fun NfeImportScreen(onBack: () -> Unit, viewModel: NfeImportViewModel = viewMode
             // Nota em papel (sem XML) -- IA lê a foto e monta a mesma
             // pré-visualização; nada é gravado até confirmar (paridade site).
             if (!viewModel.daReceita.value) item {
-                com.bragro.mobile.ui.domain.OcrFotoButton(label = "Ler nota em papel por foto") { url ->
-                    viewModel.lerNotaPapel(url)
+                // v584 (mockup aprovado, item 8) -- nome à esquerda e a câmera na mesma linha.
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ler nota em papel por foto", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    com.bragro.mobile.ui.domain.OcrFotoButton(label = "Ler nota em papel por foto", modifier = Modifier.weight(1f)) { url ->
+                        viewModel.lerNotaPapel(url)
+                    }
                 }
             }
 

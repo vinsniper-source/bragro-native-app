@@ -729,10 +729,10 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                 // v280 (mockup v339 item 9) -- câmera na linha do nome "Data", à direita.
                 Column {
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text("Data *", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalRotuloCampo provides true) { Text("Data *", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)) }
                         androidx.compose.material3.IconButton(onClick = { if (!uploadingRequisicao) launchCameraComPermissao("requisicao", { uri -> pendingRequisicaoUri = uri }, takeRequisicaoPicture) }, modifier = Modifier.size(32.dp)) {
                             if (uploadingRequisicao) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            else com.bragro.mobile.ui.theme.IconeForte(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoRequisicaoUrl != null) "Trocar foto da requisição" else "Foto da requisição (lê automaticamente)", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+                            else com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoRequisicaoUrl != null) "Trocar foto da requisição" else "Foto da requisição (lê automaticamente)", tint = MaterialTheme.colorScheme.onSurface, size = 24.dp)
                         }
                     }
                     OutlinedTextField(
@@ -829,7 +829,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                     // v438 (mockup aprovado) -- foto IA do comprovante/orçamento (lê os itens) na linha do título "Itens".
                     androidx.compose.material3.IconButton(onClick = { launchCameraComPermissao("comprovante", { uri -> pendingComprovanteUri = uri }, takeComprovantePicture) }, enabled = !uploadingComprovante) {
                         if (uploadingComprovante) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else com.bragro.mobile.ui.theme.IconeForte(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoComprovanteUrl != null) "Trocar foto do comprovante/orçamento" else "Foto do comprovante/orçamento (lê os itens)", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+                        else com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconeFotoIA, contentDescription = if (fotoComprovanteUrl != null) "Trocar foto do comprovante/orçamento" else "Foto do comprovante/orçamento (lê os itens)", tint = MaterialTheme.colorScheme.onSurface, size = 24.dp)
                     }
                     // v471 (mockup v502, item 8) -- o ＋ foi para o título de cada bloco de item.
                 }

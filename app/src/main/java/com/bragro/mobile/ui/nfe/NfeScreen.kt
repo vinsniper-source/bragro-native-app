@@ -352,8 +352,10 @@ private fun InvoiceCard(
                 val tomSit = when (com.bragro.mobile.ui.domain.statusTone(situacao.orEmpty())) {
                     com.bragro.mobile.ui.domain.Tone.GOOD -> 0; com.bragro.mobile.ui.domain.Tone.WARN -> 1; com.bragro.mobile.ui.domain.Tone.BAD -> 2; null -> 3
                 }
-                com.bragro.mobile.ui.theme.IconeBalao(com.bragro.mobile.ui.domain.exibirTexto(situacao.orEmpty())) {
-                    com.bragro.mobile.ui.domain.IconeStatus(tomSit, Modifier.padding(horizontal = 6.dp), 20.dp, situacao)
+                // v584 (mockup aprovado, item 5) -- situação com ícone e palavra na cor dela.
+                Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    com.bragro.mobile.ui.domain.IconeStatus(tomSit, size = 18.dp, descricao = situacao)
+                    Text(com.bragro.mobile.ui.domain.exibirTexto(situacao.orEmpty()), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = com.bragro.mobile.ui.domain.corStatus(tomSit), maxLines = 1)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Emitir só faz sentido pra SAIDA ainda não autorizada -- mesmo
@@ -614,7 +616,7 @@ fun NfeScreen(onBack: () -> Unit, onConferir: () -> Unit = {}, viewModel: NfeVie
                 }
                 // v488 (mockup aprovado, item 6) -- certificado no topo.
                 androidx.compose.material3.IconButton(onClick = { showCertificado = true }) {
-                    com.bragro.mobile.ui.theme.IconeForte(Icons.Outlined.VerifiedUser, contentDescription = "Certificado digital", tint = MaterialTheme.colorScheme.primary)
+                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.VerifiedUser, contentDescription = "Certificado digital", tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                 }
                 com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.Receipt, "Nova nota", onClick = { copiaOrigem = null; showNovaNota = true })
             } } /* v275 (mockup v331) -- sem casinha na página inicial do módulo */ } },

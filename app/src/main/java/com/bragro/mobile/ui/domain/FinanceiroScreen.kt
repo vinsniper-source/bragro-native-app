@@ -191,7 +191,7 @@ fun FinanceiroScreen(
     // da entrada "Gestão Financeira" da lista suspensa; abre em Registros
     // (TODOS) quando vem da entrada "Registros" normal -- ver comentário
     // de `startInGestao` acima.
-    var view by remember { mutableStateOf(if (startInGestao) FinanceiroView.PAGAR else FinanceiroView.TODOS) }
+    var view by remember { mutableStateOf(FinanceiroVistaPendente.consumir() ?: if (startInGestao) FinanceiroView.PAGAR else FinanceiroView.TODOS) }
     val isQuickView = view != FinanceiroView.TODOS
 
     // Período (8 categorias, ver PeriodoFilters.kt) + Intervalo manual +

@@ -1655,8 +1655,9 @@ fun DomainListScreen(
                             titulo = exibirSegmentos(tituloChave(chaveGrupo)),
                             qtd = qtdGrupo,
                             onde = onde,
-                            total = total,
-                            totalRotulo = medidaGrupo?.label,
+                            // v584 (mockup aprovado) -- Pragas: quantas já foram controladas.
+                            total = if (domainId == "pragas") "${doGrupo.count { it["status"]?.trim()?.uppercase()?.startsWith("CONTROLAD") == true }} de ${doGrupo.size}" else total,
+                            totalRotulo = if (domainId == "pragas") "Controladas" else medidaGrupo?.label,
                             aberto = abertoGrupo,
                             onToggle = { gruposAbertos[chaveGrupo] = !abertoGrupo; if (abertoGrupo) gruposSoPend.remove(chaveGrupo) },
                             pendentes = pendGrupo,
@@ -2851,12 +2852,24 @@ private fun CampoRegistro(col: com.bragro.mobile.data.model.ColumnConfig, record
         Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(rotuloEtiqueta(col.key, nome) ?: nome, fontSize = 11.5.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (melhor) { if (col.key == "avaliacao") CotacaoAvaliacaoBadge(v) else CotacaoMelhorOpcaoBadge(v) }
-            else StatusSoIcone(displayValueFor(col.key, v, col.type))
+            else StatusPalavra(displayValueFor(col.key, v, col.type))
         }
         return
     }
     val texto = (if (col.money) formatMoneyValue(v) else displayValueLista(col.key, v, col.type)) + (if (un != null) (if (un == "%") "%" else " $un") else "")
-    NomeValor(nome, texto, modifier, if (isVencidoCampo(col.key, v, record["status"])) corAtencao() else Color.Unspecified)
+    NomeValor(nome, texto, modifier, if (isVencidoCampo(col.key, v, record["status"])) corAtencao() else if (prazoResolvido(col.key, record["status"])) MaterialTheme.colorScheme.onSurface else Color.Unspecified)
+}
+
+/** v584 (mockup aprovado, item 5) -- situação = ícone + palavra na cor dela; no título muito comprido fica só o ícone (tocar mostra o nome). */
+@Composable
+private fun StatusPalavra(texto: String, ocupado: Int = 0) {
+    val limpo = exibirTexto(texto.replace(Regex("[⚠\uFE0F]"), "").trim()).let { if (it.equals("Prox venc", ignoreCase = true)) "Vence em breve" else it }
+    if (limpo.isBlank() || limpo == "—" || ocupado + limpo.length > 28) { StatusSoIcone(texto); return }
+    val tom = when (statusTone(texto)) { Tone.GOOD -> 0; Tone.WARN -> 1; Tone.BAD -> 2; null -> 3 }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        IconeStatus(tom, size = 17.dp, descricao = limpo)
+        Text(limpo, fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = corStatus(tom), maxLines = if (ocupado > 0) 1 else 2, softWrap = ocupado == 0)
+    }
 }
 
 @Composable
@@ -2894,7 +2907,7 @@ private fun CartaoRegistro(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (domainId == "rh") record["id"]?.let { FotoColaborador(it, mini = true) }
             TituloBloco(titulo, Modifier.weight(1f), tamanho = if (interno) 14f else 15f) {
-                if (colStatus != null) StatusSoIcone(displayValueFor("status", record["status"].orEmpty(), colStatus.type))
+                if (colStatus != null) StatusPalavra(displayValueFor("status", record["status"].orEmpty(), colStatus.type), ocupado = titulo.length)
                 extras()
                 EditarExcluir(onEditar = onEditar, onExcluir = onExcluir)
             }
@@ -2916,7 +2929,7 @@ private fun CartaoRegistro(
                 barras.forEach { c -> DomainProgressCell(c.label, domainProgressCellInfo(domainId, c.key, record)!!) }
                 if (orcamento != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Orçamento", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    StatusSoIcone(orcamento)
+                    StatusPalavra(orcamento)
                     record["variacaoCusto"]?.takeIf { it.isNotBlank() }?.let { Text(displayValueFor("variacaoCusto", it, null), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = corStatus(if (statusTone(orcamento) == Tone.GOOD) 0 else 2)) }
                 }
             }

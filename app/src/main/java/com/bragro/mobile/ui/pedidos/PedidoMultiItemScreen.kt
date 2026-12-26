@@ -107,24 +107,6 @@ private fun lookupValue(options: List<LookupEntity>, label: String?): String =
         options.firstOrNull { it.label == value }?.value ?: value
     } ?: ""
 
-private fun millisToBrDate(millis: Long): String {
-    val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
-    cal.timeInMillis = millis
-    val d = cal.get(java.util.Calendar.DAY_OF_MONTH)
-    val mo = cal.get(java.util.Calendar.MONTH) + 1
-    val y = cal.get(java.util.Calendar.YEAR)
-    return "%02d/%02d/%04d".format(d, mo, y)
-}
-
-private fun brDateToMillisOrNull(br: String): Long? {
-    val m = Regex("^(\\d{2})/(\\d{2})/(\\d{4})$").find(br.trim()) ?: return null
-    val (d, mo, y) = m.destructured
-    val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
-    cal.clear()
-    cal.set(y.toInt(), mo.toInt() - 1, d.toInt())
-    return cal.timeInMillis
-}
-
 class PedidoMultiItemViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = PedidoMultiItemRepository(app)
     private val configRepository = ConfigRepository(app)
@@ -599,24 +581,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                         }
                     },
                 )
-                if (showPicker) {
-                    val pickerState = rememberDatePickerState(
-                        initialSelectedDateMillis = brDateToMillisOrNull(viewModel.dataEntrega) ?: System.currentTimeMillis(),
-                    )
-                    DatePickerDialog(
-                        onDismissRequest = { showPicker = false },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                pickerState.selectedDateMillis?.let { viewModel.dataEntrega = millisToBrDate(it) }
-                                showPicker = false
-                            }) { Text("OK") }
-                        },
-                        dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancelar") } },
-                    ) {
-                        com.bragro.mobile.ui.theme.OcultarBarraNaJanela() // v581
-                        DatePicker(state = pickerState, colors = com.bragro.mobile.ui.theme.appDatePickerColors())
-                    }
-                }
+                if (showPicker) com.bragro.mobile.ui.domain.CalendarioApp(viewModel.dataEntrega, onFechar = { showPicker = false }, onEscolher = { viewModel.dataEntrega = it }, nome = "Data de entrega")
             }
             item { androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp)) } // v469 -- sem a borda fina
             item { Text("Itens do pedido *", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }

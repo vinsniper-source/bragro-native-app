@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -239,7 +240,7 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
                         ) {
                             if (escolha.titulo == "colaborador") {
                                 Box(
-                                    Modifier.size(34.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), androidx.compose.foundation.shape.CircleShape),
+                                    Modifier.size(36.dp).border(2.dp, MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape) /* v584 -- só o contorno */,
                                     contentAlignment = Alignment.Center,
                                 ) { Text(iniciais.ifBlank { "?" }, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium) }
                                 androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))

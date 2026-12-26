@@ -80,19 +80,8 @@ fun OnboardingTourDialog(onFinish: () -> Unit) {
             }
         },
         icon = {
-            Column(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                Icon(
-                    current.icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(12.dp),
-                )
-            }
+            // v584 (regra geral) -- ícone sem fundo verde.
+            Icon(current.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
         },
         title = { Text(current.title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
         text = {

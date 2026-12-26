@@ -116,7 +116,7 @@ fun LinhaTextField(
         // pequeno em cima, linha embaixo e conteúdo à direita (o rótulo sai
         // de dentro do campo, então nada fica cortado por ícone).
         Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) { label() }
+            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) { CompositionLocalProvider(LocalRotuloCampo provides true) { label() } }
             CompositionLocalProvider(LocalNomeAoLado provides true) {
                 LinhaTextField(
                     value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
@@ -188,7 +188,7 @@ fun LinhaTextField(
         // pequeno em cima, linha embaixo e conteúdo à direita (o rótulo sai
         // de dentro do campo, então nada fica cortado por ícone).
         Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) { label() }
+            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) { CompositionLocalProvider(LocalRotuloCampo provides true) { label() } }
             CompositionLocalProvider(LocalNomeAoLado provides true) {
                 LinhaTextField(
                     value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
@@ -242,10 +242,10 @@ fun NomeAoLado(nome: String, obrigatorio: Boolean = false, acoes: (@Composable (
         // v221 (mockup aprovado) -- ícones (foto, copiar...) na linha do nome do
         // primeiro campo, à direita, sem ocupar uma linha própria.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            CompositionLocalProvider(LocalRotuloCampo provides true) { com.bragro.mobile.ui.i18n.Text(
                 nome + if (obrigatorio) " *" else "",
                 fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
-            )
+            ) }
             if (!dica.isNullOrBlank()) DicaInfo(dica)
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             if (acoes != null) Row(Modifier.height(28.dp), verticalAlignment = Alignment.CenterVertically) { acoes() }
@@ -268,7 +268,7 @@ fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
     // campos; campos de status ganham a cor do status: 0 verde, 1 amarelo, 2 laranja.
     val (texto, _) = corTomCampo(tom)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(nome, fontSize = 11.5.sp, color = texto)
+        CompositionLocalProvider(LocalRotuloCampo provides true) { com.bragro.mobile.ui.i18n.Text(nome, fontSize = 11.5.sp, color = texto) }
         Row(
             Modifier
                 .fillMaxWidth()

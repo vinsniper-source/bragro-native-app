@@ -135,24 +135,6 @@ private fun parseDecimal(s: String): Double =
         else t.toDoubleOrNull()
     } ?: 0.0
 
-private fun millisToBrDate(millis: Long): String {
-    val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
-    cal.timeInMillis = millis
-    val d = cal.get(java.util.Calendar.DAY_OF_MONTH)
-    val mo = cal.get(java.util.Calendar.MONTH) + 1
-    val y = cal.get(java.util.Calendar.YEAR)
-    return "%02d/%02d/%04d".format(d, mo, y)
-}
-
-private fun brDateToMillisOrNull(br: String): Long? {
-    val m = Regex("^(\\d{2})/(\\d{2})/(\\d{4})$").find(br.trim()) ?: return null
-    val (d, mo, y) = m.destructured
-    val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
-    cal.clear()
-    cal.set(y.toInt(), mo.toInt() - 1, d.toInt())
-    return cal.timeInMillis
-}
-
 /** Chave do cache de preço médio histórico -- mesma convenção do site. */
 private fun historicoKey(categoria: String, item: String) = "${categoria.trim()}||${item.trim()}"
 
@@ -470,15 +452,7 @@ private fun CelulaLista(nome: String, valor: String, opcoes: List<LookupEntity>,
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EscolherData(atual: String, onFechar: () -> Unit, onEscolher: (String) -> Unit) {
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = brDateToMillisOrNull(atual) ?: System.currentTimeMillis())
-    DatePickerDialog(
-        onDismissRequest = onFechar,
-        confirmButton = { TextButton(onClick = { pickerState.selectedDateMillis?.let { onEscolher(millisToBrDate(it)) }; onFechar() }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onFechar) { Text("Cancelar") } },
-    ) {
-        com.bragro.mobile.ui.theme.OcultarBarraNaJanela() // v581
-        DatePicker(state = pickerState, colors = com.bragro.mobile.ui.theme.appDatePickerColors())
-    }
+    com.bragro.mobile.ui.domain.CalendarioApp(atual, onFechar = onFechar, onEscolher = onEscolher)
 }
 
 private fun brl(v: Double): String = java.text.NumberFormat.getCurrencyInstance(Locale("pt", "BR")).format(v).replace('\u00A0', ' ')

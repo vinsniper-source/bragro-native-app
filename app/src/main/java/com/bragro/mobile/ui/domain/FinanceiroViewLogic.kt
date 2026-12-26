@@ -8,6 +8,12 @@ package com.bragro.mobile.ui.domain
 // -- nada é recalculado aqui, só filtrado/ordenado/exibido. Isso funciona
 // 100% offline (mesmo critério do resto do app), sem precisar de nenhum
 // endpoint novo.
+/** v584 -- visão pedida por um indicador do Início; vale para UMA abertura (o Financeiro lê e limpa). */
+object FinanceiroVistaPendente {
+    var valor: FinanceiroView? = null
+    fun consumir(): FinanceiroView? = valor.also { valor = null }
+}
+
 enum class FinanceiroView(val label: String) {
     // "Todos" -> "Registros" -- pedido do usuário ("deixe apenas o módulo
     // Registros sozinho", fora do agrupamento "Gestão Financeira" que

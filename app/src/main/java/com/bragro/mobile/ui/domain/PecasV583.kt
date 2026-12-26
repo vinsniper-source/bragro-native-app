@@ -58,7 +58,7 @@ fun CampoAutomatico(nome: String, valor: String, modifier: Modifier = Modifier) 
     val verde = MaterialTheme.colorScheme.primary
     Row(modifier.then(campo3d(tom = 0)).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(nome, fontSize = 11.5.sp, lineHeight = 14.sp, color = verde, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalRotuloCampo provides true) { Text(nome, fontSize = 11.5.sp, lineHeight = 14.sp, color = verde, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Text(valor, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = verde)
         }
         IconeNegrito(Icons.Outlined.Bolt, contentDescription = "Automático", tint = verde, size = 16.dp)

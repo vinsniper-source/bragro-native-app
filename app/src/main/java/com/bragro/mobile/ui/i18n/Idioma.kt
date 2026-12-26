@@ -18,6 +18,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 
 /**
  * Idioma do app (pt-BR padrao | es). Os textos da UI sao literais PT-BR no
@@ -882,6 +885,25 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
 ) {
+    // v584 (mockup aprovado) -- nome de campo de formulário: ícone antes do nome, na mesma cor.
+    if (com.bragro.mobile.ui.theme.LocalRotuloCampo.current) {
+        val icone = com.bragro.mobile.ui.theme.iconeDoCampo(text)
+        val corNome = if (color != Color.Unspecified) color else if (style.color != Color.Unspecified) style.color else androidx.compose.material3.LocalContentColor.current
+        androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalRotuloCampo provides false) {
+            androidx.compose.foundation.layout.Row(modifier, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                if (icone != null) {
+                    androidx.compose.material3.Icon(icone, contentDescription = null, tint = corNome, modifier = Modifier.size(14.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp))
+                }
+                Text(
+                    text = text, modifier = Modifier.weight(1f, fill = false), color = color, fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
+                    letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap,
+                    maxLines = maxLines, minLines = minLines, onTextLayout = onTextLayout, style = style,
+                )
+            }
+        }
+        return
+    }
     androidx.compose.material3.Text(
         text = Idioma.tr(text), modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
         fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,

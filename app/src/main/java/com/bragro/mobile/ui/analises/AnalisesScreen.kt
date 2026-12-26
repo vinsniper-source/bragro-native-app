@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudOff
@@ -340,7 +342,7 @@ private val ANALISES_EXPORT_COLUMNS = listOf(
     ColumnConfig(key = "valor", label = "Valor", type = "text"),
 )
 
-private fun analisesExportConfig(): DomainConfig = DomainConfig(id = "analises", label = "Análises", columns = ANALISES_EXPORT_COLUMNS)
+private fun analisesExportConfig(): DomainConfig = DomainConfig(id = "analises", label = "Análises cruzadas", columns = ANALISES_EXPORT_COLUMNS)
 
 private fun analisesExportRecords(data: JsonObject): List<Map<String, String?>> {
     val linhas = mutableListOf<Map<String, String?>>()
@@ -420,10 +422,17 @@ private val CAMPOS_NOME = listOf("label", "farmName", "noContrato", "item", "ori
 @Composable
 private fun ObjetoCard(obj: JsonObject) {
     val nome = CAMPOS_NOME.firstOrNull { c -> (obj[c] as? JsonPrimitive)?.content?.isNotBlank() == true && obj[c] !is JsonNull }
+    // v584 (mockup aprovado, item 5) -- comparado com o orçado: laranja acima, verde dentro.
+    val orcado = obj.numOf("orcado")
+    val comparados = setOf("realizado", "pago", "pagoFinanceiro", "pagoEfetivo")
+    val gasto = comparados.maxOf { obj.numOf(it) }
     com.bragro.mobile.ui.domain.BlocoInterno(espaco = 5.dp) {
-        if (nome != null) com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(obj.strOf(nome), nome == "farmName"), tamanho = 13.5f)
+        if (nome != null) com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(obj.strOf(nome), nome == "farmName"), tamanho = 13.5f) {
+            if (orcado > 0 && gasto > 0) com.bragro.mobile.ui.domain.SituacaoTexto(if (gasto > orcado) "Acima do orçado" else "Dentro do orçado", if (gasto > orcado) 2 else 0, if (gasto > orcado) Icons.Outlined.WarningAmber else Icons.Outlined.CheckCircle)
+        }
         obj.entries.forEach { (campo, valor) ->
-            if (campo != nome) com.bragro.mobile.ui.domain.LinhaValor(tituloCampo(campo), valorParaTexto(campo, valor))
+            if (campo != nome) com.bragro.mobile.ui.domain.LinhaValor(tituloCampo(campo), valorParaTexto(campo, valor),
+                cor = if (orcado > 0 && campo in comparados && obj.numOf(campo) > 0) com.bragro.mobile.ui.domain.corStatus(if (obj.numOf(campo) > orcado) 2 else 0) else androidx.compose.ui.graphics.Color.Unspecified)
         }
     }
 }
@@ -843,7 +852,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Text("Análises", color = MaterialTheme.colorScheme.onSurface)
+                        Text("Análises cruzadas", color = MaterialTheme.colorScheme.onSurface)
                     }
                 
                     }
@@ -882,7 +891,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                         kpis = listOf(
                             com.bragro.mobile.ui.domain.PainelKpi("Orçado", orcado, "moeda", null, "planejamento", "Gráficos"),
                             com.bragro.mobile.ui.domain.PainelKpi("Realizado", realizado, "moeda", null, "safra", "Gráficos", tom = if (orcado > 0 && realizado > orcado) "acima" else null),
-                            com.bragro.mobile.ui.domain.PainelKpi("Pago", pago, "moeda", null, "financeiro", "Gráficos"),
+                            com.bragro.mobile.ui.domain.PainelKpi("Pago", pago, "moeda", null, "financeiro", "Gráficos", tom = if (orcado > 0 && pago > 0) (if (pago > orcado) "acima" else "abaixo") else null),
                             com.bragro.mobile.ui.domain.PainelKpi("Margem/saca", if (margens.isEmpty()) 0.0 else margens.average(), "moeda", null, "média", "Gráficos"),
                             com.bragro.mobile.ui.domain.PainelKpi("Produtividade", if (prods.isEmpty()) 0.0 else Math.round(prods.average() * 10) / 10.0, "numero", "sc/ha", "média", "Gráficos"),
                         ),
@@ -946,7 +955,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                         LabeledIconButton(
                             icon = Icons.Outlined.GridOn,
                             label = "Excel",
-                            onClick = { exportXlsx(context, "Análises", ANALISES_EXPORT_COLUMNS, analisesExportRecords(data!!)) },
+                            onClick = { exportXlsx(context, "Análises cruzadas", ANALISES_EXPORT_COLUMNS, analisesExportRecords(data!!)) },
                         )
                         LabeledIconButton(
                             icon = com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf,
@@ -1015,7 +1024,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                 onDismissRequest = { graficosOpen = false },
                 modifier = Modifier.fillMaxWidth(0.96f),
                 properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
-                title = { com.bragro.mobile.ui.domain.TituloJanela("Gráficos · Análises", onFechar = { graficosOpen = false }) }, // v276 (mockup v333) -- ✕ no título
+                title = { com.bragro.mobile.ui.domain.TituloJanela("Gráficos · Análises cruzadas", onFechar = { graficosOpen = false }) }, // v276 (mockup v333) -- ✕ no título
                 text = {
                     Column(modifier = Modifier.heightIn(max = 600.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                         AnalisesGraficosBlock(data, naJanela = true)

@@ -64,26 +64,10 @@ fun BlocoInterno(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, e
     }
 }
 
-private val PALAVRAS_OK = Regex("^(finalizad|conclu|pag[oa]$|pag[oa] |recebid|quitad|ativ[oa]$|v[aá]lid|registrad|atendid|entregue|em dia|ok$|conferid|autorizad|emitid|lucro|dentro|em pastejo|irrigando|melhor|aprovad|sim$)", RegexOption.IGNORE_CASE)
-private val PALAVRAS_LEMBRETE = Regex("^(pendente|aguardando|em aberto|abert[oa]$|a pagar|a receber|a vencer|em car[eê]ncia|repor|reavaliar|em andamento|andamento|parcial|sem frete|sem nota|prox)", RegexOption.IGNORE_CASE)
-private val PALAVRAS_ATENCAO = Regex("^(vencid|atrasad|falta|cr[ií]tic|cancelad|preju[ií]zo|acima|estour|sem seguro|parad[oa]|rejeitad|negativ)", RegexOption.IGNORE_CASE)
-private val NOMES_DESTAQUE = Regex("^(colhid|[aá]rea|entregue|l[ií]quido|peso l[ií]quido|produtiv|lota[cç])", RegexOption.IGNORE_CASE)
-
-/** v582 (regra geral, item 10) -- cor automática do valor: situação (verde, amarelo ou laranja),
- * número negativo em laranja e o número principal do bloco em verde. Sem regra = cor do texto. */
+/** v582/v584 (regra geral) -- cor automática do valor: verde certo, amarelo atenção, laranja problema.
+ * As regras moram em TomDoValor.kt. Sem regra = cor do texto. */
 @Composable
-fun corDoValor(nome: String, valor: String): Color {
-    val v = valor.trim()
-    return when {
-        v.isEmpty() || v == "—" || v == "--" -> Color.Unspecified
-        Regex("^[-−](R\\$)? ?\\d.*").matches(v) -> corAtencao()
-        PALAVRAS_ATENCAO.containsMatchIn(v) -> corStatus(2)
-        PALAVRAS_LEMBRETE.containsMatchIn(v) -> corStatus(1)
-        PALAVRAS_OK.containsMatchIn(v) -> MaterialTheme.colorScheme.primary
-        NOMES_DESTAQUE.containsMatchIn(nome.trim()) && v.firstOrNull()?.let { it.isDigit() || it == 'R' } == true && !v.startsWith("0 ") && v != "0" -> MaterialTheme.colorScheme.primary
-        else -> Color.Unspecified
-    }
-}
+fun corDoValor(nome: String, valor: String): Color = tomDoValor(nome, valor)?.let { corStatus(it) } ?: Color.Unspecified
 
 /** Nome pequeno em cima, valor em negrito embaixo. */
 @Composable

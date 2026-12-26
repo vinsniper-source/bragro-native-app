@@ -1156,21 +1156,7 @@ fun HomeScreen(
                         IconButton(onClick = { calendarioAberto = true }) {
                             FolhaData(androidx.compose.material3.LocalContentColor.current) // v402 (mockup aprovado)
                         }
-                        if (calendarioAberto) {
-                            val hojeMs = java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
-                            val estado = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = hojeMs)
-                            androidx.compose.material3.DatePickerDialog(
-                                onDismissRequest = { calendarioAberto = false },
-                                confirmButton = { androidx.compose.material3.TextButton(onClick = { calendarioAberto = false }) { Text("Fechar") } },
-                            ) {
-                                com.bragro.mobile.ui.theme.OcultarBarraNaJanela() // v581
-                                androidx.compose.material3.DatePicker(
-                                    state = estado,
-                                    title = { Text("Hoje", modifier = Modifier.padding(start = 24.dp, top = 16.dp)) },
-                                    colors = com.bragro.mobile.ui.theme.appDatePickerColors(),
-                                )
-                            }
-                        }
+                        if (calendarioAberto) com.bragro.mobile.ui.domain.CalendarioApp("", onFechar = { calendarioAberto = false }) // v584
                     }
                     // Tema num botão só, sempre visível (fora da rolagem):
                     // cada toque alterna Automático -> Claro -> Escuro.
@@ -1957,7 +1943,7 @@ fun HomeScreen(
             // Início" voltam pro Início (o KpiGrid existia mas não era chamado).
             if (data.allowedWidgets?.any { it.startsWith("inicio.kpi.") } ?: true) {
                 // v396b -- cada KPI é um bloco (selecionável sozinho).
-                kpisLista.forEach { (id, kpi) -> bloco(id) { KpiMini(kpi, modifier = Modifier.fillMaxWidth()) } }
+                kpisLista.forEach { (id, kpi) -> bloco(id) { KpiMini(kpi, modifier = Modifier.fillMaxWidth(), toque = !reorganizando, onAbrir = DESTINO_KPI[id]?.let { alvo -> { onOpenDomain(alvo) } }) } }
             }
             data.breakdowns?.financeiro?.let { b ->
                 if (data.hasWidget("inicio.breakdown.financeiro")) {
@@ -3041,6 +3027,29 @@ private fun ActivityMonitorCard(events: List<ActivityEventData>, onOpenDomain: (
 // esquerda"), mesmo padrão de alinhamento adotado em todo o app (ver
 // DomainListScreen.kt).
 private enum class KpiKind { QUANTIDADE, VALOR }
+/** v584 -- para onde cada indicador leva: "módulo?submódulo ou visão" (mesmos destinos da plataforma, DESTINO_KPI). */
+private val DESTINO_KPI = mapOf(
+    "inicio.kpi.financeiro" to "financeiro?pagar",
+    "inicio.kpi.financeiro.vencendo" to "financeiro?pagar",
+    "inicio.kpi.financeiro.lancamentos" to "financeiro",
+    "inicio.kpi.estoque" to "estoque",
+    "inicio.kpi.estoque.critico" to "controleinsumos",
+    "inicio.kpi.estoque.movimentacoes" to "estoque",
+    "inicio.kpi.rh" to "rh?colaboradores",
+    "inicio.kpi.rh.pendencias" to "rh?vencimentos",
+    "inicio.kpi.rh.admissoes" to "rh?colaboradores",
+    "inicio.kpi.frota" to "frota?os",
+    "inicio.kpi.frota.custo" to "frota?os",
+    "inicio.kpi.frota.veiculos" to "frota?uso",
+    "inicio.kpi.frota.os" to "frota?os",
+    "inicio.kpi.safra" to "safra",
+    "inicio.kpi.safra.lancamentos" to "safra",
+    "inicio.kpi.safra.colheitas" to "colheita",
+    "inicio.kpi.pecuaria" to "pecuaria?rebanho",
+    "inicio.kpi.pecuaria.leite" to "pecuaria?leite",
+    "inicio.kpi.pecuaria.mortes" to "pecuaria?movimentacoes",
+)
+
 private data class Kpi(
     val label: String,
     val value: String,
@@ -3367,7 +3376,7 @@ private fun corDoKpi(kpi: Kpi): Color {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun KpiMini(kpi: Kpi, modifier: Modifier = Modifier) {
+private fun KpiMini(kpi: Kpi, modifier: Modifier = Modifier, toque: Boolean = true /* false = reorganizando: o toque seleciona o bloco */, onAbrir: (() -> Unit)? = null) {
     androidx.compose.material3.Surface(
         modifier = modifier.then(com.bragro.mobile.ui.theme.haloBloco(MaterialTheme.shapes.medium)),
         shape = MaterialTheme.shapes.medium,
@@ -3381,10 +3390,12 @@ private fun KpiMini(kpi: Kpi, modifier: Modifier = Modifier) {
         // v580 (mockup aprovado, tela 41) -- uma linha: ícone, nome e o número à direita
         // v582 (mockup aprovado, item 6) -- nome inteiro em cima (até 2 linhas) e o número embaixo, à
         // direita: nada é cortado e todos ficam com a mesma altura. O número já vem na cor da situação.
-        Column(Modifier.fillMaxWidth().heightIn(min = 78.dp).padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.fillMaxWidth().then(if (onAbrir != null && toque) Modifier.clickable(onClickLabel = "Abrir", onClick = onAbrir) else Modifier).heightIn(min = 78.dp).padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.bragro.mobile.ui.domain.IconeNegrito(kpi.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 19.dp)
-                Text(com.bragro.mobile.ui.domain.exibirTexto(kpi.label), fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2)
+                Text(com.bragro.mobile.ui.domain.exibirTexto(kpi.label), fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, modifier = Modifier.weight(1f))
+                // v584 (mockup aprovado, item 6) -- setinha verde de "abre o módulo", como na plataforma.
+                if (onAbrir != null) com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.theme.TracoCampo.CornerDownRight, contentDescription = "Abrir", tint = MaterialTheme.colorScheme.primary, size = 16.dp, modifier = Modifier.align(Alignment.Top))
             }
             Text(kpi.value, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, color = corDoKpi(kpi), modifier = Modifier.align(Alignment.End))
         }

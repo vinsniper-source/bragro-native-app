@@ -216,10 +216,7 @@ fun LeitorQrCameraDialog(
                         .padding(horizontal = 16.dp, vertical = 28.dp).fillMaxWidth(),
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(
-                            Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                        Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp)) // v584 -- ícone sem fundo verde
                         Column {
                             Text(lido ?: "", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Text("Frota lida — voltando ao abastecimento…", color = Color(0xFF555555), fontSize = 13.sp)

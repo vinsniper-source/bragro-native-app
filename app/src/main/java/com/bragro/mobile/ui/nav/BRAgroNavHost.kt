@@ -306,9 +306,13 @@ fun BRAgroNavHost() {
                 // v44 -- "dominio#idDoRegistro" (Alertas/Monitor) abre o
                 // módulo e, por cima dele, o registro; Voltar cai na lista.
                 onOpenDomain = { alvo ->
-                    val domainId = alvo.substringBefore('#')
+                    val domainId = alvo.substringBefore('#').substringBefore('?')
                     val recordId = alvo.substringAfter('#', "")
-                    navController.navigate(Routes.domainList(domainId))
+                    // v584 -- indicadores do Início: "rh?vencimentos" já abre no submódulo; "financeiro?pagar" em Contas a pagar.
+                    val parte = alvo.substringBefore('#').substringAfter('?', "")
+                    if (domainId == "financeiro") com.bragro.mobile.ui.domain.FinanceiroVistaPendente.valor = if (parte == "pagar") com.bragro.mobile.ui.domain.FinanceiroView.PAGAR else null
+                    else if (parte.isNotBlank()) com.bragro.mobile.ui.domain.Submodulos.atual[domainId] = parte
+                    navController.navigate(if (domainId == "controleinsumos") Routes.CONTROLE_INSUMOS else Routes.domainList(domainId))
                     if (recordId.isNotBlank()) navController.navigate(Routes.domainFormEdit(domainId, recordId))
                 },
                 onLoggedOut = { navController.navigate(Routes.LOGIN) { popUpTo(Routes.HOME) { inclusive = true } } },

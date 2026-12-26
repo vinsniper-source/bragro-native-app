@@ -238,6 +238,9 @@ fun formatMoneyValue(rawValue: String): String {
 private val VENC_KEY = Regex("^(vcto|vencimento|prazo|dataVencimento)", RegexOption.IGNORE_CASE)
 private val PAGO_RE = Regex("PAG|RECEB|CONCLU|FINALIZ|ENTREGUE|CANCEL|OK", RegexOption.IGNORE_CASE)
 
+/** v584 -- conta paga/concluída: a data que já passou não é problema, então fica sem cor. */
+fun prazoResolvido(key: String, status: String?): Boolean = VENC_KEY.containsMatchIn(key) && status != null && PAGO_RE.containsMatchIn(status)
+
 /** Vencimento ja passado em lancamento nao concluido -> fonte vermelha
  * (espelha overdueDateClass em data-table.tsx). So destaca o relevante. */
 fun isVencidoCampo(key: String, value: String?, status: String?): Boolean {
