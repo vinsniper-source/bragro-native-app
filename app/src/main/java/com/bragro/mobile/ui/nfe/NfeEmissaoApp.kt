@@ -87,7 +87,25 @@ private class ItemForm(cfop: String, cst: String) {
     var icmsCst by mutableStateOf(cst)
     var icmsAliquota by mutableStateOf("")
     var pisCofinsCst by mutableStateOf("08")
+    var cClassTrib = "" // v583 -- vem do cadastro do produto
     val total get() = num(quantidade) * num(valor)
+}
+
+/** CBS e IBS do item (só para mostrar o total; quem grava na nota é o servidor, com a mesma conta). */
+private fun impostoNovoDoItem(i: ItemForm, tipoNota: String, a: JsonObject?): Pair<Double, Double> {
+    fun c2(v: Double) = Math.round(v * 100) / 100.0
+    val ncm = i.ncm.replace(dig, "")
+    val codigo = i.cClassTrib.takeIf { it.isNotBlank() && it != "000001" } ?: when {
+        tipoNota == "exportacao" -> "410004"
+        tipoNota == "remessa" -> return 0.0 to 0.0
+        ncm.take(2) in setOf("01", "07", "08", "10", "12") || ncm.startsWith("090111") -> "200036"
+        else -> "000001"
+    }
+    val reducao = when (codigo) { "200036", "200038" -> 60.0; "000001" -> 0.0; else -> return 0.0 to 0.0 }
+    val icms = if (i.icmsCst in setOf("00", "10")) c2(c2(i.total) * num(i.icmsAliquota) / 100) else 0.0
+    val base = maxOf(0.0, c2(i.total) - icms)
+    fun parte(k: String) = c2(base * (Math.round((a?.get(k).txt().toDoubleOrNull() ?: 0.0) * (1 - reducao / 100) * 10000) / 10000.0) / 100)
+    return parte("aliquotaCbs") to parte("aliquotaIbsUf") + parte("aliquotaIbsMun")
 }
 
 @Composable
@@ -183,6 +201,7 @@ internal fun EmitirNfeAppDialog(
         f?.get("ncm").txt().takeIf { it.isNotBlank() }?.let { item.ncm = it }
         f?.get("icmsCst").txt().takeIf { it.isNotBlank() }?.let { item.icmsCst = it }
         f?.get("icmsAliquota").txt().takeIf { it.isNotBlank() }?.let { item.icmsAliquota = it.replace(".", ",") }
+        item.cClassTrib = f?.get("cClassTrib").txt()
         f?.get("pisCofinsCst").txt().takeIf { it.isNotBlank() }?.let { item.pisCofinsCst = it }
     }
 
@@ -193,9 +212,9 @@ internal fun EmitirNfeAppDialog(
         put("modalidadeFrete", frete)
         put("meioPagamento", pagamento)
         put("informacoesComplementares", infCpl.trim().ifBlank { null })
-        put("referencias", buildJsonArray { chaveRef.replace(dig, "").takeIf { tipo == "devolucao" && it.isNotBlank() }?.let { add(JsonPrimitive(it)) } })
+        put("referencias", buildJsonArray { limparDoc(chaveRef).takeIf { tipo == "devolucao" && it.isNotBlank() }?.let { add(JsonPrimitive(it)) } })
         put("destinatario", buildJsonObject {
-            put("documento", documento.replace(dig, "")); put("nome", nome.trim()); put("email", email.trim().ifBlank { null })
+            put("documento", limparDoc(documento)); put("nome", nome.trim()); put("email", email.trim().ifBlank { null })
             put("ie", ie.trim().ifBlank { null }); put("indIE", indIE)
             put("cep", cep.replace(dig, "")); put("logradouro", logradouro); put("numero", numero); put("complemento", null as String?)
             put("bairro", bairro); put("codigoMunicipio", codigoMunicipio); put("municipio", municipio); put("uf", uf)
@@ -207,6 +226,7 @@ internal fun EmitirNfeAppDialog(
                     put("unidade", i.unidade.trim().uppercase()); put("quantidade", num(i.quantidade)); put("valorUnitario", num(i.valor))
                     put("ncm", i.ncm.replace(dig, "")); put("cfop", i.cfop.replace(dig, "")); put("icmsCst", i.icmsCst)
                     put("icmsAliquota", i.icmsAliquota.takeIf { it.isNotBlank() }?.let { num(it) }); put("pisCofinsCst", i.pisCofinsCst)
+                    if (i.cClassTrib.isNotBlank()) put("cClassTrib", i.cClassTrib)
                 })
             }
         })
@@ -224,13 +244,13 @@ internal fun EmitirNfeAppDialog(
                     Lista("Pagamento", pagamento, PAGAMENTO, Modifier.weight(1f)) { pagamento = it }
                 }
                 Campo("Natureza da operação", natureza, { natureza = it })
-                if (tipo == "devolucao") Campo("Chave da nota devolvida (44 dígitos)", chaveRef, { chaveRef = it }, teclado = KeyboardType.Number)
+                if (tipo == "devolucao") Campo("Chave da nota devolvida (44 letras ou números)", chaveRef, { chaveRef = it.uppercase() })
 
                 Text("Destinatário", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                 if (parceiros.isNotEmpty()) {
                     Lista("Parceiro cadastrado", parceiroId, parceiros.map { it["id"].txt() to it["nome"].txt() }) { escolherParceiro(it) }
                 }
-                Campo("CNPJ ou CPF", documento, { documento = it }, teclado = KeyboardType.Number)
+                Campo("CNPJ ou CPF", documento, { documento = it.uppercase() }) // v583 -- o CNPJ novo tem letras
                 Campo("Nome ou razão social", nome, { nome = it })
                 Lista("Inscrição estadual", indIE, IND_IE) { indIE = it }
                 if (indIE == "1") Campo("Número da inscrição estadual", ie, { ie = it }, teclado = KeyboardType.Number)
@@ -292,7 +312,17 @@ internal fun EmitirNfeAppDialog(
                 HorizontalDivider()
                 Lista("Frete", frete, FRETE) { frete = it }
                 Campo("Informações complementares", infCpl, { infCpl = it })
-                Text("Total da nota: ${moeda(itens.sumOf { it.total })}", fontWeight = FontWeight.Bold)
+                // v583 (mockup aprovado) -- de 2027 em diante o IBS e a CBS somam no total.
+                val cobrado = form["cobrancaValendo"].txt() == "true" && form["crt"].txt() == "3"
+                val escolha = form["impostoNovo"].txt()
+                val novo = if (cobrado && (escolha == "paga" || escolha == "opcao")) itens.map { impostoNovoDoItem(it, tipo, form.obj("aliquotas")) } else emptyList()
+                val cbs = novo.sumOf { it.first }; val ibs = novo.sumOf { it.second }
+                if (cobrado) when {
+                    escolha == "nao_paga" -> com.bragro.mobile.ui.domain.LinhaValor("CBS e IBS", "Sem valor")
+                    escolha.isBlank() -> Text("Diga em Imposto de 2027 (ícone %) se a fazenda paga.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                    else -> { com.bragro.mobile.ui.domain.LinhaValor("CBS", moeda(cbs)); com.bragro.mobile.ui.domain.LinhaValor("IBS", moeda(ibs)) }
+                }
+                Text("${if (cbs > 0) "Total com IBS e CBS" else "Total da nota"}: ${moeda(itens.sumOf { it.total } + cbs + ibs)}", fontWeight = FontWeight.Bold)
                 aviso?.let { Text(it, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall) }
             }
         },

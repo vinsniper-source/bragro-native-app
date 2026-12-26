@@ -47,20 +47,21 @@ class NfeImportRepository(context: Context) {
         }
     }
 
-    suspend fun confirmImport(xmlRaw: String, fazendaDestino: String): Result<NfeImportedInvoiceData> {
+    suspend fun confirmImport(xmlRaw: String, fazendaDestino: String, itens: List<String>? = null, baixarPedidos: Boolean? = null, onPedidos: (Int) -> Unit = {}): Result<NfeImportedInvoiceData> {
         val tokens = tokenStore.current() ?: return Result.Error("Sessão expirada. Faça login novamente.")
         var (accessToken, refreshToken) = tokens
         return try {
-            var response = NetworkModule.mobileApi.nfeImport(NfeImportRequest(accessToken, refreshToken, xmlRaw, fazendaDestino))
+            var response = NetworkModule.mobileApi.nfeImport(NfeImportRequest(accessToken, refreshToken, xmlRaw, fazendaDestino, itens, baixarPedidos))
             if (response.code() == 401) {
                 val newAccess = TokenRefresher.refreshAccessToken(tokenStore, refreshToken)
                 if (newAccess != null) {
                     accessToken = newAccess
-                    response = NetworkModule.mobileApi.nfeImport(NfeImportRequest(accessToken, refreshToken, xmlRaw, fazendaDestino))
+                    response = NetworkModule.mobileApi.nfeImport(NfeImportRequest(accessToken, refreshToken, xmlRaw, fazendaDestino, itens, baixarPedidos))
                 }
             }
             val body = response.body()
             if (response.isSuccessful && body?.ok == true && body.invoice != null) {
+                onPedidos(body.pedidosBaixados)
                 Result.Success(body.invoice)
             } else {
                 Result.Error(body?.error ?: "Não foi possível importar a nota.")

@@ -74,6 +74,8 @@ private object Routes {
     const val CONTROLE_INSUMOS = "controle_insumos"
     const val OPERACOES = "operacoes"
     const val ROMANEIO_QUICK = "romaneio_quick"
+    // v583 -- Passaporte da carga.
+    const val PASSAPORTE = "passaporte"
     const val PRAGA_FOTO = "praga_foto"
     const val FROTA_QR = "frota_qr"
     const val COLHEITA_QR = "colheita_qr"
@@ -410,6 +412,9 @@ fun BRAgroNavHost() {
                 },
             )
         }
+        composable(Routes.PASSAPORTE) {
+            com.bragro.mobile.ui.domain.PassaporteScreen()
+        }
         composable(Routes.ROMANEIO_QUICK) {
             RomaneioQuickScreen(onBack = { navController.popBackStack() })
         }
@@ -452,7 +457,7 @@ fun BRAgroNavHost() {
             SimuladorScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.NFE) {
-            NfeScreen(onBack = { navController.popBackStack() })
+            NfeScreen(onBack = { navController.popBackStack() }, onConferir = { navController.navigate(Routes.NFE_IMPORT) })
         }
         composable(Routes.BANK_IMPORT) {
             BankImportScreen(onBack = { navController.popBackStack() })
@@ -518,6 +523,9 @@ fun BRAgroNavHost() {
                     onEditRecord = { recordId -> navController.navigate(Routes.domainFormEdit(domainId, recordId)) },
                     onOpenRomaneioQuick = if (domainId == "romaneios") {
                         { navController.navigate(Routes.ROMANEIO_QUICK) }
+                    } else null,
+                    onOpenPassaporte = if (domainId == "romaneios") {
+                        { navController.navigate(Routes.PASSAPORTE) }
                     } else null,
                     onOpenPragaFoto = if (domainId == "pragas") {
                         { navController.navigate(Routes.PRAGA_FOTO) }

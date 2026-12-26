@@ -65,6 +65,10 @@ fun IconeForte(imageVector: ImageVector, contentDescription: String?, modifier: 
 }
 
 private val DESENHOS: Map<String, String> = mapOf(
+    // v583 -- imposto de 2027, notas recebidas e Passaporte da carga (mesmo desenho da plataforma).
+    "DirectionsBoat" to "M12 10.189V14|M12 2v3|M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6|M19.38 20A11.6 11.6 0 0 0 21 14l-8.188-3.639a2 2 0 0 0-1.624 0L3 14a11.6 11.6 0 0 0 2.81 7.76|M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1",
+    "Percent" to "M19 5 5 19|M4 6.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z|M15 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z",
+    "Share" to "M15 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z|M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z|M15 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z|M8.59 13.51l6.83 3.98|M15.41 6.51l-6.82 3.98",
     "CheckCircle" to "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z|m9 12 2 2 4-4",
     "AddCircleOutline" to "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z|M8 12h8|M12 8v8",
     "Delete" to "M3 6h18|M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6|M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2|M10 11L10 17|M14 11L14 17",

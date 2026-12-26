@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.DirectionsBoat
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.drawBehind
@@ -348,6 +349,7 @@ fun DomainListScreen(
     // padrão do "Abastecimento rápido" da Frota logo abaixo. Nulo em
     // qualquer outro domínio.
     onOpenRomaneioQuick: (() -> Unit)? = null,
+    onOpenPassaporte: (() -> Unit)? = null, // v583 -- Passaporte da carga (Romaneios)
     // Mesmo padrão acima, pro "Diagnóstico por Foto" de Pragas (Task #601,
     // paridade com quick-praga-foto-button.tsx do site) -- 2º FAB só no
     // módulo Pragas. Nulo em qualquer outro domínio.
@@ -735,6 +737,7 @@ fun DomainListScreen(
                                 // todas as cotações: ícone ao lado do título, fora do novo registro.
                                 "cotacoesfornecedores" -> PrioridadeCotacaoAtalho(prioridadeRecarga) { prioridadeAberta = true } // v580 -- com o peso do preço
                                 "romaneios" -> {
+                                    if (onOpenPassaporte != null && subAtual?.id?.contains("frete") != true) atalho(androidx.compose.material.icons.Icons.Outlined.DirectionsBoat, "Passaporte da carga", onOpenPassaporte)
                                     if (onOpenRomaneioQuick != null) {
                                         // v470 (mockup v499, item 5) -- só os ícones da opção escolhida (em Fretes não há balança).
                                         if (subAtual?.id?.contains("frete") != true) atalho(Icons.Outlined.MonitorWeight, "Romaneio rápido (balança)", onOpenRomaneioQuick)

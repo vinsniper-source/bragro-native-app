@@ -2097,6 +2097,8 @@ data class NfeItemData(
     val valorUnitario: Double,
     val valorTotal: Double,
     val categoriaSugerida: String? = null,
+    /** v583 -- item já cadastrado no Estoque com este nome. */
+    val itemEstoque: String? = null,
 )
 
 @Serializable
@@ -2119,7 +2121,7 @@ data class NfePreviewRequest(val accessToken: String, val refreshToken: String, 
 data class NfePreviewResponse(val ok: Boolean, val preview: NfePreviewData? = null, val error: String? = null)
 
 @Serializable
-data class NfeImportRequest(val accessToken: String, val refreshToken: String, val xmlRaw: String, val fazendaDestino: String)
+data class NfeImportRequest(val accessToken: String, val refreshToken: String, val xmlRaw: String, val fazendaDestino: String, val itemDescricoes: List<String>? = null, val baixarPedidos: Boolean? = null)
 
 /** So os campos que a tela de confirmacao precisa mostrar -- a rota devolve
  * a Invoice inteira (com itens aninhados etc.), mas ignoreUnknownKeys=true
@@ -2134,7 +2136,7 @@ data class NfeImportedInvoiceData(
 )
 
 @Serializable
-data class NfeImportResponse(val ok: Boolean, val invoice: NfeImportedInvoiceData? = null, val error: String? = null)
+data class NfeImportResponse(val ok: Boolean, val invoice: NfeImportedInvoiceData? = null, val error: String? = null, val pedidosBaixados: Int = 0)
 
 @Serializable
 // v449 -- "since": só o que mudou no servidor desde a última sincronização deste módulo.

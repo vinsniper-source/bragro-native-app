@@ -199,6 +199,10 @@ fun RastreioLoteBloco(romaneioId: String) {
                     }
                 },
             ) { Text(if (gerando) "Gerando…" else "⤓ PDF do lote") }
+            // v583 (mockup aprovado) -- provas da carga para o comprador.
+            var passaporte by remember { mutableStateOf(false) }
+            OutlinedButton(onClick = { passaporte = true }) { Text("Passaporte da carga") }
+            if (passaporte) PassaporteJanela(romaneioId, onFechar = { passaporte = false })
         }
     }
 }

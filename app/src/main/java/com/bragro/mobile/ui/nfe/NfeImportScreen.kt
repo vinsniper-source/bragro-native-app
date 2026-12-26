@@ -97,9 +97,27 @@ class NfeImportViewModel(app: Application) : AndroidViewModel(app) {
     var importedInvoice = mutableStateOf<NfeImportedInvoiceData?>(null)
         private set
 
+    // v583 (mockup aprovado) -- conferência da nota recebida: item do Estoque de cada linha.
+    var daReceita = mutableStateOf(false)
+        private set
+    var itensEstoque = mutableStateOf<List<String>>(emptyList())
+        private set
+    val itemEscolhido = androidx.compose.runtime.mutableStateMapOf<Int, String>()
+    var pedidosBaixados = mutableStateOf(0)
+        private set
+
     init {
         viewModelScope.launch {
             farms.value = configRepository.farms()
+            itensEstoque.value = runCatching { configRepository.lookupsByCategory("itens_estoque").map { it.value } }.getOrDefault(emptyList())
+        }
+        // v583 -- nota achada na Receita: já abre na conferência.
+        NotaParaConferir.pegar()?.let { (xml, fazenda) ->
+            daReceita.value = true
+            selectedFarm.value = fazenda
+            fileName.value = "Nota da Receita"
+            xmlRaw.value = xml
+            loadPreview(xml)
         }
     }
 
@@ -142,6 +160,8 @@ class NfeImportViewModel(app: Application) : AndroidViewModel(app) {
             when (val result = repository.preview(xml)) {
                 is NfeImportRepository.Result.Success -> {
                     preview.value = result.data
+                    itemEscolhido.clear()
+                    result.data.items.forEachIndexed { i, it -> it.itemEstoque?.let { v -> itemEscolhido[i] = v } }
                     // Sugere a primeira fazenda cadastrada como destino
                     // padrao -- o usuario ainda pode trocar antes de
                     // confirmar.
@@ -197,7 +217,7 @@ class NfeImportViewModel(app: Application) : AndroidViewModel(app) {
                 importing.value = false
                 return@launch
             }
-            when (val result = repository.confirmImport(xml!!, fazenda)) {
+            when (val result = repository.confirmImport(xml!!, fazenda, preview.value?.items?.indices?.map { itemEscolhido[it].orEmpty() }, daReceita.value.takeIf { it }) { pedidosBaixados.value = it }) {
                 is NfeImportRepository.Result.Success -> importedInvoice.value = result.data
                 is NfeImportRepository.Result.Error -> errorMessage.value = result.message
             }
@@ -209,6 +229,9 @@ class NfeImportViewModel(app: Application) : AndroidViewModel(app) {
      * tentar de novo depois de um erro). */
     fun reset() {
         notaPapel = null
+        daReceita.value = false
+        itemEscolhido.clear()
+        pedidosBaixados.value = 0
         fileName.value = null
         xmlRaw.value = null
         preview.value = null
@@ -291,7 +314,7 @@ fun NfeImportScreen(onBack: () -> Unit, viewModel: NfeImportViewModel = viewMode
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        Text("Importar NF-e (XML)", color = MaterialTheme.colorScheme.onSurface)
+                        Text(if (viewModel.daReceita.value) "Conferir nota" else "Importar NF-e (XML)", color = MaterialTheme.colorScheme.onSurface)
                     }
                 
                     }
@@ -307,20 +330,20 @@ fun NfeImportScreen(onBack: () -> Unit, viewModel: NfeImportViewModel = viewMode
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item {
+            if (!viewModel.daReceita.value) item {
                 Text(
                     "Escolha o XML da nota (o da SEFAZ).",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            item {
+            if (!viewModel.daReceita.value) item {
                 OutlinedButton(onClick = { filePicker.launch("*/*") }, modifier = Modifier.fillMaxWidth()) {
                     Text(fileName ?: "Selecionar arquivo XML")
                 }
             }
             // Nota em papel (sem XML) -- IA lê a foto e monta a mesma
             // pré-visualização; nada é gravado até confirmar (paridade site).
-            item {
+            if (!viewModel.daReceita.value) item {
                 com.bragro.mobile.ui.domain.OcrFotoButton(label = "Ler nota em papel por foto") { url ->
                     viewModel.lerNotaPapel(url)
                 }
@@ -336,11 +359,12 @@ fun NfeImportScreen(onBack: () -> Unit, viewModel: NfeImportViewModel = viewMode
                             if (!inv.emitenteNome.isNullOrBlank()) Row { Text("Emitente: "); Text(inv.emitenteNome, fontWeight = FontWeight.Bold) }
                             if (inv.valorTotal != null) Row { Text("Valor total: "); Text(formatMoneyBrl(inv.valorTotal), fontWeight = FontWeight.Bold) }
                             Text(
-                                "Estoque e Financeiro já gerados.",
+                                if (!viewModel.daReceita.value) "Estoque e Financeiro já gerados."
+                                else "Entrou no Financeiro e no Estoque. " + when (viewModel.pedidosBaixados.value) { 0 -> "Nenhum pedido em aberto deste fornecedor."; 1 -> "1 pedido baixado."; else -> "${viewModel.pedidosBaixados.value} pedidos baixados." },
                                 style = MaterialTheme.typography.bodySmall,
                             )
-                            Button(onClick = { viewModel.reset() }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Importar outro arquivo")
+                            Button(onClick = { if (viewModel.daReceita.value) onBack() else viewModel.reset() }, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (viewModel.daReceita.value) "Voltar às notas" else "Importar outro arquivo")
                             }
                         }
                     }
@@ -379,6 +403,16 @@ fun NfeImportScreen(onBack: () -> Unit, viewModel: NfeImportViewModel = viewMode
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
                                 p.items.forEachIndexed { idx, item ->
                                     NfeItemRow(item)
+                                    if (viewModel.xmlRaw.value != null) {
+                                        val escolhido = viewModel.itemEscolhido[idx].orEmpty()
+                                        com.bragro.mobile.ui.domain.SituacaoTexto(if (escolhido.isNotBlank()) "No estoque" else "Escolher item", if (escolhido.isNotBlank()) 0 else 1)
+                                        if (item.itemEstoque == null) SearchableDropdownField(
+                                            value = escolhido, label = "Item do estoque",
+                                            options = viewModel.itensEstoque.value.map { it to com.bragro.mobile.ui.domain.exibirTexto(it) },
+                                            onSelect = { v -> if (v.isBlank()) viewModel.itemEscolhido.remove(idx) else viewModel.itemEscolhido[idx] = v },
+                                            placeholder = "Usar o nome da nota", emptyOptionLabel = "Usar o nome da nota",
+                                        )
+                                    }
                                     if (idx < p.items.size - 1) HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
                                 }
                             }
@@ -387,6 +421,7 @@ fun NfeImportScreen(onBack: () -> Unit, viewModel: NfeImportViewModel = viewMode
                     item {
                         FarmDropdown(selectedFarm, farms.map { it.name }) { viewModel.setSelectedFarm(it) }
                     }
+                    if (viewModel.daReceita.value) item { EntraEmBloco() }
                     item {
                         Button(
                             onClick = { viewModel.confirmImport() },
@@ -394,7 +429,7 @@ fun NfeImportScreen(onBack: () -> Unit, viewModel: NfeImportViewModel = viewMode
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             if (importing) CircularProgressIndicator(modifier = Modifier.padding(4.dp))
-                            else Text("Confirmar importação")
+                            else Text(if (viewModel.daReceita.value) "Salvar" else "Confirmar importação")
                         }
                     }
                     item {

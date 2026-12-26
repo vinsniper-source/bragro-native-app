@@ -4,6 +4,9 @@ import com.bragro.mobile.ui.domain.porData
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material.icons.outlined.Percent
+import androidx.compose.material.icons.outlined.CallMade
+import androidx.compose.material.icons.outlined.CallReceived
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.outlined.KeyboardDoubleArrowUp
@@ -173,6 +176,57 @@ class NfeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun carregarForm() {
         viewModelScope.launch { repository.acao("form").onSuccess { formNativo.value = it } }
+    }
+
+    // v583 (mockup aprovado) -- imposto de 2027 e notas recebidas da Receita.
+    var recebidas = mutableStateOf<kotlinx.serialization.json.JsonObject?>(null)
+        private set
+    var erroRecebidas = mutableStateOf<String?>(null)
+        private set
+
+    fun carregarRecebidas() {
+        viewModelScope.launch {
+            repository.acao("recebidas").fold({ recebidas.value = it.obj("recebidas"); erroRecebidas.value = null }, { erroRecebidas.value = it.message })
+        }
+    }
+
+    fun buscarRecebidas(onDone: (String?) -> Unit) {
+        pendingAction.value = "buscarRecebidas"
+        viewModelScope.launch {
+            val r = repository.acao("recebidas_buscar", demorada = true)
+            pendingAction.value = null
+            r.fold({ recebidas.value = it.obj("recebidas"); erroRecebidas.value = null; onDone(it.obj("busca")?.get("mensagem").txt()) }, { onDone(it.message) })
+        }
+    }
+
+    /** Baixa o XML inteiro (e avisa a Receita que a fazenda viu a nota) para conferir. */
+    fun abrirRecebida(id: String, onAberta: () -> Unit, onErro: (String?) -> Unit) = notaRecebida("recebida_abrir", id, onErro) {
+        NotaParaConferir.xml = it["xml"].txt()
+        NotaParaConferir.fazenda = it["fazendaSugerida"].txt().ifBlank { null }
+        onAberta()
+    }
+
+    fun recusarRecebida(id: String, onDone: (String?) -> Unit) = notaRecebida("recebida_recusar", id, onDone) { onDone(it["mensagem"].txt()); carregarRecebidas() }
+
+    private fun notaRecebida(acao: String, id: String, onErro: (String?) -> Unit, onOk: (kotlinx.serialization.json.JsonObject) -> Unit) {
+        pendingAction.value = "recebida:$id"
+        viewModelScope.launch {
+            val r = repository.acao(acao, mapOf("notaId" to kotlinx.serialization.json.JsonPrimitive(id)), demorada = true)
+            pendingAction.value = null
+            r.fold(onOk) { onErro(it.message) }
+        }
+    }
+
+    fun salvarImposto(escolha: String, cnpj: String?, onDone: (String?) -> Unit) {
+        pendingAction.value = "imposto"
+        viewModelScope.launch {
+            val r = repository.acao("imposto_salvar", buildMap {
+                put("escolha", kotlinx.serialization.json.JsonPrimitive(escolha))
+                if (cnpj != null) put("cnpj", kotlinx.serialization.json.JsonPrimitive(cnpj))
+            })
+            pendingAction.value = null
+            r.fold({ carregarForm(); onDone(null) }, { onDone(it.message) })
+        }
     }
 
     fun buscarCep(cep: String, onDone: (kotlinx.serialization.json.JsonObject?) -> Unit) {
@@ -486,7 +540,7 @@ private fun BaixarXmlLoteDialog(pending: Boolean, onDismiss: () -> Unit, onConfi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
+fun NfeScreen(onBack: () -> Unit, onConferir: () -> Unit = {}, viewModel: NfeViewModel = viewModel()) {
     val ordem = com.bragro.mobile.ui.domain.rememberOrdem("nfe", padrao = true) // v582
     val carregando by viewModel.carregando
     val erro by viewModel.erro
@@ -520,6 +574,19 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
     fun abrirSeNativa(inv: InvoiceData): (() -> Unit)? =
         if (inv.provedorSefaz == "nativo" && (inv.statusSefaz == "AUTORIZADA" || inv.statusSefaz == "CANCELADA")) ({ notaNativa = inv }) else null
 
+    // v583 (mockup aprovado) -- Emitidas x Recebidas.
+    val recebidas by viewModel.recebidas
+    val erroRecebidas by viewModel.erroRecebidas
+    var abaEscolhida by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(-1) }
+    // 0 = emitidas, 1 = recebidas; abre em Emitidas quando a fazenda já emite.
+    val aba = if (abaEscolhida >= 0) abaEscolhida else if (invoices.any { it.tipo == "SAIDA" }) 0 else 1
+    val ordemRecebidas = com.bragro.mobile.ui.domain.rememberOrdem("nfe-recebidas", padrao = true)
+    var showImposto by remember { mutableStateOf(false) }
+    var erroImposto by remember { mutableStateOf<String?>(null) }
+    var recusar by remember { mutableStateOf<kotlinx.serialization.json.JsonObject?>(null) }
+    // Roda também na volta da conferência: a nota lançada muda de situação.
+    androidx.compose.runtime.LaunchedEffect(aba) { if (aba == 1) viewModel.carregarRecebidas() }
+
     Scaffold(
         // v215 -- adicionar no botão verde (antes ficava em Operações).
         // v275 (mockup v330) -- sem botão verde: "+" na linha do título.
@@ -536,6 +603,14 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                     androidx.compose.foundation.layout.Column { /* v478 -- ícones na altura do título (sem o recuo de 16 dp) */ androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 if (formNativo?.get("nativo").txt() == "true") {
                     com.bragro.mobile.ui.domain.NovoIconeTopo(Icons.Outlined.Description, "Emitir NF-e", onClick = { showEmitir = true }, mais = false)
+                }
+                // v583 -- imposto de 2027 (laranja enquanto falta escolher) e busca na Receita.
+                formNativo?.let { f ->
+                    val falta = f["crt"].txt() == "3" && f["impostoNovo"].txt().isBlank()
+                    com.bragro.mobile.ui.domain.AtalhoTopo(Icons.Outlined.Percent, "Imposto de 2027", cor = if (falta) com.bragro.mobile.ui.domain.corAtencao() else androidx.compose.ui.graphics.Color.Unspecified) { erroImposto = null; showImposto = true }
+                }
+                com.bragro.mobile.ui.domain.AtalhoTopo(Icons.Outlined.Refresh, "Buscar agora na Receita", girando = pendingAction == "buscarRecebidas") {
+                    if (pendingAction == null) { abaEscolhida = 1; viewModel.buscarRecebidas { mensagemEmissao = it } }
                 }
                 // v488 (mockup aprovado, item 6) -- certificado no topo.
                 androidx.compose.material3.IconButton(onClick = { showCertificado = true }) {
@@ -570,7 +645,10 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                 val nSaida = invoices.size - nEntrada
                 val nAutorizadas = invoices.count { it.statusSefaz.orEmpty().uppercase().contains("AUTORIZ") }
                 val ultimaNota = invoices.firstOrNull()
-                val notas = invoices.porData(ordem.value) { it.dataEmissao }
+                val listaRecebidas = recebidas.arr("notas").porData(ordemRecebidas.value) { it["dataEmissao"].txt() }
+                // A nota lançada que já aparece no bloco da Receita não se repete embaixo.
+                val chaves = listaRecebidas.map { it["chave"].txt() }.toSet()
+                val notas = invoices.filter { if (aba == 0) it.tipo == "SAIDA" else it.tipo != "SAIDA" && it.chaveAcesso !in chaves }.porData(ordem.value) { it.dataEmissao }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
@@ -623,8 +701,26 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
                     if (false) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "lanc-header") {
                         com.bragro.mobile.ui.domain.CabecalhoLancamentos(total = invoices.size, aberto = lancAberto, titulo = "Notas") { lancAberto = !lancAberto }
                     }
-                    if (invoices.isEmpty()) item {
-                        Text("Nenhuma nota fiscal lançada ainda.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 16.dp))
+                    item(key = "abas583") {
+                        com.bragro.mobile.ui.domain.AbasBloco(listOf(Icons.Outlined.CallMade to "Emitidas", Icons.Outlined.CallReceived to "Recebidas"), aba) { abaEscolhida = it }
+                    }
+                    if (aba == 1) {
+                        val r = recebidas
+                        item(key = "busca583") {
+                            if (r != null) BuscaAutomaticaBloco(r) { showCertificado = true }
+                            else Text(erroRecebidas ?: "Carregando as notas recebidas…", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        items(listaRecebidas, key = { "rec" + it["id"].txt() }) { n -> com.bragro.mobile.ui.domain.ComSeta(n === listaRecebidas.first(), ordemRecebidas) {
+                            val id = n["id"].txt()
+                            NotaRecebidaCard(
+                                n, ocupada = pendingAction == "recebida:$id",
+                                onConferir = { if (pendingAction == null) viewModel.abrirRecebida(id, onAberta = onConferir) { dialogErro = it } },
+                                onRecusar = { recusar = n },
+                            )
+                        } }
+                    }
+                    if (notas.isEmpty() && (aba == 0 || listaRecebidas.isEmpty())) item {
+                        Text(if (aba == 0) "Nenhuma nota emitida." else "Nenhuma nota lançada ainda.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 16.dp))
                     }
                     if (lancAberto) items(notas, key = { it.id }) { inv -> com.bragro.mobile.ui.domain.ComSeta(inv.id == notas.first().id, ordem) {
                         if (viewMode == NfeViewMode.BLOCOS) {
@@ -652,6 +748,18 @@ fun NfeScreen(onBack: () -> Unit, viewModel: NfeViewModel = viewModel()) {
             }
         }
     }
+
+    recusar?.let { n ->
+        NaoReconhecoJanela(n["numero"].txt(), onCancelar = { recusar = null }, onConfirmar = {
+            recusar = null
+            viewModel.recusarRecebida(n["id"].txt()) { mensagemEmissao = it }
+        })
+    }
+    val formImposto = formNativo
+    if (showImposto && formImposto != null) ImpostoNovoJanela(
+        formImposto, salvando = pendingAction == "imposto", erro = erroImposto, onFechar = { showImposto = false },
+        onSalvar = { escolha, cnpj -> viewModel.salvarImposto(escolha, cnpj) { e -> if (e == null) { showImposto = false; mensagemEmissao = "Imposto de 2027 salvo." } else erroImposto = e } },
+    )
 
     if (showCertificado) com.bragro.mobile.ui.nfe.CertificadoJanela(onFechar = { showCertificado = false })
 

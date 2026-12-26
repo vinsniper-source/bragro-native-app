@@ -153,7 +153,7 @@ class NfeRepository(context: Context) {
     }
 
     /** v139 -- ação genérica da emissão nativa. `extra` vai junto no corpo. */
-    suspend fun acao(action: String, extra: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap()): Result<kotlinx.serialization.json.JsonObject> {
+    suspend fun acao(action: String, extra: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap(), demorada: Boolean = false): Result<kotlinx.serialization.json.JsonObject> {
         val tokens = tokenStore.current() ?: return Result.failure(IllegalStateException("Sessão expirada. Entre novamente."))
         var (accessToken, refreshToken) = tokens
         return try {
@@ -164,9 +164,11 @@ class NfeRepository(context: Context) {
                     "action" to kotlinx.serialization.json.JsonPrimitive(action),
                 ) + extra,
             )
-            var r = NetworkModule.mobileApi.nfeAcao(corpo())
+            // v583 -- a busca na Receita pode levar até 45 s.
+            val api = if (demorada) NetworkModule.mobileApiLongo else NetworkModule.mobileApi
+            var r = api.nfeAcao(corpo())
             if (r.code() == 401) {
-                TokenRefresher.refreshAccessToken(tokenStore, refreshToken)?.let { accessToken = it; r = NetworkModule.mobileApi.nfeAcao(corpo()) }
+                TokenRefresher.refreshAccessToken(tokenStore, refreshToken)?.let { accessToken = it; r = api.nfeAcao(corpo()) }
             }
             val body = r.body() ?: r.errorBody()?.string()?.let { runCatching { kotlinx.serialization.json.Json.parseToJsonElement(it) as kotlinx.serialization.json.JsonObject }.getOrNull() }
             val ok = (body?.get("ok") as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
