@@ -96,7 +96,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -1111,6 +1110,7 @@ fun HomeScreen(
                                 onDismissRequest = { calendarioAberto = false },
                                 confirmButton = { androidx.compose.material3.TextButton(onClick = { calendarioAberto = false }) { Text("Fechar") } },
                             ) {
+                                com.bragro.mobile.ui.theme.OcultarBarraNaJanela() // v581
                                 androidx.compose.material3.DatePicker(
                                     state = estado,
                                     title = { Text("Hoje", modifier = Modifier.padding(start = 24.dp, top = 16.dp)) },
@@ -1637,13 +1637,16 @@ fun HomeScreen(
                             Text(if (confirmarExemplo) "  Apagar só os dados de exemplo?" else "  Dados de demonstração ativos", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                             if (home?.podeApagarExemplo == true) {
                                 if (confirmarExemplo) {
-                                    Text("✓ Sim", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable {
+                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
                                         escopoExemplo.launch {
                                             com.bragro.mobile.data.repo.ExtrasRepository(ctxExemplo).run("apagar_exemplo")
                                             viewModel.refresh(ctxExemplo)
                                         }
                                         confirmarExemplo = false
-                                    }.padding(horizontal = 6.dp))
+                                    }.padding(horizontal = 6.dp)) { // v581 -- ✓ no círculo
+                                        Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                        Text(" Sim", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                    }
                                     Text("Não", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable { confirmarExemplo = false })
                                 } else {
                                     Text("🗑 Apagar", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { confirmarExemplo = true })
@@ -2196,7 +2199,7 @@ private fun NotificationsDialog(items: List<NotificationItemData>, onMarkAllRead
         title = {
             com.bragro.mobile.ui.domain.TituloJanela("Notificações", onFechar = onDismiss) {
                 if (items.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { onMarkAllRead() }) {
-                    Icon(Icons.Outlined.DoneAll, contentDescription = "Marcar todas como lidas", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Outlined.CheckCircle, contentDescription = "Marcar todas como lidas", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 }
             }
         },

@@ -1974,6 +1974,7 @@ private fun FormField(col: ColumnConfig, options: List<LookupEntity>?, viewModel
                     },
                     dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancelar") } },
                 ) {
+                    com.bragro.mobile.ui.theme.OcultarBarraNaJanela() // v581
                     DatePicker(state = pickerState, colors = com.bragro.mobile.ui.theme.appDatePickerColors())
                 }
             }

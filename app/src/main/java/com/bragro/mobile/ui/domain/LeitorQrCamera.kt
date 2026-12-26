@@ -147,6 +147,7 @@ fun LeitorQrCameraDialog(
         onDismissRequest = onFechar,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        com.bragro.mobile.ui.theme.OcultarBarraNaJanela() // v581
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             AndroidView(
                 factory = { ctx -> camera.criarVisao(ctx) },

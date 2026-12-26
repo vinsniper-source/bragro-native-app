@@ -475,7 +475,10 @@ private fun EscolherData(atual: String, onFechar: () -> Unit, onEscolher: (Strin
         onDismissRequest = onFechar,
         confirmButton = { TextButton(onClick = { pickerState.selectedDateMillis?.let { onEscolher(millisToBrDate(it)) }; onFechar() }) { Text("OK") } },
         dismissButton = { TextButton(onClick = onFechar) { Text("Cancelar") } },
-    ) { DatePicker(state = pickerState, colors = com.bragro.mobile.ui.theme.appDatePickerColors()) }
+    ) {
+        com.bragro.mobile.ui.theme.OcultarBarraNaJanela() // v581
+        DatePicker(state = pickerState, colors = com.bragro.mobile.ui.theme.appDatePickerColors())
+    }
 }
 
 private fun brl(v: Double): String = java.text.NumberFormat.getCurrencyInstance(Locale("pt", "BR")).format(v).replace('\u00A0', ' ')

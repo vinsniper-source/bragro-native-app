@@ -19,9 +19,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.TrendingDown
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.CircularProgressIndicator
@@ -348,14 +348,14 @@ private fun CampoPercentual(
             // dentro do botão (o "+" ASCII normalmente aparece, mas ficava
             // estranho um botão com símbolo e outro sem). Ícones Material
             // são vetores, nunca dependem de glifo de fonte.
-            BlocoPassoBotao(Icons.Outlined.Remove, "Diminuir") { onChange((value - 5).coerceIn(min, max)) }
+            BlocoPassoBotao(Icons.Outlined.RemoveCircleOutline, "Diminuir") { onChange((value - 5).coerceIn(min, max)) }
             OutlinedTextField(
                 value = value.toString(),
                 onValueChange = { txt -> txt.toIntOrNull()?.let { onChange(it.coerceIn(min, max)) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )
-            BlocoPassoBotao(Icons.Outlined.Add, "Aumentar") { onChange((value + 5).coerceIn(min, max)) }
+            BlocoPassoBotao(Icons.Outlined.AddCircleOutline, "Aumentar") { onChange((value + 5).coerceIn(min, max)) }
         }
         if (hint != null) Text(hint, style = MaterialTheme.typography.labelSmall)
     }
