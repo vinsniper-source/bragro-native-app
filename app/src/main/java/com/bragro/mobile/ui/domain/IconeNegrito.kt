@@ -164,10 +164,8 @@ fun TituloJanela(titulo: String, onFechar: (() -> Unit)? = null, fecharEnabled: 
 /** Na barra do topo (TopAppBar): ✓ verde alinhado com a seta/título. */
 @Composable
 fun SalvarTopo(onClick: () -> Unit, enabled: Boolean = true, loading: Boolean = false, descricao: String = "Salvar") {
-    androidx.compose.foundation.layout.Column {
-        androidx.compose.foundation.layout.Spacer(Modifier.size(16.dp))
-        SalvarIcone(onClick, enabled, loading, descricao)
-    }
+    // v585 (mockup aprovado, itens 7 e 10) -- sem o espaço de 16 dp que descia o Salvar em 5 telas.
+    SalvarIcone(onClick, enabled, loading, descricao)
 }
 
 /** v1.6.59 (site v289, item 15) -- excluir confirma na própria linha: a

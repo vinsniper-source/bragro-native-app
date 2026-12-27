@@ -70,6 +70,7 @@ fun MenuPaisIdiomaMoeda(modifier: Modifier = Modifier) {
             Column(Modifier.padding(horizontal = 16.dp).width(240.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(
+                        label = { Text("Valor") },
                         value = valor, onValueChange = { valor = it }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),

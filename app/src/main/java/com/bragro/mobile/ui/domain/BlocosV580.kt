@@ -100,12 +100,15 @@ fun TituloBloco(titulo: String, modifier: Modifier = Modifier, tamanho: Float = 
 @Composable
 fun GradeValores(pares: List<Pair<String, String>>, colunas: Int = 2, emBlocos: Boolean = false, centro: Boolean = false, espaco: Dp = 8.dp, cor: @Composable (String, String) -> Color = { _, _ -> Color.Unspecified }) {
     Column(verticalArrangement = Arrangement.spacedBy(if (emBlocos) 10.dp else 8.dp)) {
-        pares.chunked(colunas).forEach { linha ->
+        val destaque = indiceDestaque(pares) // v585 -- todo bloco tem pelo menos um valor em destaque
+        pares.withIndex().chunked(colunas).forEach { linha ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(espaco)) {
-                linha.forEach { (n, v) ->
+                linha.forEach { (pos, par) ->
+                    val (n, v) = par
+                    val corV = cor(n, v).let { if (it == Color.Unspecified && pos == destaque) corStatus(0) else it }
                     if (emBlocos) Box(Modifier.weight(1f)) {
-                        BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 9.dp) { NomeValor(n, v, Modifier.fillMaxWidth(), cor(n, v), centro) }
-                    } else NomeValor(n, v, Modifier.weight(1f), cor(n, v), centro)
+                        BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 9.dp) { NomeValor(n, v, Modifier.fillMaxWidth(), corV, centro) }
+                    } else NomeValor(n, v, Modifier.weight(1f), corV, centro)
                 }
                 repeat(colunas - linha.size) { Spacer(Modifier.weight(1f)) }
             }

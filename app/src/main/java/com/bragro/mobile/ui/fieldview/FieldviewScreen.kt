@@ -750,7 +750,7 @@ private fun TalhaoStatusList(rows: List<JsonObject>, ordem: androidx.compose.run
         Text("Nenhum registro de Safra com talhão preenchido ainda.", modifier = Modifier.padding(16.dp))
         return
     }
-    LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(contentPadding = PaddingValues(top = 16.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         items(rows.size) { i ->
             if (i == 0) com.bragro.mobile.ui.domain.SetaOrdem(ordem.value) { ordem.value = !ordem.value }
             // Setinha de recolher/expandir -- pedido do usuário ("na imagem
@@ -793,7 +793,7 @@ private fun MaquinaStatusList(rows: List<JsonObject>, ordem: androidx.compose.ru
         Text("Nenhum registro de Frota ainda.", modifier = Modifier.padding(16.dp))
         return
     }
-    LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(contentPadding = PaddingValues(top = 16.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         items(rows.size) { i ->
             if (i == 0) com.bragro.mobile.ui.domain.SetaOrdem(ordem.value) { ordem.value = !ordem.value }
             // proxRevisao vencida -- achado da auditoria de paridade (Task
@@ -865,7 +865,7 @@ private fun BoundariesList(boundaries: List<FieldBoundaryDto>, modifier: Modifie
         Text("Nenhum talhão. Desenhe no mapa ou importe KML/KMZ.", modifier = modifier.padding(16.dp))
         return
     }
-    LazyColumn(modifier = modifier, contentPadding = PaddingValues(top = 4.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(modifier = modifier, contentPadding = PaddingValues(top = 16.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         items(boundaries, key = { it.id }) { b ->
             if (b.id == boundaries.first().id) com.bragro.mobile.ui.domain.SetaOrdem(ordem.value) { ordem.value = !ordem.value }
             Card(modifier = Modifier.fillMaxWidth()) {

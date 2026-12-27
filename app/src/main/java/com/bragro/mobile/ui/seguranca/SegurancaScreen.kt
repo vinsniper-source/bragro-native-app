@@ -303,7 +303,7 @@ fun SegurancaScreen(onBack: () -> Unit, viewModel: SegurancaViewModel = viewMode
         val currentInicioWidgets = data?.get("currentInicioWidgets")?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
 
         LazyColumn(
-            contentPadding = PaddingValues(12.dp, padding.calculateTopPadding() + 4.dp, 12.dp, 24.dp),
+            contentPadding = PaddingValues(12.dp, padding.calculateTopPadding() + 16.dp, 12.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (error != null) {

@@ -431,16 +431,19 @@ fun FinanceiroScreen(
             // entrada "Gestão Financeira" (`startInGestao`) o dropdown
             // continua normalmente, só que agora sozinho na linha (sem
             // dividir espaço com o botão morto ao lado).
+            // v585 (mockup aprovado, itens 2 e 7) -- os botões Dados/Operações/Arquivos rolam junto com a lista,
+            // com o mesmo espaço (16 dp) dos outros módulos. Antes ficavam presos em cima e a lista vinha colada.
+            val cabecalhoLista: @Composable () -> Unit = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (startInGestao) {
                 // v458 (mockup v461 aprovado) -- a lista verde virou as 6 visões soltas, 2 por linha.
                 com.bragro.mobile.ui.domain.OpcoesPadrao(
                     FINANCEIRO_VIEW_GESTAO.map { com.bragro.mobile.ui.domain.OpcaoPadrao(it.name, it.label, financeiroViewIcon(it)) },
                     view.name,
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 14.dp), // v460 -- mais espaço
+                    modifier = Modifier.fillMaxWidth(),
                 ) { id -> view = FinanceiroView.valueOf(id) }
             }
 
-            Spacer(modifier = Modifier.size(8.dp))
 
             // Bloco 2 desmembrado em 5 categorias -- pedido do usuário
             // ("desmembre todo bloco 2 segmentando esses blocos"). Recolher
@@ -591,7 +594,7 @@ fun FinanceiroScreen(
                 if (painelFin != null) {
                     PainelMonitoramento(
                         painelFin,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         onKpi = { k ->
                             when (k.destino) {
                                 "Contas a pagar" -> view = FinanceiroView.PAGAR
@@ -603,22 +606,26 @@ fun FinanceiroScreen(
                     )
                 }
             }
-            BlocoComFaixa("Ações", modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) {
+            BlocoComFaixa("Ações") {
                 FinanceiroCategoryTabs(
                     listOf(dadosBlock, operacoesBlock, arquivosBlock),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            }
+            }
 
             when {
                 cfg == null -> {
-                    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp)) {
+                        cabecalhoLista()
                         Text("Carregando...", modifier = Modifier.padding(24.dp))
                     }
                 }
                 filtered.isEmpty() -> {
-                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (!isQuickView && expandedBlocks["calculators"] == true) CalculatorsCard("financeiro", showHeader = false)
+                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        cabecalhoLista()
+                        if (!isQuickView && expandedBlocks["calculators"] == true) CalculatorsCard("financeiro", showHeader = false, onFechar = { expandedBlocks["calculators"] = false })
                         if (offline) {
                             Text(
                                 "Sem conexão. Não deu para checar o servidor.",
@@ -630,19 +637,16 @@ fun FinanceiroScreen(
                     }
                 }
                 else -> {
-                    if (offline) {
-                        Text(
-                            NetworkStatus.failureMessage(context),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        )
+                    val avisoOffline: @Composable () -> Unit = {
+                        if (offline) Text(NetworkStatus.failureMessage(context), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                     }
                     val fRows = fluxoRows
                     if (fRows != null) {
                         LazyColumn(
-                            contentPadding = PaddingValues(18.dp, 4.dp, 18.dp, 80.dp) /* v469 -- margens padrão */,
+                            contentPadding = PaddingValues(18.dp, 16.dp, 18.dp, 80.dp) /* v469 -- margens padrão */,
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
+                            item(key = "barra") { cabecalhoLista(); avisoOffline() }
                             // v36 -- registros sempre ocultos até tocar em Registros.
                             if (allExpanded) {
                                 val fOrd = if (dataDescFin) fRows.asReversed() else fRows
@@ -663,10 +667,17 @@ fun FinanceiroScreen(
                         }
                     } else {
                         val cols = effectiveColumns
+                        // v585 -- abrir a calculadora volta a lista ao começo: ela entra no topo, e com a lista
+                        // rolada ficava fora da tela ("a calculadora não aparece").
+                        val estadoLista = androidx.compose.foundation.lazy.rememberLazyListState()
+                        val calcAberta = expandedBlocks["calculators"] == true
+                        LaunchedEffect(calcAberta) { if (calcAberta) estadoLista.animateScrollToItem(0) }
                         LazyColumn(
-                            contentPadding = PaddingValues(18.dp, 4.dp, 18.dp, 80.dp) /* v469 -- margens padrão */,
+                            contentPadding = PaddingValues(18.dp, 16.dp, 18.dp, 80.dp) /* v469 -- margens padrão */,
                             verticalArrangement = Arrangement.spacedBy(16.dp),
+                            state = estadoLista,
                         ) {
+                            item(key = "barra") { cabecalhoLista(); avisoOffline() }
                             // Gráficos/Calculadoras/Recalcular Vencimentos só
                             // aparecem na visão "Todos" -- mesmo critério do
                             // site ("visão rápida... sem Gráficos/
@@ -680,7 +691,7 @@ fun FinanceiroScreen(
                             // v44 -- bug: os ícones Calculadoras e Recalc. vcto
                             // ligavam o estado, mas nenhum bloco era desenhado.
                             if (!isQuickView && expandedBlocks["calculators"] == true) {
-                                item(key = "calculators") { CalculatorsCard("financeiro", showHeader = false) }
+                                item(key = "calculators") { CalculatorsCard("financeiro", showHeader = false, onFechar = { expandedBlocks["calculators"] = false }) }
                             }
                             if (false) /* v580 -- título já saiu daqui; item vazio só somava espaço */ item(key = "lanc-header") {
                                 CabecalhoLancamentos(
@@ -832,6 +843,10 @@ fun FinanceiroScreen(
                                         if (safras.size == 1) "Safra ${safras[0]}" else null,
                                     ).joinToString(" · ")
                                     val total = rows.sumOf { com.bragro.mobile.ui.domain.painelNum(it["liquido"]?.takeIf { v -> v.isNotBlank() } ?: it["bruto"]) }
+                                    val hojeIso = java.time.LocalDate.now().toString()
+                                    fun aberta(r: Map<String, String?>) = r["dataPgto"].isNullOrBlank() && r["dataReceb"].isNullOrBlank()
+                                    val vencidas = rows.count { aberta(it) && it["vcto"].orEmpty().take(10).let { d -> d.length == 10 && d < hojeIso } }
+                                    val receita = com.bragro.mobile.ui.domain.numerosGrupoFinanceiro(rows).first().first == "Recebidos"
                                     val pend = rows.count { it["dataPgto"].isNullOrBlank() && it["dataReceb"].isNullOrBlank() }
                                     com.bragro.mobile.ui.domain.CartaoGrupo(
                                         titulo = cat.lowercase().replaceFirstChar { it.uppercase() },
@@ -841,8 +856,11 @@ fun FinanceiroScreen(
                                         totalRotulo = "Total",
                                         aberto = abertoCat,
                                         onToggle = { abertoCat = !abertoCat },
-                                        pendentes = pend,
-                                        numeros = com.bragro.mobile.ui.domain.numerosGrupoFinanceiro(rows),
+                                        // v585 (mockup aprovado, item 8) -- situação em palavra; "Pagos 1 de 3" no lugar de "Lançamentos".
+                                        selo = if (vencidas > 0) "$vencidas vencido${if (vencidas > 1) "s" else ""}" to "pend" else if (pend > 0) "$pend pendente${if (pend > 1) "s" else ""}" to "lemb" else "Quitado" to "ok",
+                                        contagemTexto = (if (receita) "Recebidos" else "Pagos") to "${rows.size - pend} de ${rows.size}",
+                                        totalTom = if (vencidas > 0) 2 else if (receita) 0 else 3,
+                                        numeros = com.bragro.mobile.ui.domain.numerosGrupoFinanceiro(rows).drop(1),
                                         conteudo = {
                                             com.bragro.mobile.ui.domain.LinhasParcelasFinanceiro(rows, onVer = { recordBeingViewed = it }, onEdit = { onEditRecord(it) })
                                         },

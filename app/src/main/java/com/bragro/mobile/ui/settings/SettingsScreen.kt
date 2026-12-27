@@ -219,7 +219,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
         // v273 (mockup v328) -- em Configurações os campos de conta/login preenchem da esquerda.
         androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalValorEsquerda provides true) {
         LazyColumn(
-            contentPadding = PaddingValues(18.dp, padding.calculateTopPadding() + 4.dp, 18.dp, 26.dp),
+            contentPadding = PaddingValues(18.dp, padding.calculateTopPadding() + 16.dp, 18.dp, 26.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (error != null) {

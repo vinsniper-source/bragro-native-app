@@ -653,7 +653,7 @@ fun NfeScreen(onBack: () -> Unit, onConferir: () -> Unit = {}, viewModel: NfeVie
                 val notas = invoices.filter { if (aba == 0) it.tipo == "SAIDA" else it.tipo != "SAIDA" && it.chaveAcesso !in chaves }.porData(ordem.value) { it.dataEmissao }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 26.dp), /* v469 -- margens padrão */
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     if (!com.bragro.mobile.ui.domain.MONITORAMENTO_DESLIGADO) item(key = "painel") {

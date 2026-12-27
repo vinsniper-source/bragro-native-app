@@ -632,7 +632,7 @@ val headers = listOf("Data", "Nº Orçamento", "Requisição", "Autorizado por",
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 26.dp), /* v469 -- margens padrão */
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         items(emOrdem, key = { it.id }) { o ->

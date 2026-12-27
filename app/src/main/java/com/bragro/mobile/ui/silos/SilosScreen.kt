@@ -42,6 +42,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Check
@@ -331,7 +332,7 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp), // v469 -- margens padrão
-            contentPadding = PaddingValues(top = 8.dp, bottom = 40.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (error != null && !showForm && leituraSilo == null) {
@@ -385,10 +386,19 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
                 com.bragro.mobile.ui.domain.CabecalhoLancamentos(total = 0, aberto = estoqueAberto, titulo = "Estoque por silo", rotulo = "30 dias") { estoqueAberto = !estoqueAberto }
             }
             if (estoqueAberto) item(key = "estoque") {
+                // v585 (mockup aprovado, item 5) -- com uma leitura só o gráfico era um pontinho. Agora liga a
+                // última leitura ao estoque de hoje (leitura + romaneios), o mesmo número dos blocos dos silos.
+                val pontos = remember(estoque, silos, filtroSilo) {
+                    val hoje = java.time.LocalDate.now().toString()
+                    val doFiltro = silos.filter { filtroSilo.isBlank() || it.id == filtroSilo }
+                    val agora = doFiltro.sumOf { x -> x.estimadoT ?: ((x.capacidadeT ?: 0.0) * (x.estimadoPct ?: x.nivelAtualPct ?: 0.0) / 100.0) }
+                    val lidos = estoque.map { com.bragro.mobile.ui.domain.diaMesBr(it.data) to it.quantidadeT }
+                    if (agora > 0 && estoque.lastOrNull()?.data?.take(10) != hoje) lidos + ("Hoje" to agora) else lidos
+                }
                 com.bragro.mobile.ui.domain.BlocoGraficoBarras(
                     titulo = "Estoque armazenado",
-                    categorias = estoque.map { com.bragro.mobile.ui.domain.diaMesBr(it.data) },
-                    series = listOf("Armazenado (t)" to estoque.map { it.quantidadeT }),
+                    categorias = pontos.map { it.first },
+                    series = listOf("Armazenado (t)" to pontos.map { it.second }),
                     isMoney = false,
                 ) {
                     Column {
@@ -396,18 +406,19 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
                         SearchableDropdownField(
                             value = filtroSilo,
                             label = "Silo",
+                            placeholder = "Todos os silos",
                             options = silos.map { it.id to it.nome },
                             onSelect = { viewModel.setFiltro(it) },
                             emptyOptionLabel = "Todos os silos",
                         )
                         Spacer(Modifier.height(8.dp))
-                        if (estoque.isEmpty()) {
+                        if (pontos.isEmpty()) {
                             Text("Sem leituras com capacidade no período.", style = MaterialTheme.typography.bodySmall)
                         } else {
                             // v53 -- gráfico de área, igual à plataforma.
                             com.bragro.mobile.ui.domain.GraficoArea(
-                                categorias = estoque.map { com.bragro.mobile.ui.domain.diaMesBr(it.data) },
-                                valores = estoque.map { it.quantidadeT },
+                                categorias = pontos.map { it.first },
+                                valores = pontos.map { it.second },
                                 cor = MaterialTheme.colorScheme.primary,
                                 unidade = "t",
                             )
@@ -594,33 +605,34 @@ private fun SiloCard(
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
             Row(Modifier.fillMaxWidth().clickable { ajustando = !ajustando }, verticalAlignment = Alignment.CenterVertically) {
                 Text(com.bragro.mobile.ui.domain.exibirTexto(silo.nome, true), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                if (silo.leituraAtrasada) com.bragro.mobile.ui.domain.SeloIcone("Leitura pendente", "pend")
-                Spacer(Modifier.size(8.dp))
-                Text("${pct.toInt()}%", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = corNivel)
+                // v585 (mockup aprovado, item 8) -- situação em palavra.
+                when {
+                    critico || silo.status == "CRITICO" -> com.bragro.mobile.ui.domain.SituacaoTexto("Nível crítico", 2, Icons.Outlined.WarningAmber)
+                    silo.leituraAtrasada || silo.temperaturaAtualC == null && silo.umidadeAtualPct == null -> com.bragro.mobile.ui.domain.SituacaoTexto("Leitura pendente", 1)
+                    pct >= 95f -> com.bragro.mobile.ui.domain.SituacaoTexto("Cheio", 1)
+                    else -> com.bragro.mobile.ui.domain.SituacaoTexto("Em dia", 0)
+                }
             }
-            com.bragro.mobile.ui.domain.LinhaValor(
+            Text(
                 (farmNome?.let { com.bragro.mobile.ui.domain.exibirTexto(it, true) } ?: "Sem fazenda") + (silo.fabricante?.takeIf { it.isNotBlank() }?.let { " · " + com.bragro.mobile.ui.domain.exibirTexto(it, true) } ?: ""),
-                if (toneladas != null) "${nf0.format(toneladas)} de ${nf0.format(silo.capacidadeT)} t" else "sem capacidade",
+                fontSize = 13.sp, color = cs.onSurfaceVariant,
             )
+            Row(Modifier.fillMaxWidth().clickable { ajustando = !ajustando }, verticalAlignment = Alignment.CenterVertically) {
+                Text(if (toneladas != null) "${nf0.format(toneladas)} de ${nf0.format(silo.capacidadeT)} t" else "Sem capacidade", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("${pct.toInt()}%", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = if (pct >= 95f) com.bragro.mobile.ui.domain.corStatus(1) else corNivel)
+            }
             Box(Modifier.fillMaxWidth().height(8.dp).background(cs.onSurface.copy(alpha = 0.10f), RoundedCornerShape(4.dp)).clickable { ajustando = !ajustando }) {
                 Box(Modifier.fillMaxWidth((pct / 100f).coerceIn(0f, 1f)).height(8.dp).background(corNivel, RoundedCornerShape(4.dp)))
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                @Composable
-                fun dado(img: androidx.compose.ui.graphics.vector.ImageVector, nome: String, valor: String?) {
-                    com.bragro.mobile.ui.theme.IconeBalao(nome) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            com.bragro.mobile.ui.domain.IconeNegrito(img, contentDescription = nome, tint = cs.onSurfaceVariant, size = 16.dp)
-                            if (valor != null) Text(valor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        }
-                    }
-                }
-                dado(com.bragro.mobile.ui.domain.IconesVazados.Grao, "Grão", silo.produto?.takeIf { it.isNotBlank() }?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—")
-                dado(Icons.Outlined.Thermostat, "Temperatura", silo.temperaturaAtualC?.let { "${nf1b.format(it)} °C" } ?: "—")
-                dado(com.bragro.mobile.ui.domain.IconesVazados.Opacity, "Umidade", silo.umidadeAtualPct?.let { "${nf1b.format(it)}%" } ?: "—")
-                val quando = silo.ultimaLeituraEm?.let { com.bragro.mobile.ui.domain.diaMesBr(it) }
-                dado(Icons.Outlined.PanTool, (if (estimado) "Estimado pelos romaneios" else "Leitura manual") + (quando?.let { " · $it" } ?: " · nenhuma ainda"), null)
-            }
+            com.bragro.mobile.ui.domain.GradeValores(
+                listOf(
+                    "Produto" to (silo.produto?.takeIf { it.isNotBlank() }?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—"),
+                    "Temperatura" to (silo.temperaturaAtualC?.let { "${nf1b.format(it)} °C" } ?: "Sem leitura"),
+                    "Umidade" to (silo.umidadeAtualPct?.let { "${nf1b.format(it)}%" } ?: "Sem leitura"),
+                ),
+                colunas = 3, emBlocos = true,
+            )
+            silo.ultimaLeituraEm?.let { Text((if (estimado) "Estimado pelos romaneios" else "Leitura manual") + " · " + com.bragro.mobile.ui.domain.diaMesBr(it), fontSize = 12.sp, color = cs.onSurfaceVariant) }
             if (ajustando || dirty) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(25f to "25%", 50f to "50%", 75f to "75%", 100f to "Cheio").forEach { (v, label) ->
@@ -628,6 +640,12 @@ private fun SiloCard(
                     }
                 }
                 Slider(value = pct, onValueChange = { pct = it.toInt().toFloat() }, valueRange = 0f..100f, modifier = Modifier.fillMaxWidth())
+            }
+            if (estimado && silo.movimentos.isNotEmpty()) {
+                val soma = silo.movimentos.sumOf { it.toneladas }
+                com.bragro.mobile.ui.domain.BlocoInterno {
+                    com.bragro.mobile.ui.domain.LinhaValor("Romaneios desde a leitura", (if (soma >= 0) "+" else "") + nf1b.format(soma) + " t", cor = com.bragro.mobile.ui.domain.corStatus(if (soma >= 0) 0 else 2))
+                }
             }
             com.bragro.mobile.ui.domain.LinhaFina()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -653,10 +671,7 @@ private fun SiloCard(
                 var romTipo by androidx.compose.runtime.saveable.rememberSaveable(silo.id) { androidx.compose.runtime.mutableStateOf("todos") }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Romaneios desde a última leitura (${silo.movimentos.size})") }
-                            withStyle(SpanStyle(color = cs.onSurfaceVariant)) { append(" · base + ${"%.1f".format(Locale("pt", "BR"), silo.movimentos.sumOf { it.toneladas })} t") }
-                        },
+                        "Romaneios (${silo.movimentos.size})", fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.weight(1f).clickable { romAberto = !romAberto },
                     )
@@ -742,7 +757,7 @@ private fun SiloFormDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { com.bragro.mobile.ui.domain.TituloJanela(if (initial != null) "Editar · Silo" else "Novo · Silo", onFechar = onDismiss, fecharEnabled = !busy) { com.bragro.mobile.ui.domain.SalvarIcone(enabled = !busy && nome.isNotBlank(), loading = busy, descricao = "Salvar", onClick = { onSubmit(nome, produto, fabricante, farmId, capacidade, diametro, altura, externalId, nivelCritico, lembreteDias) }) } },
+        title = { com.bragro.mobile.ui.domain.TituloJanela("Silo", onFechar = onDismiss, fecharEnabled = !busy, divisoria = true) { com.bragro.mobile.ui.domain.SalvarIcone(enabled = !busy && nome.isNotBlank(), loading = busy, descricao = "Salvar", onClick = { onSubmit(nome, produto, fabricante, farmId, capacidade, diametro, altura, externalId, nivelCritico, lembreteDias) }) } },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = nome, onValueChange = { nome = it }, label = { Text("Nome *") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
@@ -765,16 +780,16 @@ private fun SiloFormDialog(
                     singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors(),
                 )
                 OutlinedTextField(
-                    value = nivelCritico, onValueChange = { nivelCritico = it }, label = { Text("Alerta crítico abaixo de (%) — padrão 15") },
+                    value = nivelCritico, onValueChange = { nivelCritico = it }, label = { Text("Alerta crítico (%)") }, placeholder = { Text("15") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors(),
                 )
                 OutlinedTextField(
-                    value = lembreteDias, onValueChange = { lembreteDias = it }, label = { Text("Lembrar leitura a cada (dias) — padrão 7") },
+                    value = lembreteDias, onValueChange = { lembreteDias = it }, label = { Text("Lembrar leitura (dias)") }, placeholder = { Text("7") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors(),
                 )
-                OutlinedTextField(value = externalId, onValueChange = { externalId = it }, label = { Text("ID externo (sensor/provedor)") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
+                OutlinedTextField(value = externalId, onValueChange = { externalId = it }, label = { Text("ID do sensor") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
                 if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },

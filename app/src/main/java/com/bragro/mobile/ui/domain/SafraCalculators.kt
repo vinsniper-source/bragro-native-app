@@ -11,7 +11,7 @@ import androidx.compose.material.icons.outlined.WaterDrop
 /** Espelho de Semeadura()/Pulverizacao()/Adubacao() em agronomic-calculators.tsx. */
 @Composable
 fun SafraCalculators() {
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SemeaduraCalc()
         PulverizacaoCalc()
         AdubacaoCalc()

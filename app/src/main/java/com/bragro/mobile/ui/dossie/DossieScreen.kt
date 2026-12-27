@@ -356,7 +356,7 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 26.dp), // v460 (mockup v469) -- conteúdo mais largo // v281 (mockup v342) // v278 (mockup v335) -- largura dos formulários
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 26.dp), // v460 (mockup v469) -- conteúdo mais largo // v281 (mockup v342) // v278 (mockup v335) -- largura dos formulários
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             var n = 0 // v275 -- a frase do topo foi para o ⓘ do título

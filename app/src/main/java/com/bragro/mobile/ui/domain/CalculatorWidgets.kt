@@ -122,22 +122,12 @@ fun CalcCard(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Strin
     // ponto do bloco abre e fecha.
     // v237 (mockup v236 aprovado) -- volta ao padrão: campos empilhados e
     // sempre visíveis (sem recolher), com mais margem e espaço entre campos.
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), // v283 (mockup v355) -- ~24 dp por fora
-        colors = CardDefaults.cardColors(containerColor = com.bragro.mobile.ui.theme.formBlockColor()),
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp), // v283 (mockup v355) -- 18 dp por dentro
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // v239 (mockup aprovado) -- ícone e título em verde, com mais espaço até os campos.
-            Row(modifier = Modifier.padding(bottom = 2.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // v491 (plataforma v539/v545) -- cada calculadora com o seu ícone, título na cor do texto.
-                com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 20.dp)
-                Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            }
-            content()
+    // v585 (mockup aprovado, item 2) -- cada calculadora é um bloco interno do bloco "Calculadoras".
+    com.bragro.mobile.ui.domain.BlocoInterno(espaco = 14.dp) {
+        com.bragro.mobile.ui.domain.TituloBloco(title, tamanho = 14.5f) {
+            com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 18.dp)
         }
+        content()
     }
 }
 
@@ -152,7 +142,7 @@ private val CALC_TITLES = mapOf(
  * site (safra/colheita/financeiro); em qualquer outro módulo não renderiza
  * nada, igual ao "return null" do componente web. */
 @Composable
-fun CalculatorsCard(domainId: String, showHeader: Boolean = true) {
+fun CalculatorsCard(domainId: String, showHeader: Boolean = true, onFechar: (() -> Unit)? = null) {
     val title = CALC_TITLES[domainId] ?: return
     // Sem cabeçalho, quem controla a visibilidade é a fileira de ícones do
     // módulo (ModuleIconRow) -- já nasce aberto.
@@ -180,15 +170,13 @@ fun CalculatorsCard(domainId: String, showHeader: Boolean = true) {
                     com.bragro.mobile.ui.domain.CantoL(open)
                 }
             }
-            if (open) {
+            if (open) com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    // v491 (plataforma v539) -- ícone da calculadora no título do bloco.
-                    if (!showHeader) Row(Modifier.padding(start = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Calculate, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
-                        Text(" Calculadoras", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    if (!showHeader) com.bragro.mobile.ui.domain.TituloBloco("Calculadoras") {
+                        if (onFechar != null) com.bragro.mobile.ui.domain.FecharIcone(onFechar)
                     }
                     when (domainId) {
                         "safra" -> SafraCalculators()

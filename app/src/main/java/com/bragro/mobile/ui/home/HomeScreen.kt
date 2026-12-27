@@ -2574,16 +2574,13 @@ private fun AddNoticeDialog(
                 OutlinedTextField(
                     value = expiraEm,
                     onValueChange = { expiraEm = it },
-                    label = { Text("Expira em (AAAA-MM-DD, opcional)") },
+                    label = { Text("Expira em") }, placeholder = { Text("AAAA-MM-DD, opcional") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     modifier = Modifier.fillMaxWidth(),
                     colors = appFieldColors(),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    com.bragro.mobile.ui.domain.VistoCheck(checked = fixado, onCheckedChange = { fixado = it })
-                    Text("Fixar no topo")
-                }
+                com.bragro.mobile.ui.domain.MarcaLinha("Fixar no topo", fixado, { fixado = it }) // v585
             }
         },
         confirmButton = {},
@@ -4056,6 +4053,7 @@ private fun CambioConversor(fx: com.bragro.mobile.data.model.FxRatesData, aberto
     val num = valor.replace(",", ".").toDoubleOrNull()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
+            label = { Text("Valor") },
             value = valor,
             onValueChange = { valor = it },
             singleLine = true,

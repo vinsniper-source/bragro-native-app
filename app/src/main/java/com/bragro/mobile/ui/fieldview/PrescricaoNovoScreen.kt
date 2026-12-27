@@ -320,6 +320,7 @@ fun PrescricaoNovoScreen(onBack: () -> Unit, viewModel: PrescricaoNovoViewModel 
                                 else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar último lançamento", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp)
                             }
                             com.bragro.mobile.ui.domain.SalvarIcone(onClick = { viewModel.salvar() }, enabled = successId == null, loading = busy, descricao = "Salvar prescrição")
+                            com.bragro.mobile.ui.domain.DivisoriaCurta() // v585
                             com.bragro.mobile.ui.domain.FecharIcone(onClick = onBack)
                             /* v582 -- sem casinha no topo */
                         }
@@ -349,7 +350,7 @@ fun PrescricaoNovoScreen(onBack: () -> Unit, viewModel: PrescricaoNovoViewModel 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             // v219 -- margem dos dois lados.
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp), // v281 (mockup v342)
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 26.dp), // v281 (mockup v342)
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             if (errorMessage != null) {

@@ -676,6 +676,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
                     }
                     // v276 (mockup v333) -- sem o ícone com "+" no formulário.
                     com.bragro.mobile.ui.domain.SalvarTopo(onClick = { viewModel.submit() }, enabled = successMessage == null && viewModel.podeSalvar(), loading = pending, descricao = "Lançar orçamento")
+                    com.bragro.mobile.ui.domain.DivisoriaCurta() // v585
                     Column {
                         com.bragro.mobile.ui.domain.FecharIcone(onClick = onBack)
                     }
@@ -717,7 +718,7 @@ fun OrcamentoScreen(onBack: () -> Unit, viewModel: OrcamentoViewModel = viewMode
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp), // v281 (mockup v342) -- margem dos formulários
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 26.dp), // v281 (mockup v342) -- margem dos formulários
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             if (errorMessage != null) {

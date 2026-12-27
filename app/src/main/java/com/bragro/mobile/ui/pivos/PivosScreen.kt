@@ -390,7 +390,7 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
         androidx.compose.material3.pulltorefresh.PullToRefreshContainer(state = puxar, modifier = Modifier.align(Alignment.TopCenter).zIndex(1f))
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp), // v469 -- margens padrão
-            contentPadding = PaddingValues(top = 8.dp, bottom = 40.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp), // v469 -- mais espaço entre os blocos
         ) {
             item(key = "acoes") {
@@ -744,7 +744,7 @@ private fun NovoPivoDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { com.bragro.mobile.ui.domain.TituloJanela(if (initial != null) "Editar · Pivô" else "Novo · Pivô", onFechar = onDismiss, fecharEnabled = !busy) { com.bragro.mobile.ui.domain.SalvarIcone(enabled = nome.isNotBlank(), loading = busy, onClick = { onSubmit(nome, marca, farmId.takeIf { it.isNotBlank() }, raioM, latitude, longitude) }) } },
+        title = { com.bragro.mobile.ui.domain.TituloJanela("Pivô", onFechar = onDismiss, fecharEnabled = !busy, divisoria = true) { com.bragro.mobile.ui.domain.SalvarIcone(enabled = nome.isNotBlank(), loading = busy, onClick = { onSubmit(nome, marca, farmId.takeIf { it.isNotBlank() }, raioM, latitude, longitude) }) } },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = nome, onValueChange = { nome = it }, label = { Text("Nome *") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())

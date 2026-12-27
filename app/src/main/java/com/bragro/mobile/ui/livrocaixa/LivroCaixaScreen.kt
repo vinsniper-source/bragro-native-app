@@ -363,12 +363,16 @@ private fun SaldoInicialField(saldoInicial: Double, onApply: (Double) -> Unit) {
     // v486 (mockup aprovado, item 19) -- ✓ vira o disquete (salvar) e o campo vira campo-bloco em R$.
     var texto by remember(saldoInicial) { mutableStateOf(if (saldoInicial != 0.0) java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }.format(saldoInicial) else "") }
     // v580 (mockup aprovado, tela 52) -- campo 3D com R$ dentro; o salvar fica na linha do rótulo.
-    com.bragro.mobile.ui.theme.NomeAoLado("Saldo inicial", acoes = {
-        androidx.compose.material3.IconButton(onClick = { onApply(com.bragro.mobile.ui.domain.ParcelasCalc.numeroBr(texto)) }, modifier = Modifier.size(28.dp)) {
-            com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconesVazados.Salvar, contentDescription = "Salvar saldo inicial", tint = MaterialTheme.colorScheme.primary, size = 19.dp)
+    // v585 -- bloco próprio, com o salvar na linha do título.
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.bragro.mobile.ui.domain.TituloBloco("Saldo inicial") {
+                com.bragro.mobile.ui.domain.SalvarIcone(onClick = { onApply(com.bragro.mobile.ui.domain.ParcelasCalc.numeroBr(texto)) }, descricao = "Salvar saldo inicial")
+            }
+            com.bragro.mobile.ui.theme.NomeAoLado("Valor") {
+                com.bragro.mobile.ui.domain.CampoReais(texto, { texto = it }, Modifier.fillMaxWidth(), rotuloAcess = "Saldo inicial")
+            }
         }
-    }) {
-        com.bragro.mobile.ui.domain.CampoReais(texto, { texto = it }, Modifier.fillMaxWidth(), rotuloAcess = "Saldo inicial")
     }
 }
 
@@ -427,9 +431,9 @@ private fun LancamentoRow(l: LivroCaixaLancamentoData) {
         // v37 -- a coluna dos valores recebe a largura que o número precisa
         // (wrapContentWidth), em vez de um peso fixo que espremia o texto.
         Column(modifier = Modifier.wrapContentWidth(), horizontalAlignment = androidx.compose.ui.Alignment.End) {
-            if (l.entrada > 0) Text("+ ${formatMoneyBrl(l.entrada)}", style = MaterialTheme.typography.bodySmall, softWrap = false)
-            if (l.saida > 0) Text("- ${formatMoneyBrl(l.saida)}", style = MaterialTheme.typography.bodySmall, softWrap = false)
-            Text(formatMoneyBrl(l.saldo), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, softWrap = false)
+            if (l.entrada > 0) Text("+ ${formatMoneyBrl(l.entrada)}", style = MaterialTheme.typography.bodySmall, color = com.bragro.mobile.ui.domain.corStatus(0), softWrap = false)
+            if (l.saida > 0) Text("- ${formatMoneyBrl(l.saida)}", style = MaterialTheme.typography.bodySmall, color = com.bragro.mobile.ui.domain.corStatus(2), softWrap = false)
+            Text(formatMoneyBrl(l.saldo), style = MaterialTheme.typography.bodySmall, color = if (l.saldo < 0) com.bragro.mobile.ui.domain.corStatus(2) else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, softWrap = false)
         }
     }
     }
@@ -445,10 +449,6 @@ private fun LancamentoRow(l: LivroCaixaLancamentoData) {
 // (scrim onSurface em vez de borda, respeitando a regra "sem bordas" do
 // app; alpha 0.12f porque 0.05f já se mostrou imperceptível num display
 // real nos outros arquivos).
-@Composable
-private fun ItemFieldBlock(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    com.bragro.mobile.ui.theme.StandardFieldBlock(modifier = modifier, content = content)
-}
 
 // Card Produtor Rural / IRPF -- pedido do usuário ("implemente tudo que
 // falta ainda para o app native da plataforma"): 0% presente no app antes
@@ -481,16 +481,11 @@ private fun ProdutorRuralCard(
     var certValidade by remember(config) { mutableStateOf(isoDateToBr(config?.certificadoDigitalValidade ?: "")) }
     var contaIrpf by remember(config) { mutableStateOf(config?.contaIrpfPadrao ?: "") }
 
-    // v458 (mockup v460 aprovado) -- sem moldura, na mesma margem dos filtros, e já aberto.
-    Column(modifier = Modifier.fillMaxWidth()) {
-        var aberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
-        Column(modifier = Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) { // v283 18 dp dentro; v280 (mockup v339 item 18) -- margem menor dentro do bloco
-            // v1.6.59 -- Salvar virou ✓ na linha do título.
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                    com.bragro.mobile.ui.domain.TituloRecolhivel("Produtor Rural / IRPF", aberto) { aberto = !aberto }
-                }
-                if (aberto) com.bragro.mobile.ui.domain.SalvarIcone(loading = loading, onClick = {
+    // v585 (mockup aprovado, item 1) -- um bloco, com Documentos e Certificado digital em blocos internos.
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            com.bragro.mobile.ui.domain.TituloBloco("Produtor Rural / IRPF") {
+                com.bragro.mobile.ui.domain.SalvarIcone(loading = loading, onClick = {
                         onSave(
                             ProdutorRuralConfigData(
                                 cnpj = cnpj,
@@ -507,33 +502,31 @@ private fun ProdutorRuralCard(
                         )
                 })
             }
-            if (aberto) {
-            // v278 (mockup v335) -- avisos do LCDPR e da validade no ⓘ.
-            ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
+            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 14.dp) {
+                com.bragro.mobile.ui.domain.TituloBloco("Documentos", tamanho = 14f)
                 OutlinedTextField(value = cnpj, onValueChange = { cnpj = it }, label = { Text("CNPJ") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
-            }
-            ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(value = cpf, onValueChange = { cpf = it }, label = { Text("CPF do produtor") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
-            }
-            ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(value = ie, onValueChange = { ie = it }, label = { Text("Inscrição Estadual") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
             }
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Certificado digital", style = MaterialTheme.typography.labelLarge)
-                com.bragro.mobile.ui.theme.DicaInfo("Dados do LCDPR (e-CAC). Confira com o contador. A validade só controla o vencimento.")
-            }
-            ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    CertificadoTipoDropdown(tipo = certTipo, onSelect = { certTipo = it })
-                    OutlinedTextField(value = certEmissor, onValueChange = { certEmissor = it }, label = { Text("Emissor (AC)") }, placeholder = { Text("Ex.: Serasa, Certisign") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
-                    OutlinedTextField(value = certValidade, onValueChange = { certValidade = it }, label = { Text("Validade (DD/MM/AAAA)") }, placeholder = { Text("DD/MM/AAAA") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
+            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 14.dp) {
+                com.bragro.mobile.ui.domain.TituloBloco("Certificado digital", tamanho = 14f) {
+                    com.bragro.mobile.ui.theme.DicaInfo("Dados do LCDPR (e-CAC). Confira com o contador. A validade só controla o vencimento.")
                 }
+                CertificadoTipoDropdown(tipo = certTipo, onSelect = { certTipo = it })
+                OutlinedTextField(value = certEmissor, onValueChange = { certEmissor = it }, label = { Text("Emissor") }, placeholder = { Text("Ex.: Serasa, Certisign") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
+                var escolherData by remember { mutableStateOf(false) }
+                OutlinedTextField(
+                    value = certValidade, onValueChange = { certValidade = it }, label = { Text("Validade") }, placeholder = { Text("DD/MM/AAAA") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors(),
+                    trailingIcon = {
+                        androidx.compose.material3.IconButton(onClick = { escolherData = true }) {
+                            com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.theme.TracoCampo.CalendarDays, contentDescription = "Escolher data", tint = MaterialTheme.colorScheme.primary, size = 18.dp)
+                        }
+                    },
+                )
+                if (escolherData) com.bragro.mobile.ui.domain.CalendarioApp(certValidade, onFechar = { escolherData = false }, onEscolher = { certValidade = it }, nome = "Validade")
             }
-            ItemFieldBlock(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(value = contaIrpf, onValueChange = { contaIrpf = it }, label = { Text("Conta padrão para IRPF") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
-            }
+            OutlinedTextField(value = contaIrpf, onValueChange = { contaIrpf = it }, label = { Text("Conta padrão para IRPF") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
         }
-}
     }
 }
 
@@ -661,7 +654,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
         val temRegistros = data != null && data.lancamentos.isNotEmpty()
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 26.dp), // v468 -- margens maiores; v488 -- sobe um pouco
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 26.dp), // v468 -- margens maiores; v488 -- sobe um pouco
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Painel de monitoramento (padrão da plataforma).
@@ -736,14 +729,18 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
             } } }
             if (filtrosOpen) {
                 item {
-                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) { // v471 -- espaço até os blocos
+                    // v585 (mockup aprovado, item 1) -- Filtros e Saldo inicial em blocos separados.
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Card(modifier = Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        com.bragro.mobile.ui.domain.TituloBloco("Filtros")
                         // v275 (mockup v330) -- um campo por linha.
-                        if (anoAberto) AnoDropdown(ano) { viewModel.setAno(it) }
-                        if (contaAberta) BancoDropdown(banco, data?.contas?.map { it.banco }.orEmpty()) { viewModel.setBanco(it) } // v469 -- Conta oculta; abre pela lista Dados
+                        AnoDropdown(ano) { viewModel.setAno(it) }
+                        BancoDropdown(banco, data?.contas?.map { it.banco }.orEmpty()) { viewModel.setBanco(it) } // v469 -- Conta oculta; abre pela lista Dados
                         // Imóvel + saldo inicial -- pedido do usuário
                         // ("implemente tudo que falta ainda para o app
                         // native da plataforma"): já existiam na tela web.
                         ImovelDropdown(imovel, data?.imoveis?.map { it.imovel }.orEmpty()) { viewModel.setImovel(it) }
+                    } }
                         SaldoInicialField(saldoInicialAtual) { viewModel.setSaldoInicial(it) }
                     }
                 }

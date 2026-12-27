@@ -725,6 +725,10 @@ fun CartaoGrupo(
     // v1.6.27 (mockup v131/v131b) -- conteúdo do bloco aberto DENTRO do mesmo
     // cartão (fases da Safra, parcelas do Financeiro), como na plataforma.
     conteudo: (@Composable () -> Unit)? = null,
+    /** v585 -- no lugar de "Lançamentos: N" (ex.: "Pagos" to "1 de 3"). */
+    contagemTexto: Pair<String, String>? = null,
+    /** v585 -- tom do total: null = automático; 0/1/2 = verde/amarelo/laranja; 3 = cor do texto. */
+    totalTom: Int? = null,
 ) {
     val primary = MaterialTheme.colorScheme.primary
     // v580 (mockup aprovado) -- UM contorno por bloco; tudo o que abre vem em blocos internos 3D aqui dentro.
@@ -756,8 +760,10 @@ fun CartaoGrupo(
                 }
             }
             val contagem = rotuloQtd ?: if (qtdOs != null) "$qtdOs O.S. · $qtd ${if (qtd == 1) "item" else "itens"}" else "$qtd ${if (qtd == 1) "lançamento" else "lançamentos"}"
-            Text(
-                listOfNotNull(onde?.takeIf { it.isNotBlank() && !it.equals(titulo, ignoreCase = true) }, contagem.takeIf { rotuloQtd != null || qtdOs != null }).joinToString(" · "),
+            // v585 -- sem texto, sem o vão em branco (Folha, Clima).
+            val subtitulo = listOfNotNull(onde?.takeIf { it.isNotBlank() && !it.equals(titulo, ignoreCase = true) }, contagem.takeIf { rotuloQtd != null || qtdOs != null }).joinToString(" · ")
+            if (subtitulo.isNotBlank()) Text(
+                subtitulo,
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -765,7 +771,7 @@ fun CartaoGrupo(
             )
             // v582 (mockup aprovado) -- blocos internos com o que importa, já com a cor.
             val rotTotal = totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }
-            if (rotuloQtd == null && qtdOs == null) GradeValores(listOfNotNull("Lançamentos" to "$qtd", if (total != null) rotTotal to kgCurtoApp(total) else null), colunas = 2, emBlocos = true, espaco = 10.dp)
+            if (rotuloQtd == null && qtdOs == null) GradeValores(listOfNotNull(contagemTexto ?: ("Lançamentos" to "$qtd"), if (total != null) rotTotal to kgCurtoApp(total) else null), colunas = 2, emBlocos = true, cor = { n, _ -> if (n == rotTotal && totalTom != null) (if (totalTom == 3) MaterialTheme.colorScheme.onSurface else corStatus(totalTom)) else Color.Unspecified }, espaco = 10.dp)
             else if (total != null) LinhaValor(totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }, kgCurtoApp(total), tamanho = 14.5f)
         }
         if (aberto) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

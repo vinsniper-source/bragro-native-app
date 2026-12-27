@@ -20,7 +20,7 @@ import androidx.compose.material.icons.outlined.TrendingUp
 /** Espelho de JurosCompostos()/Amortizacao() em agronomic-calculators.tsx. */
 @Composable
 fun FinanceiroCalculators() {
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         JurosCompostosCalc()
         AmortizacaoCalc()
     }

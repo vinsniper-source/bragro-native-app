@@ -523,6 +523,7 @@ internal object IdiomaExtra {
         "Responsável (quem lançou/supervisionou)" to "Responsable (quien registró/supervisó)",
         "Commodity de Referência (Arrendamento)" to "Commodity de Referencia (Arrendamiento)",
         "Quantidade da Commodity (sacas)" to "Cantidad de la Commodity (bolsas)",
+        "Recalcular pela cotação do dia" to "Recalcular por la cotización del día",
         "Recalcular automaticamente pela cotação" to "Recalcular automáticamente por la cotización",
         "Despesa Fixa (repete todo mês)" to "Gasto Fijo (se repite cada mes)",
         "Ano de Fabricação" to "Año de Fabricación",

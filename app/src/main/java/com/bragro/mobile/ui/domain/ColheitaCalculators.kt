@@ -12,7 +12,7 @@ import androidx.compose.material.icons.outlined.CompareArrows
  * agronomic-calculators.tsx. */
 @Composable
 fun ColheitaCalculators() {
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GraosPesoLiquidoCalc()
         CanaAtrCalc()
         ConversaoProdutividadeCalc()

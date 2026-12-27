@@ -175,7 +175,6 @@ fun CertificadoDigitalCard(
                             Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.campo3d()).clickable(onClickLabel = "Escolher arquivo", onClick = abrirEscolha).heightIn(min = 38.dp).padding(horizontal = 10.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.theme.TracoCampo.FileKey, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 18.dp)
                             Text(
                                 arquivoNome ?: if (tipo == "A1" && validade.isNotBlank()) "Já enviado" else "Nenhum arquivo",
                                 style = MaterialTheme.typography.bodyMedium, fontWeight = if (arquivoNome != null) FontWeight.SemiBold else null,

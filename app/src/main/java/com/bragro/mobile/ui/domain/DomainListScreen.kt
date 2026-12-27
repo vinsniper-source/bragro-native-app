@@ -895,9 +895,12 @@ fun DomainListScreen(
                 }
             }
         }
+        // v585 -- a calculadora entra no topo da lista: ao abrir, a tela volta para ela.
+        val calcAberta = expandedBlocks["calculators"] == true
+        LaunchedEffect(calcAberta) { if (calcAberta) listState.animateScrollToItem(0) }
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(18.dp, padding.calculateTopPadding() + 14.dp, 18.dp, 80.dp) /* v469 -- margens padrão; v486 -- mais espaço do título até a barra de categorias */,
+            contentPadding = PaddingValues(18.dp, padding.calculateTopPadding() + 16.dp, 18.dp, 80.dp) /* v469 -- margens padrão; v486 -- mais espaço do título até a barra de categorias */,
             // Sem isso os blocos (Gráficos, Calculadoras, Recalcular Área,
             // Período, cards de registro) ficavam grudados um no outro --
             // pedido do usuário ("em todos módulos gráficos vem primeiro
@@ -1492,7 +1495,7 @@ fun DomainListScreen(
             // Gráficos: abrem numa janela (igual à plataforma), em vez de
             // empurrar a lista pra baixo.
             if (showCalc && expandedBlocks["calculators"] == true) {
-                item(key = "calculators") { CalculatorsCard(domainId, showHeader = false) }
+                item(key = "calculators") { CalculatorsCard(domainId, showHeader = false, onFechar = { expandedBlocks["calculators"] = false }) }
             }
             if (showClima && expandedBlocks["clima-weather"] == true) {
                 item(key = "clima-weather") { ClimaForecastCard(weather, showHeader = false) }
@@ -1656,8 +1659,8 @@ fun DomainListScreen(
                             qtd = qtdGrupo,
                             onde = onde,
                             // v584 (mockup aprovado) -- Pragas: quantas já foram controladas.
-                            total = if (domainId == "pragas") "${doGrupo.count { it["status"]?.trim()?.uppercase()?.startsWith("CONTROLAD") == true }} de ${doGrupo.size}" else total,
-                            totalRotulo = if (domainId == "pragas") "Controladas" else medidaGrupo?.label,
+                            total = if (domainId == "clima") "${doGrupo.count { painelNum(it["chuvaMm"]) > 0 }} de ${doGrupo.size}" else if (domainId == "pragas") "${doGrupo.count { it["status"]?.trim()?.uppercase()?.startsWith("CONTROLAD") == true }} de ${doGrupo.size}" else total,
+                            totalRotulo = if (domainId == "clima") "Dias com chuva" else if (domainId == "pragas") "Controladas" else medidaGrupo?.label,
                             aberto = abertoGrupo,
                             onToggle = { gruposAbertos[chaveGrupo] = !abertoGrupo; if (abertoGrupo) gruposSoPend.remove(chaveGrupo) },
                             pendentes = pendGrupo,
@@ -2841,9 +2844,38 @@ private fun nomeEUnidade(col: com.bragro.mobile.data.model.ColumnConfig): Pair<S
     return if (col.type == "number") nome to un else col.label to null
 }
 
+private fun textoDoCampo(col: com.bragro.mobile.data.model.ColumnConfig, v: String, un: String?): String =
+    (if (col.money) formatMoneyValue(v) else displayValueLista(col.key, v, col.type)) + (if (un != null) (if (un == "%") "%" else " $un") else "")
+
+/** v585 (regra geral, item 8) -- cor que depende do lançamento, não só do nome do campo. */
+private fun tomDoCampo(col: com.bragro.mobile.data.model.ColumnConfig, record: Map<String, String?>, domainId: String): Int? {
+    val v = record[col.key].orEmpty()
+    if (v.isBlank()) return null
+    if (domainId == "clima" && col.key == "umidade") return tomDaUmidadeDoAr(v)
+    if (col.key in setOf("saldo", "saldoFinal", "saldoPedido")) return when (statusTone(record["status"].orEmpty())) { Tone.GOOD -> 0; Tone.WARN -> 1; Tone.BAD -> 2; null -> null }
+    return null
+}
+
+/** v585 -- situação dos módulos sem coluna de status. */
+private fun situacaoSemStatus(domainId: String, r: Map<String, String?>): Pair<String, Int>? {
+    fun n(k: String) = r[k]?.replace(",", ".")?.toDoubleOrNull()
+    fun de(k: String, prefixo: String = ""): Pair<String, Int>? = r[k]?.trim()?.takeIf { it.isNotEmpty() }?.let { t ->
+        val limpo = exibirTexto(t).let { if (it.equals("Prox venc", ignoreCase = true)) "Vence em breve" else it }
+        (prefixo + if (prefixo.isEmpty()) limpo else limpo.replaceFirstChar { it.lowercase() }) to (when (statusTone(t)) { Tone.GOOD -> 0; Tone.WARN -> 1; Tone.BAD -> 2; null -> 3 })
+    }
+    return when (domainId) {
+        "clima" -> situacaoDoClima(n("tempMinC"), n("tempMaxC"))
+        "romaneios" -> de("statusFrete").let { if (it != null && !it.first.contains("frete", ignoreCase = true)) "Frete " + it.first.replaceFirstChar { c -> c.lowercase() } to it.second else it }
+        "planejamentosafra" -> de("statusOrcamento")
+        "inventario" -> de("statusSeguro", "Seguro ")
+        "cotacoesfornecedores" -> if (r["melhorOpcao"]?.trim()?.uppercase() in setOf("SIM", "TRUE")) "Melhor opção" to 0 else null
+        else -> null
+    }
+}
+
 /** v580 -- um campo: nome pequeno em cima, valor em negrito embaixo; situação em ícone (tocar mostra o texto). */
 @Composable
-private fun CampoRegistro(col: com.bragro.mobile.data.model.ColumnConfig, record: Map<String, String?>, domainId: String, modifier: Modifier = Modifier) {
+private fun CampoRegistro(col: com.bragro.mobile.data.model.ColumnConfig, record: Map<String, String?>, domainId: String, modifier: Modifier = Modifier, destaque: Boolean = false) {
     val v = record[col.key].orEmpty()
     val (nome, un) = nomeEUnidade(col)
     val status = isStatusLikeColumn(col.key) || (domainId == "inventario" && col.key == "estado")
@@ -2856,8 +2888,8 @@ private fun CampoRegistro(col: com.bragro.mobile.data.model.ColumnConfig, record
         }
         return
     }
-    val texto = (if (col.money) formatMoneyValue(v) else displayValueLista(col.key, v, col.type)) + (if (un != null) (if (un == "%") "%" else " $un") else "")
-    NomeValor(nome, texto, modifier, if (isVencidoCampo(col.key, v, record["status"])) corAtencao() else if (prazoResolvido(col.key, record["status"])) MaterialTheme.colorScheme.onSurface else Color.Unspecified)
+    val texto = textoDoCampo(col, v, un)
+    NomeValor(nome, texto, modifier, if (isVencidoCampo(col.key, v, record["status"])) corAtencao() else if (prazoResolvido(col.key, record["status"])) MaterialTheme.colorScheme.onSurface else tomDoCampo(col, record, domainId)?.let { corStatus(it) } ?: if (destaque) corStatus(0) else Color.Unspecified)
 }
 
 /** v584 (mockup aprovado, item 5) -- situação = ícone + palavra na cor dela; no título muito comprido fica só o ícone (tocar mostra o nome). */
@@ -2903,12 +2935,18 @@ private fun CartaoRegistro(
     val barras = mostrar.filter { domainProgressCellInfo(domainId, it.key, record) != null }
     val longos = mostrar.filter { it !in barras && (it.type == "textarea" || record[it.key].orEmpty().length > 26) }
     val curtos = mostrar.filter { it !in barras && it !in longos }
+    // v585 -- nenhum valor com cor neste bloco: o primeiro número que importa fica em destaque.
+    val destaque = if (curtos.any { tomDoCampo(it, record, domainId) != null || isStatusLikeColumn(it.key) }) null
+        else indiceDestaque(curtos.map { c -> nomeEUnidade(c).let { (n, un) -> n to textoDoCampo(c, record[c.key].orEmpty(), un) } }).let { curtos.getOrNull(it)?.key }
     val corpo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (domainId == "rh") record["id"]?.let { FotoColaborador(it, mini = true) }
             TituloBloco(titulo, Modifier.weight(1f), tamanho = if (interno) 14f else 15f) {
                 if (colStatus != null) StatusPalavra(displayValueFor("status", record["status"].orEmpty(), colStatus.type), ocupado = titulo.length)
                 extras()
+                if (colStatus == null) situacaoSemStatus(domainId, record)?.takeIf { titulo.length + it.first.length < 30 }?.let { (t, tom) ->
+                    if (tom == 3) SeloIcone(t, "neutro") else SituacaoTexto(t, tom, if (tom == 0) Icons.Outlined.CheckCircle else if (tom == 1) Icons.Outlined.Schedule else Icons.Outlined.WarningAmber)
+                }
                 EditarExcluir(onEditar = onEditar, onExcluir = onExcluir)
             }
         }
@@ -2916,8 +2954,8 @@ private fun CartaoRegistro(
             // v582 (regra geral, itens 10 e 16) -- cada dado num bloco interno; dentro de outro bloco segue em linha.
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(if (interno) 12.dp else 8.dp)) {
                 par.forEach { c ->
-                    if (interno) CampoRegistro(c, record, domainId, Modifier.weight(1f))
-                    else Box(Modifier.weight(1f)) { BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth()) } }
+                    if (interno) CampoRegistro(c, record, domainId, Modifier.weight(1f), destaque == c.key)
+                    else Box(Modifier.weight(1f)) { BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth(), destaque == c.key) } }
                 }
                 if (par.size == 1) Spacer(Modifier.weight(1f))
             }

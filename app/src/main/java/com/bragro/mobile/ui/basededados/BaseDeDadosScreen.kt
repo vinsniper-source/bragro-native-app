@@ -454,7 +454,7 @@ fun BaseDeDadosScreen(
             // bloco de fazendas tem 4 campos por linha (Cultura/TOTAL ha/
             // Cultura 1/ha, depois Cultura 2/ha/lat,lon), cada dp a mais de
             // largura útil ajuda os rótulos a caberem sem elipse.
-            contentPadding = if (modoFazendas) PaddingValues(24.dp, padding.calculateTopPadding() + 4.dp, 24.dp, 26.dp) else PaddingValues(18.dp, padding.calculateTopPadding() + 4.dp, 18.dp, 26.dp), // v277 -- margem lateral no cadastro de fazendas
+            contentPadding = if (modoFazendas) PaddingValues(24.dp, padding.calculateTopPadding() + 16.dp, 24.dp, 26.dp) else PaddingValues(18.dp, padding.calculateTopPadding() + 16.dp, 18.dp, 26.dp), // v277 -- margem lateral no cadastro de fazendas
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (error != null) {
@@ -787,6 +787,7 @@ private fun FarmsCard(
                         // pedido do usuário ("coloque para editar também o
                         // nome da fazenda").
                         OutlinedTextField(
+                            label = { Text("Fazenda") },
                             value = nameText,
                             onValueChange = { nameText = it },
                             textStyle = MaterialTheme.typography.bodyMedium,

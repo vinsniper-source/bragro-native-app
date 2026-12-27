@@ -82,7 +82,16 @@ fun GraficoArea(
         }
         drawPath(area, Brush.verticalGradient(listOf(cor.copy(alpha = 0.35f), cor.copy(alpha = 0.04f)), startY = topo, endY = base))
         drawPath(linha, cor, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        if (n == 1) drawCircle(cor, 3.dp.toPx(), Offset(x(0), y(valores[0])))
+        // v585 -- primeiro e último valor escritos no gráfico.
+        val estiloValor = estilo.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = cor)
+        (if (n == 1) listOf(0) else listOf(0, n - 1)).forEach { i ->
+            val p = Offset(x(i), y(valores[i]))
+            drawCircle(cor, 3.5.dp.toPx(), p)
+            val t = medidor.measure(nf.format(valores[i]) + if (unidade.isNotEmpty()) " $unidade" else "", estiloValor)
+            val cx = (p.x - t.size.width / 2f).coerceIn(esq + 2f, size.width - t.size.width.toFloat())
+            val cy = (p.y - t.size.height - 6.dp.toPx()).let { if (it < 0f) p.y + 6.dp.toPx() else it }
+            drawText(t, topLeft = Offset(cx, cy))
+        }
 
         // Datas: só as que cabem sem encostar, sempre a primeira e a última.
         val larguraData = medidor.measure(categorias.maxByOrNull { it.length } ?: "", estilo).size.width.toFloat() + 8.dp.toPx()

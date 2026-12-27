@@ -278,7 +278,7 @@ fun PecuariaCadastroScreen(onSair: () -> Unit) {
         topBar = {
             com.bragro.mobile.ui.theme.TopoBarra(
                 title = { com.bragro.mobile.ui.login.MarcaBRAgro(modifier = Modifier.height(34.dp)) },
-                actions = { AtalhoTopo(Icons.AutoMirrored.Outlined.Login, "Voltar ao login") { onSair() } },
+                actions = { IconesTopo(this) { AtalhoTopo(Icons.AutoMirrored.Outlined.Login, "Voltar ao login") { onSair() } } },
             )
         },
     ) { padding ->

@@ -435,6 +435,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
                 actions = { com.bragro.mobile.ui.domain.IconesTopo(this) {
                     /* v276 (mockup v333) -- sem o ícone com "+" no formulário */ // v274 (mockup v329)
                     com.bragro.mobile.ui.domain.SalvarTopo(onClick = { viewModel.submit() }, enabled = successMessage == null && viewModel.podeSalvar(), loading = pending, descricao = "Lançar pedido")
+                    com.bragro.mobile.ui.domain.DivisoriaCurta() // v585
                     Column {
                         val dispFechar = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
                         com.bragro.mobile.ui.domain.FecharIcone(onClick = { dispFechar?.onBackPressed() })
@@ -470,7 +471,7 @@ fun PedidoMultiItemScreen(onBack: () -> Unit, viewModel: PedidoMultiItemViewMode
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 26.dp), /* v469 -- margens padrão */
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 26.dp), /* v469 -- margens padrão */
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item {

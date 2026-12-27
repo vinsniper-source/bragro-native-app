@@ -198,7 +198,7 @@ fun SimuladorScreen(onBack: () -> Unit, viewModel: SimuladorViewModel = viewMode
         var resultadoAberto by remember { mutableStateOf(true) }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), /* v469 -- margens padrão */
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 26.dp), /* v469 -- margens padrão */
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
@@ -248,7 +248,7 @@ fun SimuladorScreen(onBack: () -> Unit, viewModel: SimuladorViewModel = viewMode
                         // Câmbio projetado e % do custo exposto na MESMA linha.
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("Câmbio projetado (R$/USD)", style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                                androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalRotuloCampo provides true) { com.bragro.mobile.ui.i18n.Text("Câmbio projetado (R$/USD)", fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
                                 OutlinedTextField(
                                     value = if (cambioProjetado == cambioProjetado.toLong().toDouble()) cambioProjetado.toLong().toString() else cambioProjetado.toString(),
                                     onValueChange = { txt -> txt.replace(",", ".").toDoubleOrNull()?.let { viewModel.cambioProjetado.value = it } },
@@ -257,7 +257,7 @@ fun SimuladorScreen(onBack: () -> Unit, viewModel: SimuladorViewModel = viewMode
                                 )
                             }
                             CampoPercentual(
-                                label = "% do custo exposto ao câmbio",
+                                label = "Custo exposto ao câmbio (%)",
                                 value = pctExposicaoCambio,
                                 onChange = { viewModel.pctExposicaoCambio.value = it },
                                 min = 0,
@@ -328,7 +328,7 @@ private fun CampoPercentual(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(if (compact) label else "$label (%)", style = MaterialTheme.typography.labelSmall)
+        androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalRotuloCampo provides true) { com.bragro.mobile.ui.i18n.Text(if (compact) label else "$label (%)", fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         if (compact) {
             OutlinedTextField(
                 value = value.toString(),

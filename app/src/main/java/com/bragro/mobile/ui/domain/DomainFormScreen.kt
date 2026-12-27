@@ -1212,10 +1212,7 @@ fun DomainFormScreen(
                     }
                     // v271 (site v314) -- opção de lançar os juros em separado.
                     if (recordId == null && col.key == "ajuste" && viewModel.opBanco()) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = ESPACO_CAMPOS)) {
-                            VistoCheck(checked = viewModel.jurosSeparado, onCheckedChange = { viewModel.jurosSeparado = it })
-                            Text("Lançar os juros em separado", style = MaterialTheme.typography.bodySmall)
-                        }
+                        MarcaLinha("Lançar juros em separado", viewModel.jurosSeparado, { viewModel.jurosSeparado = it }, Modifier.padding(bottom = ESPACO_CAMPOS)) // v585
                     }
                     // v410 -- o bloco "Lançar nota com itens e parcelas" foi para o fim do formulário.
                 }
@@ -1303,6 +1300,8 @@ fun DomainFormScreen(
                                 val temPrevia = previa.containsKey(col.key)
                                 val raw = if (temPrevia) previa[col.key] ?: "" else computedValues[col.key] ?: ""
                                 ComputedFieldDisplay(col = col, raw = raw, optionLabels = optionLabels, dica = if (temPrevia) previaDicas[col.key] else null)
+                            } else if (col.type == "checkbox") {
+                                FormField(col = col, options = null, viewModel = viewModel) // v585
                             } else {
                                 com.bragro.mobile.ui.theme.NomeAoLado(com.bragro.mobile.ui.i18n.Idioma.tr(col.label).replace(Regex("\\s*\\(R\\$\\)"), ""), col.required, dica = col.hint) {
                                     FormField(col = col, options = viewModel.optionsFor(col, lookups), viewModel = viewModel, isMissing = col.key in missingFields)
@@ -1688,20 +1687,7 @@ private fun FormField(col: ColumnConfig, options: List<LookupEntity>?, viewModel
 
     when (col.type) {
         "checkbox" -> {
-            // v582 (mockup aprovado, item 3) -- nome à esquerda e o círculo à direita; quando o nome já
-            // está em cima do campo, ele não se repete aqui.
-            val nomeEmCima = com.bragro.mobile.ui.theme.LocalNomeAoLado.current
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                if (!nomeEmCima) {
-                    Text(com.bragro.mobile.ui.i18n.Idioma.tr(col.label) + if (col.required) " *" else "")
-                    if (col.hint != null) com.bragro.mobile.ui.theme.DicaInfo(col.hint)
-                }
-                Spacer(Modifier.weight(1f))
-                VistoCheck(
-                    checked = value == "true",
-                    onCheckedChange = { viewModel.setField(col.key, it.toString()) },
-                )
-            }
+            MarcaLinha(col.label + if (col.required) " *" else "", value == "true", { viewModel.setField(col.key, it.toString()) }, dica = col.hint) // v585
         }
         "select" -> {
             // Combobox pesquisavel -- pedido do usuario ("quando clicar no
@@ -2337,11 +2323,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                 if (abrirJuros) CampoReais(jurosTxt, { jurosTxt = it }, Modifier.fillMaxWidth(), rotuloAcess = "Valor do juros ou desconto", sinal = if (sinal == -1) -1 else 1)
             }
             if (viewModel.opBanco() && (n > 1 || abrirJuros)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    VistoCheck(checked = viewModel.jurosSeparado, onCheckedChange = { viewModel.jurosSeparado = it })
-                    Text("Lançar os juros em separado", style = MaterialTheme.typography.bodySmall)
-                    com.bragro.mobile.ui.theme.DicaInfo("Cria um lançamento à parte na categoria \"Juros e encargos\" com o valor dos juros (mesma data, fazenda, banco e documento). As parcelas ficam só com o valor principal.")
-                }
+                MarcaLinha("Lançar juros em separado", viewModel.jurosSeparado, { viewModel.jurosSeparado = it }, dica = "Cria um lançamento à parte na categoria \"Juros e encargos\" com o valor dos juros (mesma data, fazenda, banco e documento). As parcelas ficam só com o valor principal.") // v585
             }
             if (n > 1) {
                 rotulo("Distribuir", "Igual: o mesmo valor em cada parcela (compra parcelada). Pelo prazo: a parcela mais distante paga mais (custeio, Finame, financiamentos). Do contrato: digite o valor e o juros de cada parcela como estão no contrato do banco.")
@@ -2429,32 +2411,29 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
             }
         }
         if (n > 1 || varias) linhas.forEachIndexed { i, (v, l, a) -> // v483 -- à vista: a linha 1/1 já está no resumo
-            Column(Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${i + 1}/$n", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
-                    if (n > 1) {
-                        androidx.compose.foundation.text.BasicTextField(
-                            value = v,
-                            onValueChange = { novo -> vctos[i] = novo },
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface),
-                            modifier = Modifier.width(96.dp).drawBehindLinha(borda),
-                        )
-                    } else {
-                        Text(v, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Text(brl(r2(valores[i] + a)), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+            // v585 (mockup aprovado, item 10) -- cada parcela é um bloco, com o nome e o ícone em cima de cada campo.
+            com.bragro.mobile.ui.domain.BlocoInterno(modifier = Modifier.padding(top = 10.dp), espaco = 12.dp) {
+                com.bragro.mobile.ui.domain.TituloBloco(if (n > 1) "Parcela ${i + 1} de $n" else "À vista", tamanho = 14f) {
+                    Text(brl(r2(valores[i] + a)), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
-                if (contrato) {
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Valor", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(56.dp))
-                        CampoReais(valoresTxt[i] ?: java.text.NumberFormat.getNumberInstance(br).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }.format(valorPadrao), { valoresTxt[i] = it }, Modifier.weight(1f), rotuloAcess = "Valor da parcela ${i + 1}")
+                if (n > 1) {
+                    var escolher by remember { mutableStateOf(false) }
+                    com.bragro.mobile.ui.theme.NomeAoLado("Vencimento") {
+                        OutlinedTextField(
+                            value = v, onValueChange = { novo -> vctos[i] = novo }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            trailingIcon = {
+                                IconButton(onClick = { escolher = true }) { Icon(Icons.Outlined.CalendarMonth, contentDescription = "Escolher data", tint = MaterialTheme.colorScheme.primary) }
+                            },
+                        )
                     }
+                    if (escolher) CalendarioApp(v, onFechar = { escolher = false }, onEscolher = { vctos[i] = it }, nome = "Vencimento")
+                } else LinhaValor("Vencimento", v)
+                if (contrato) com.bragro.mobile.ui.theme.NomeAoLado("Valor") {
+                    CampoReais(valoresTxt[i] ?: java.text.NumberFormat.getNumberInstance(br).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }.format(valorPadrao), { valoresTxt[i] = it }, Modifier.fillMaxWidth(), rotuloAcess = "Valor da parcela ${i + 1}")
                 }
                 // v481 (mockup aprovado) -- juros ou desconto DESTA parcela: + | − e o valor.
-                if (n > 1 && !semJuros) {
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (n > 1 && !semJuros) com.bragro.mobile.ui.theme.NomeAoLado("Juros ou desconto") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         SinalMini(sinalP[i] ?: 1) { sinalP[i] = it }
                         Spacer(Modifier.width(8.dp))
                         CampoReais(jurosP[i] ?: "", { jurosP[i] = it }, Modifier.weight(1f), rotuloAcess = "Juros ou desconto da parcela ${i + 1}", sinal = if ((sinalP[i] ?: 1) < 0) -1 else 1)
