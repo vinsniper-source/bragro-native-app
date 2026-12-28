@@ -49,13 +49,8 @@ import com.bragro.mobile.ui.domain.corAtencao
 /** Cores dos avisos, iguais às da plataforma (fundo, letra/ícone). */
 @Composable
 fun corAviso(tipo: String): Pair<Color, Color> {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return when (tipo) {
-        "alerta" -> if (dark) Color(0xFF35241A) to Color(0xFFF0A05A) else Color(0xFFFDEEE1) to Color(0xFFA34F0D)
-        "mural" -> if (dark) Color(0xFF1B2A3C) to Color(0xFF8FB8EA) else Color(0xFFE7F0FB) to Color(0xFF2D5F9A)
-        "monitor", "clima" -> if (dark) Color(0xFF1C2E24) to Color(0xFF7FC79C) else Color(0xFFE8F4ED) to Color(0xFF2E6B4A)
-        else -> if (dark) Color(0xFF322C17) to Color(0xFFE3C65A) else Color(0xFFFBF5DC) to Color(0xFF806200) // notificação / lembrete
-    }
+    // v587 (paleta aprovada) -- alerta laranja, mural azul, clima verde, lembrete amarelo.
+    return com.bragro.mobile.ui.theme.paletaTom(when (tipo) { "alerta" -> 2; "mural" -> 3; "monitor", "clima" -> 0; else -> 1 }).let { it.fundo to it.texto }
 }
 
 /** Caixa colorida de um aviso: ícone, título, texto e hora. */

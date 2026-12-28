@@ -41,7 +41,7 @@ fun SituacaoTexto(texto: String, tom: Int, icone: ImageVector = if (tom == 0) Ic
 fun OpcaoBloco(titulo: String, sub: String, escolhida: Boolean, onClick: () -> Unit) {
     val verde = MaterialTheme.colorScheme.primary
     Row(
-        Modifier.fillMaxWidth().then(campo3d(tom = if (escolhida) 0 else -1)).clickable(role = Role.RadioButton, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().then(campo3d(tomPedido = if (escolhida) 0 else -1)).clickable(role = Role.RadioButton, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -56,7 +56,7 @@ fun OpcaoBloco(titulo: String, sub: String, escolhida: Boolean, onClick: () -> U
 @Composable
 fun CampoAutomatico(nome: String, valor: String, modifier: Modifier = Modifier) {
     val verde = MaterialTheme.colorScheme.primary
-    Row(modifier.then(campo3d(tom = 0)).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.then(campo3d(tomPedido = 0)).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalRotuloCampo provides true) { Text(nome, fontSize = 11.5.sp, lineHeight = 14.sp, color = verde, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Text(valor, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = verde)
@@ -72,7 +72,7 @@ fun AbasBloco(abas: List<Pair<ImageVector, String>>, escolhida: Int, onSelect: (
         abas.forEachIndexed { i, (icone, nome) ->
             val cor = if (i == escolhida) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             Row(
-                Modifier.weight(1f).then(campo3d(tom = if (i == escolhida) 0 else -1)).clickable(role = Role.Tab) { onSelect(i) }.heightIn(min = 44.dp).padding(horizontal = 8.dp),
+                Modifier.weight(1f).then(campo3d(tomPedido = if (i == escolhida) 0 else -1)).clickable(role = Role.Tab) { onSelect(i) }.heightIn(min = 44.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
             ) {
                 IconeNegrito(icone, contentDescription = null, tint = cor, size = 18.dp)

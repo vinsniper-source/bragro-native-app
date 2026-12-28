@@ -482,7 +482,7 @@ fun FinanceiroItensInlineSection(
                     // v485 (mockup aprovado) -- rótulo à esquerda e o valor à direita, na mesma linha.
                     Row(
                         // v492 (pendência 8) -- nome à esquerda, valor à direita, relevo verde com ✓.
-                        Modifier.weight(1f).height(38.dp).then(com.bragro.mobile.ui.theme.campo3d(tom = 0)).padding(horizontal = 12.dp),
+                        Modifier.weight(1f).height(38.dp).then(com.bragro.mobile.ui.theme.campo3d(tomPedido = 0)).padding(horizontal = 12.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -527,7 +527,7 @@ fun FinanceiroItensInlineSection(
         // v488 (mockup A1 aprovado) -- Total da nota numa faixa verde apagada.
         val (corTot, _) = com.bragro.mobile.ui.theme.corTomCampo(0)
         Row(
-            Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.campo3d(tom = 0)).padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.campo3d(tomPedido = 0)).padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             Text("Total da nota", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = corTot, modifier = Modifier.weight(1f))

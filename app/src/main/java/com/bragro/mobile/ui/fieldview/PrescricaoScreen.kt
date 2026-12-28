@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -188,30 +189,8 @@ class PrescricaoViewModel(app: Application) : AndroidViewModel(app) {
 private fun corPorTaxa(taxa: Double?, minTaxa: Double, maxTaxa: Double): Int {
     if (taxa == null || !taxa.isFinite() || maxTaxa <= minTaxa) return android.graphics.Color.parseColor("#94a3b8")
     val t = max(0.0, min(1.0, (taxa - minTaxa) / (maxTaxa - minTaxa)))
-    val hue = (120 - t * 92).toFloat() // v1.6.5 -- verde .. amarelo .. laranja (sem vermelho)
-    // android.graphics.Color só tem HSVToColor (value=brilho), o site usa
-    // hsl(hue,70%,45%) (lightness) -- converte manualmente pra não
-    // distorcer as cores usando os mesmos números num espaço diferente.
-    return hslToRgb(hue, 0.70f, 0.45f)
-}
-
-private fun hslToRgb(hueDeg: Float, saturation: Float, lightness: Float): Int {
-    val c = (1 - kotlin.math.abs(2 * lightness - 1)) * saturation
-    val hPrime = (hueDeg % 360) / 60f
-    val x = c * (1 - kotlin.math.abs(hPrime % 2 - 1))
-    val (r1, g1, b1) = when {
-        hPrime < 1 -> Triple(c, x, 0f)
-        hPrime < 2 -> Triple(x, c, 0f)
-        hPrime < 3 -> Triple(0f, c, x)
-        hPrime < 4 -> Triple(0f, x, c)
-        hPrime < 5 -> Triple(x, 0f, c)
-        else -> Triple(c, 0f, x)
-    }
-    val m = lightness - c / 2
-    val r = ((r1 + m) * 255).roundToInt().coerceIn(0, 255)
-    val g = ((g1 + m) * 255).roundToInt().coerceIn(0, 255)
-    val b = ((b1 + m) * 255).roundToInt().coerceIn(0, 255)
-    return android.graphics.Color.rgb(r, g, b)
+    // v587 (mockup aprovado, item 11) -- três cores, as mesmas da legenda: pouco, médio e muito.
+    return android.graphics.Color.parseColor(if (t < 1.0 / 3) "#7FC78F" else if (t < 2.0 / 3) "#EBD35C" else "#E8995A")
 }
 
 /** Cada Feature do FeatureCollection vira um polígono (anel externo,
@@ -464,11 +443,21 @@ private fun PrescricaoCard(
             val dados = listOf("Produto" to p.produto, "Safra" to p.safra, "Cultura" to p.cultura).mapNotNull { (n, v) -> v?.takeIf { it.isNotBlank() }?.let { n to com.bragro.mobile.ui.domain.exibirTexto(it) } }
             if (dados.isNotEmpty()) com.bragro.mobile.ui.domain.GradeValores(dados, colunas = 3, emBlocos = true)
             if (expandido) {
+                com.bragro.mobile.ui.domain.TituloBloco("Quanto aplicar em cada parte", tamanho = 14f)
                 PrescricaoMap(p)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0.0 to "pouco", 0.5 to "médio", 1.0 to "muito").forEach { (t, r) ->
-                        androidx.compose.foundation.layout.Box(Modifier.size(11.dp).background(androidx.compose.ui.graphics.Color(corPorTaxa(t, 0.0, 1.0)), androidx.compose.foundation.shape.RoundedCornerShape(3.dp)))
-                        Text(r, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 8.dp))
+                val taxas = remember(p.id) { parseFeatures(p.geojson).mapNotNull { it.second } }
+                val menor = p.taxaMin ?: taxas.minOrNull() ?: 0.0; val maior = p.taxaMax ?: taxas.maxOrNull() ?: 0.0
+                fun parte(v: Double) = if (maior <= menor) 0 else ((v - menor) / (maior - menor)).let { if (it < 1.0 / 3) 0 else if (it < 2.0 / 3) 1 else 2 }
+                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Pouco", "Médio", "Muito").forEachIndexed { k, r ->
+                        val grupo = taxas.filter { parte(it) == k }
+                        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { com.bragro.mobile.ui.domain.BlocoInterno(Modifier.fillMaxHeight(), recuo = 9.dp, espaco = 2.dp, tom = -1) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                androidx.compose.foundation.layout.Box(Modifier.size(12.dp).background(androidx.compose.ui.graphics.Color(corPorTaxa(k / 2.0, 0.0, 1.0)), androidx.compose.foundation.shape.RoundedCornerShape(3.dp)))
+                                Text(r, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            }
+                            Text(if (grupo.isEmpty()) "—" else if (grupo.min() == grupo.max()) "${curto(grupo.min())} $un" else "${curto(grupo.min())} a ${curto(grupo.max())} $un", fontSize = 12.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } }
                     }
                 }
             }
@@ -476,9 +465,7 @@ private fun PrescricaoCard(
                 listOf("Mínima" to curto(p.taxaMin), "Média" to curto(p.taxaMedia), "Máxima" to curto(p.taxaMax)),
                 colunas = 3, emBlocos = true,
             ) { n, _ -> when (n) { "Mínima" -> MaterialTheme.colorScheme.primary; "Máxima" -> com.bragro.mobile.ui.domain.corAtencao(); else -> androidx.compose.ui.graphics.Color.Unspecified } }
-            val porHa = Regex("/ ?ha", RegexOption.IGNORE_CASE)
-            val nomeUn = when (un.replace(porHa, "").trim().lowercase()) { "kg" -> "Quilos"; "l" -> "Litros"; "g" -> "Gramas"; "t", "ton" -> "Toneladas"; "sementes", "sem" -> "Sementes"; "sc", "sacas" -> "Sacas"; "plantas" -> "Plantas"; "" -> "Quanto"; else -> un.replace(porHa, "").trim() }
-            Text(if (nomeUn == "Quanto") "Quanto aplicar em cada parte do talhão" else "$nomeUn por hectare em cada parte do talhão", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Cada quadrado é uma parte do talhão. O número é a dose da máquina naquele lugar.", fontSize = 12.5.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -519,17 +506,21 @@ private fun PrescricaoMap(p: PrescricaoData) {
                 // 0x8C000000 excede Int.MAX_VALUE como literal (Kotlin o
                 // trata como Long) -- .toInt() reinterpreta os mesmos 32
                 // bits como Int (com sinal), igual Java faria implicitamente.
-                polygon.setFillColor((cor and 0x00FFFFFF) or 0x8C000000.toInt())
+                polygon.setFillColor((cor and 0x00FFFFFF) or 0xD9000000.toInt())
                 mv.overlays.add(polygon)
                 // v582 -- a taxa escrita no meio de cada parte.
                 if (taxa != null && points.isNotEmpty() && zonas.size <= 40) mv.overlays.add(object : org.osmdroid.views.overlay.Overlay() {
                     private val centro = GeoPoint(points.map { it.latitude }.average(), points.map { it.longitude }.average())
-                    private val tinta = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; textSize = 13f * mv.resources.displayMetrics.scaledDensity; isFakeBoldText = true; color = android.graphics.Color.WHITE; setShadowLayer(4f, 0f, 0f, android.graphics.Color.BLACK) }
+                    private val tinta = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; textSize = 13f * mv.resources.displayMetrics.scaledDensity; isFakeBoldText = true; color = android.graphics.Color.parseColor("#1E293B") }
+                    private val tintaUn = android.graphics.Paint(tinta).apply { textSize = 10f * mv.resources.displayMetrics.scaledDensity; isFakeBoldText = false }
                     private val ponto = android.graphics.Point()
                     override fun draw(c: android.graphics.Canvas, m: MapView, sombra: Boolean) {
                         if (sombra) return
                         m.projection.toPixels(centro, ponto)
                         c.drawText(if (taxa >= 10_000) "%,.0f mil".format(java.util.Locale("pt", "BR"), taxa / 1000) else "%,.0f".format(java.util.Locale("pt", "BR"), taxa), ponto.x.toFloat(), ponto.y.toFloat(), tinta)
+                        // v587 -- a unidade embaixo do número, quando o quadrado aparece grande o bastante.
+                        val unidade = p.unidadeTaxa?.trim().orEmpty()
+                        if (unidade.isNotBlank() && zonas.size <= 24) c.drawText(unidade, ponto.x.toFloat(), ponto.y + tintaUn.textSize * 1.25f, tintaUn)
                     }
                 })
                 allPoints.addAll(points)

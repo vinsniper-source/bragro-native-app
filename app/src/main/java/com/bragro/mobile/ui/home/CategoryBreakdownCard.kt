@@ -56,13 +56,13 @@ internal fun BlocosCategorias(itens: List<Pair<String, Double>>, modifier: Modif
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 par.forEach { (i, item) ->
                     Box(Modifier.weight(1f)) {
-                        com.bragro.mobile.ui.domain.BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp, espaco = 3.dp) {
+                        com.bragro.mobile.ui.domain.BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp, espaco = 3.dp, tom = -1) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(9.dp).clip(CircleShape).background(CORES_CATEGORIA[i % CORES_CATEGORIA.size]))
                                 Spacer(Modifier.width(7.dp))
                                 Text(com.bragro.mobile.ui.domain.exibirTexto(item.first), fontSize = 12.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(valorCurto(item.second), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(valorCurto(item.second), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.align(Alignment.End))
                         }
                     }
                 }

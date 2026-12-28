@@ -104,8 +104,9 @@ class PainelDonoViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-private val Laranja = Color(0xFFD9822B)
-private val Amarelo = Color(0xFFC9A000)
+// v587 -- cores da paleta aprovada.
+private val Laranja: Color @Composable get() = com.bragro.mobile.ui.domain.corStatus(2)
+private val Amarelo: Color @Composable get() = com.bragro.mobile.ui.domain.corStatus(1)
 
 /** v283 -- ok = verde, warn = amarelo, bad = laranja (sem vermelho). */
 @Composable
@@ -164,11 +165,11 @@ private fun SeloIcone(texto: String, cor: Color, ok: Boolean, info: String = tex
 }
 
 @Composable
-private fun Bloco(titulo: String, direita: (@Composable () -> Unit)? = null, conteudo: @Composable () -> Unit) {
+private fun Bloco(titulo: String, direita: (@Composable () -> Unit)? = null, jaAberto: Boolean = false, conteudo: @Composable () -> Unit) {
     com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
         // v275 (mockup v330) -- margem interna: nada encostado na borda.
         // v289 (mockup v377) -- todo bloco começa recolhido: título e resumo à direita; tocar abre/fecha.
-        var aberto by androidx.compose.runtime.saveable.rememberSaveable(titulo.substringBefore(" (")) { androidx.compose.runtime.mutableStateOf(false) }
+        var aberto by androidx.compose.runtime.saveable.rememberSaveable(titulo.substringBefore(" (")) { androidx.compose.runtime.mutableStateOf(jaAberto) }
         androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { aberto = !aberto }.padding(vertical = 2.dp)) {
                 Text(titulo, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -181,14 +182,6 @@ private fun Bloco(titulo: String, direita: (@Composable () -> Unit)? = null, con
                 conteudo()
             }
         }
-    }
-}
-
-@Composable
-private fun Numero(rotulo: String, valor: String, modifier: Modifier) {
-    Column(modifier = modifier.padding(vertical = 4.dp)) {
-        Text(rotulo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(valor, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -300,23 +293,36 @@ private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewMode
             fun n(k: String) = dados[k]?.jsonPrimitive?.intOrNull ?: 0
             val bancoNoAr = dados["bancoNoAr"]?.jsonPrimitive?.booleanOrNull == true
             item {
-                Bloco("Versão no ar", direita = { Selo("no ar", true) }) {
-                    Text(s("versao") ?: "—", style = MaterialTheme.typography.bodySmall)
-                    s("versaoMensagem")?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                Bloco("Versão no ar", direita = { Selo("no ar", true) }, jaAberto = true) {
+                    // v587 (mockup aprovado, item 3) -- versão e código numa linha só.
+                    com.bragro.mobile.ui.domain.BlocoInterno(recuo = 10.dp, tom = -1) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(s("versaoMensagem")?.lineSequence()?.firstOrNull()?.trim()?.ifBlank { null } ?: "BRAgro", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text(s("versao") ?: "—", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        }
+                    }
                 }
             }
             item {
-                Bloco("Resumo", direita = { Text("${n("clientesEmTeste")} em teste", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }) {
-                    androidx.compose.foundation.layout.Column { // v289 (mockup v377) -- virou bloco recolhível
+                Bloco("Resumo", direita = { Text("${n("clientesEmTeste")} em teste", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }, jaAberto = true) {
                     val backup = s("ultimoBackup")?.let { com.bragro.mobile.ui.seguranca.formatIsoPublico(it) } ?: "—"
-                    Row { Numero("Clientes pagantes", n("clientesPagantes").toString(), Modifier.weight(1f)); Numero("Em teste", n("clientesEmTeste").toString(), Modifier.weight(1f)); Numero("Faturas em aberto", n("faturasEmAberto").toString(), Modifier.weight(1f)) }
-                    HorizontalDivider()
-                    Row { Numero("Banco", if (bancoNoAr) "no ar" else "fora", Modifier.weight(1f)); Numero("Último backup", backup, Modifier.weight(1f)); Numero("Robôs (7 dias)", n("robos7Dias").toString(), Modifier.weight(1f)) }
-                    // v283 (mockup v355 item 8) -- tamanho do banco, backups guardados e pendências.
-                    HorizontalDivider()
                     val bytes = dados["bancoBytes"]?.jsonPrimitive?.doubleOrNull
-                    Row { Numero("Tamanho do banco", bytes?.let { tamanho(it) } ?: "—", Modifier.weight(1f)); Numero("Backups guardados", n("backupsGuardados").toString(), Modifier.weight(1f)); Numero("Pendências", n("pendencias").toString(), Modifier.weight(1f)) }
-                    }
+                    com.bragro.mobile.ui.domain.GradeValores(
+                        listOf(
+                            "Clientes pagantes" to n("clientesPagantes").toString(), "Em teste" to n("clientesEmTeste").toString(),
+                            "Faturas em aberto" to n("faturasEmAberto").toString(), "Pendências" to n("pendencias").toString(),
+                            "Banco" to if (bancoNoAr) "No ar" else "Fora do ar", "Robôs (7 dias)" to n("robos7Dias").toString(),
+                            "Tamanho do banco" to (bytes?.let { tamanho(it) } ?: "—"), "Backups guardados" to n("backupsGuardados").toString(),
+                            "Último backup" to backup,
+                        ),
+                        cor = { nome, v ->
+                            when (nome) {
+                                "Banco" -> com.bragro.mobile.ui.domain.corStatus(if (bancoNoAr) 0 else 2)
+                                "Faturas em aberto", "Pendências" -> com.bragro.mobile.ui.domain.corStatus(if (v == "0") 0 else 2)
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                        },
+                    )
                 }
             }
             fun lista(k: String) = (dados[k] as? kotlinx.serialization.json.JsonArray) ?: kotlinx.serialization.json.JsonArray(emptyList())
@@ -428,11 +434,11 @@ private fun PainelDonoConteudo(onBack: () -> Unit, viewModel: PainelDonoViewMode
             item {
                 Bloco("App Android", direita = { Text(app?.t("versao")?.ifBlank { null } ?: "—", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }) {
                     if (app == null) Text("Nenhuma versão publicada.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    else Row {
-                        Numero("Versão", app.t("versao").ifBlank { "—" }, Modifier.weight(1f))
-                        Numero("Publicado", com.bragro.mobile.ui.seguranca.formatIsoPublico(app.t("publicadoEm")), Modifier.weight(1f))
-                        Numero("Tamanho", app["tamanhoBytes"]?.jsonPrimitive?.doubleOrNull?.let { tamanho(it) } ?: "—", Modifier.weight(1f))
-                    }
+                    else com.bragro.mobile.ui.domain.GradeValores(listOf(
+                        "Versão" to app.t("versao").ifBlank { "—" },
+                        "Tamanho" to (app["tamanhoBytes"]?.jsonPrimitive?.doubleOrNull?.let { tamanho(it) } ?: "—"),
+                        "Publicado" to com.bragro.mobile.ui.seguranca.formatIsoPublico(app.t("publicadoEm")),
+                    ))
                 }
             }
             val clientes = dados["clientes"]?.jsonArray ?: kotlinx.serialization.json.JsonArray(emptyList())

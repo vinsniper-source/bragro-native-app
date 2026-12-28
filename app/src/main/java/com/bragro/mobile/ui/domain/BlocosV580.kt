@@ -52,8 +52,8 @@ import androidx.compose.ui.unit.sp
 
 /** Bloco interno em relevo (dentro de outro bloco). */
 @Composable
-fun BlocoInterno(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, espaco: Dp = 8.dp, recuo: Dp = 12.dp, conteudo: @Composable ColumnScope.() -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalInsideCard provides true) {
+fun BlocoInterno(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, espaco: Dp = 8.dp, recuo: Dp = 12.dp, tom: Int? = null, conteudo: @Composable ColumnScope.() -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalInsideCard provides true, com.bragro.mobile.ui.theme.LocalTomBloco provides tom) {
         com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().then(modifier), shape = RoundedCornerShape(9.dp)) {
             Column(
                 Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable { onClick() } else Modifier).padding(horizontal = recuo, vertical = 10.dp),
@@ -69,12 +69,19 @@ fun BlocoInterno(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, e
 @Composable
 fun corDoValor(nome: String, valor: String): Color = tomDoValor(nome, valor)?.let { corStatus(it) } ?: Color.Unspecified
 
+/** v587 -- tom (0 verde, 1 amarelo, 2 laranja) da cor de um valor, para pintar o bloco dele. */
+@Composable
+fun tomDaCor(cor: Color): Int? = when (cor) { Color.Unspecified -> null; corStatus(0) -> 0; corStatus(1) -> 1; corStatus(2) -> 2; else -> null }
+
 /** Nome pequeno em cima, valor em negrito embaixo. */
 @Composable
 fun NomeValor(nome: String, valor: String, modifier: Modifier = Modifier, cor: Color = Color.Unspecified, centro: Boolean = false) {
+    // v587 (mockup aprovado, itens 3 e 9) -- número e dinheiro à direita, texto e data à esquerda; o nome nunca é cortado.
+    val direita = !centro && com.bragro.mobile.ui.theme.valorADireita(valor, comUnidade = true)
+    val corV = cor.takeOrElse { corDoValor(nome, valor) }
     Column(modifier, horizontalAlignment = if (centro) Alignment.CenterHorizontally else Alignment.Start, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        com.bragro.mobile.ui.i18n.Text(nome, fontSize = 11.5.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(semQuebra(valor), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = cor.takeOrElse { corDoValor(nome, valor).takeOrElse { MaterialTheme.colorScheme.onSurface } }, textAlign = if (centro) TextAlign.Center else TextAlign.Start)
+        com.bragro.mobile.ui.i18n.Text(nome, fontSize = 11.5.sp, lineHeight = 14.sp, color = if (tomDaCor(corV) != null) corV else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = if (centro) TextAlign.Center else TextAlign.Start)
+        Text(semQuebra(valor), modifier = Modifier.fillMaxWidth(), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = corV.takeOrElse { MaterialTheme.colorScheme.onSurface }, textAlign = if (centro) TextAlign.Center else if (direita) TextAlign.End else TextAlign.Start)
     }
 }
 
@@ -116,7 +123,7 @@ fun GradeValores(pares: List<Pair<String, String>>, colunas: Int = 2, emBlocos: 
                     val (n, v) = par
                     val corV = cor(n, v).let { if (it == Color.Unspecified && pos == destaque) corStatus(0) else it }
                     if (emBlocos) Box(Modifier.weight(1f)) {
-                        BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 9.dp) { NomeValor(n, v, Modifier.fillMaxWidth(), corV, centro) }
+                        BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 9.dp, tom = tomDaCor(corV.takeOrElse { corDoValor(n, v) }) ?: -1) { NomeValor(n, v, Modifier.fillMaxWidth(), corV, centro) }
                     } else NomeValor(n, v, Modifier.weight(1f), corV, centro)
                 }
             }
@@ -127,7 +134,7 @@ fun GradeValores(pares: List<Pair<String, String>>, colunas: Int = 2, emBlocos: 
 /** v586 -- um item em bloco próprio: nome e quantidade à esquerda, valor à direita. */
 @Composable
 fun BlocoLinha(titulo: String, detalhe: String?, valor: String, cor: Color = Color.Unspecified, onClick: (() -> Unit)? = null) {
-    BlocoInterno(onClick = onClick, recuo = 10.dp) {
+    BlocoInterno(onClick = onClick, recuo = 10.dp, tom = tomDaCor(cor) ?: -1) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(titulo, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
@@ -195,12 +202,12 @@ fun MaisElevado(modifier: Modifier = Modifier) {
 
 /** Botão em bloco 3D verde claro (ícone + nome centralizados). */
 @Composable
-fun BotaoBloco(texto: String, icone: ImageVector?, modifier: Modifier = Modifier, enabled: Boolean = true, destaque: Boolean = true, cor: Color = Color.Unspecified, onClick: () -> Unit) {
+fun BotaoBloco(texto: String, icone: ImageVector?, modifier: Modifier = Modifier, enabled: Boolean = true, destaque: Boolean = true, cor: Color = Color.Unspecified, azul: Boolean = false, onClick: () -> Unit) {
     val forma = RoundedCornerShape(10.dp)
-    val (corT, fundo) = if (destaque) com.bragro.mobile.ui.theme.corEscolhido() else MaterialTheme.colorScheme.onSurface to com.bragro.mobile.ui.theme.blocoCor()
+    val (corT, fundo) = if (azul) com.bragro.mobile.ui.theme.paletaTom(3).let { it.texto to it.fundo } else if (destaque) com.bragro.mobile.ui.theme.corEscolhido() else MaterialTheme.colorScheme.onSurface to com.bragro.mobile.ui.theme.blocoCor()
     val c = (if (cor == Color.Unspecified) corT else cor).copy(alpha = if (enabled) 1f else 0.5f)
     Row(
-        modifier.fillMaxWidth().heightIn(min = 44.dp).then(com.bragro.mobile.ui.theme.haloBloco(forma, if (destaque) 0 else -1)).clip(forma).background(fundo)
+        modifier.fillMaxWidth().heightIn(min = 44.dp).then(com.bragro.mobile.ui.theme.haloBloco(forma, if (azul) 3 else if (destaque) 0 else -1)).clip(forma).background(fundo)
             .clickable(enabled = enabled) { onClick() }.padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {

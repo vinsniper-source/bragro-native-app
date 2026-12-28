@@ -656,7 +656,7 @@ fun DomainProgressCell(colLabel: String, info: DomainProgressInfo) {
 @Composable
 fun progressGreen(): androidx.compose.ui.graphics.Color {
     val cs = MaterialTheme.colorScheme
-    return if (cs.background.luminance() < 0.5f) androidx.compose.ui.graphics.Color(0xFF2F6B4A) else cs.primary
+    return cs.primary // v587
 }
 
 
@@ -664,14 +664,7 @@ fun progressGreen(): androidx.compose.ui.graphics.Color {
  * (pendente/atenção leve), 2 laranja (falta/atenção), outro = neutro (preto/branco). */
 @Composable
 fun corStatus(tom: Int): Color {
-    val cs = MaterialTheme.colorScheme
-    val dark = cs.background.luminance() < 0.5f
-    return when (tom) {
-        0 -> cs.primary
-        1 -> if (dark) Color(0xFFE2C35A) else Color(0xFFB8860B)
-        2 -> if (dark) Color(0xFFF0A05A) else Color(0xFFD9822B)
-        else -> cs.onSurface
-    }
+    return if (tom in 0..3 && tom != 3) com.bragro.mobile.ui.theme.paletaTom(tom).texto else MaterialTheme.colorScheme.onSurface // v587
 }
 
 /** v491 (plataforma v536) -- ícone de status: ✓ em círculo verde, relógio amarelo,

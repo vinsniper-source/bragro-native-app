@@ -7,6 +7,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.MaterialTheme
@@ -42,16 +43,15 @@ fun MenuSuspenso(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    val view = LocalView.current
-    val bloco = LocalCorMenu.current?.takeIf { it.first === view }?.second
-    val cor = corFixa ?: bloco ?: if (view is DialogWindowProvider) cs.surfaceContainerHigh else cs.background
+    // v587 (mockup aprovado, item 15) -- toda lista na cor do bloco (branca no claro, azul bem escuro no escuro).
+    val cor = blocoCor()
     MaterialTheme(colorScheme = cs.copy(surfaceContainer = cor), shapes = MaterialTheme.shapes.copy(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp))) {
         androidx.compose.material3.DropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismissRequest,
             // v197 -- a cor vai direto no fundo da lista (o container do
             // DropdownMenu continuava cinza em alguns aparelhos).
-            modifier = modifier.background(cor),
+            modifier = modifier.background(cor).border(1.dp, cs.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
             offset = offset,
             properties = properties,
             content = content,
@@ -62,8 +62,7 @@ fun MenuSuspenso(
 /** v1.6.29 (mockup v132e) -- menus da barra de baixo e do cabeçalho: branco no modo claro, preto no escuro. */
 @Composable
 fun corMenuBarra(): androidx.compose.ui.graphics.Color =
-    // v194 -- no claro, branco gelo (cor da barra inferior).
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) androidx.compose.ui.graphics.Color.Black else MaterialTheme.colorScheme.background
+    blocoCor() // v587
 
 
 /**

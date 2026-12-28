@@ -18,9 +18,36 @@ object ParcelasCalc {
     fun periodoParcelas(p: String): Pair<Int, Int> {
         val s = java.text.Normalizer.normalize(p, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").uppercase().trim()
         if (s.isEmpty() || s.startsWith("A VISTA") || s.startsWith("__")) return 0 to 1 // v419 -- "__vazio__" = à vista
+        if (diasDoPeriodo(p) > 0) return 0 to 1 // v587 -- "60 DIAS": uma parcela só, contada em dias
         val meses = MESES_PERIODO.entries.firstOrNull { s.startsWith(it.key) }?.value ?: 1
         val n = Regex("(\\d+)\\s*X\\b").find(s)?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(1) ?: 1
         return meses to n
+    }
+
+    /** v587 (mockup aprovado, item 2) -- "30 DIAS" -> 30; qualquer outro período -> 0. */
+    fun diasDoPeriodo(p: String): Int = Regex("^(\\d{1,3})\\s*DIAS?\\b").find(p.trim().uppercase())?.groupValues?.get(1)?.toIntOrNull() ?: 0
+
+    /** v587 -- vencimentos pelo período: em dias (30, 60, 90…) ou em meses. */
+    fun vencimentosDoPeriodo(base: LocalDate, periodo: String): List<LocalDate> {
+        val dias = diasDoPeriodo(periodo)
+        if (dias > 0) {
+            val d = base.plusDays(dias.toLong())
+            return listOf(when (d.dayOfWeek) { DayOfWeek.SATURDAY -> d.plusDays(2); DayOfWeek.SUNDAY -> d.plusDays(1); else -> d })
+        }
+        val (meses, n) = periodoParcelas(periodo)
+        return vencimentos(base, meses, n)
+    }
+
+    private val ORDEM_PERIODO = listOf("MENSAL", "BIMESTRAL", "TRIMESTRAL", "QUADRIMESTRAL", "SEMESTRAL", "ANUAL", "SAFRA")
+
+    /** v587 -- ordem da lista: À vista, 30 a 180 dias, Mensal 1x, 2x, 3x…, Bimestral… Safra; o resto no fim. */
+    fun ordemPeriodo(p: String): Int {
+        val s = java.text.Normalizer.normalize(p, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").uppercase().trim()
+        if (s.startsWith("A VISTA")) return 0
+        diasDoPeriodo(s).let { if (it > 0) return it }
+        val i = ORDEM_PERIODO.indexOfFirst { s.startsWith(it) }
+        if (i < 0) return 90_000
+        return (i + 1) * 1000 + (Regex("(\\d+)\\s*X\\b").find(s)?.groupValues?.get(1)?.toIntOrNull()?.coerceAtMost(999) ?: 0)
     }
 
     /** "1.234,56" / "1234.56" / "R$ 10" -> número. Vazio -> 0. */

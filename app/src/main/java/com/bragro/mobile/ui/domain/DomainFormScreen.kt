@@ -46,7 +46,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
 import com.bragro.mobile.ui.theme.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -198,7 +197,7 @@ class DomainFormViewModel(app: Application) : AndroidViewModel(app) {
     fun addQuickCreatedLookup(category: String, value: String) {
         val current = lookupsByCategory.value[category].orEmpty()
         if (current.any { it.value == value }) return
-        val updated = (current + LookupEntity(category, value, value, current.size)).sortedBy { it.label }
+        val updated = (current + LookupEntity(category, value, value, current.size)).sortedBy { it.label }.let { l -> if (category == "periodos_pagamento") l.sortedBy { ParcelasCalc.ordemPeriodo(it.value) } else l }
         lookupsByCategory.value = lookupsByCategory.value + (category to updated)
     }
 
@@ -593,6 +592,7 @@ class DomainFormViewModel(app: Application) : AndroidViewModel(app) {
             return farms.value.sortedBy { it.name }.map { LookupEntity("locais", it.name, it.name, 0) }
         }
         val todas = effectiveLookupCategory(col)?.let { lookups[it] } ?: return null
+        if (col.key == "periodo") return todas.sortedBy { ParcelasCalc.ordemPeriodo(it.value) } // v587 -- À vista, 30 dias, 60 dias… Mensal 1x, 2x…
         return filtrarSugeridas(col, todas)
     }
 
@@ -1523,7 +1523,7 @@ internal fun CampoReais(valor: String, onChange: (String) -> Unit, modifier: Mod
             .semantics { contentDescription = rotuloAcess }
             .onFocusChanged { foco = it.isFocused; if (!it.isFocused && valor.isNotEmpty()) onChange(finalizeMoneyMask(valor)) }
             .heightIn(min = 38.dp)
-            .then(com.bragro.mobile.ui.theme.campo3d(tom = when (sinal) { -1 -> 0; 1 -> 2; else -> -1 }, foco = foco))
+            .then(com.bragro.mobile.ui.theme.campo3d(tomPedido = when (sinal) { -1 -> 0; 1 -> 2; else -> -1 }, foco = foco))
             .padding(horizontal = 10.dp, vertical = 7.dp),
         decorationBox = { inner ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2193,7 +2193,7 @@ private fun ehFazendaApp(l: String) = ParcelasCalc.ehFazenda(l)
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<String>, porItem: Boolean = false, onPorItem: (Boolean) -> Unit = {}, comItens: Boolean = false, totalItens: Double? = null, fazendasItens: Map<String, Double> = emptyMap()) {
-    val (meses, n) = periodoParcelas(viewModel.fields["periodo"].orEmpty())
+    val (_, n) = periodoParcelas(viewModel.fields["periodo"].orEmpty())
     val semJuros = viewModel.opBanco() && viewModel.jurosSeparado
     // v481 -- começa no sinal do que já estava salvo (desconto continua desconto).
     var sinal by remember { mutableStateOf(if (numeroBr(viewModel.fields["ajuste"]) < 0) -1 else 1) }
@@ -2244,7 +2244,9 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
     val valores = (0 until n).map { i -> if (contrato && valoresTxt[i] != null) numeroBr(valoresTxt[i]) else valorPadrao }
     val ajustes = if (n > 1) (0 until n).map { i -> if (semJuros) 0.0 else ajusteDa(i) } else distribuirAjusteApp(ajusteParcelas, n, modo)
     val difContrato = if (contrato) ParcelasCalc.diferencaContrato(bruto, valores) else 0.0
-    val vencCalc = ParcelasCalc.vencimentos(base, meses, n)
+    val vencCalc = ParcelasCalc.vencimentosDoPeriodo(base, viewModel.fields["periodo"].orEmpty())
+    val diasPeriodo = ParcelasCalc.diasDoPeriodo(viewModel.fields["periodo"].orEmpty())
+    val nomeAvista = if (diasPeriodo > 0) "$diasPeriodo dias" else "À vista"
     val linhas = (0 until n).map { i ->
         val calc = vencCalc[i]
         Triple(vctos[i] ?: calc.format(fmt), if (porParcela && !comItens) (locaisP[i] ?: localPadrao) else "", ajustes[i])
@@ -2311,7 +2313,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                 Spacer(Modifier.weight(1f))
                 val v0 = linhas.firstOrNull()
                 Text(
-                    if (n > 1) "Parcelado · ${n}x" else "À vista · ${brl(r2((valores.firstOrNull() ?: 0.0) + (v0?.third ?: 0.0)))}",
+                    if (n > 1) "Parcelado · ${n}x" else "$nomeAvista · ${brl(r2((valores.firstOrNull() ?: 0.0) + (v0?.third ?: 0.0)))}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -2346,7 +2348,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
             if (fazSel == "mesma") {
                 val (corF, _) = com.bragro.mobile.ui.theme.corTomCampo(0)
                 Row(
-                    Modifier.fillMaxWidth().height(40.dp).then(com.bragro.mobile.ui.theme.campo3d(tom = 0)).padding(horizontal = 12.dp),
+                    Modifier.fillMaxWidth().height(40.dp).then(com.bragro.mobile.ui.theme.campo3d(tomPedido = 0)).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalRotuloCampo provides true) { Text("Fazenda", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = corF) }
@@ -2401,7 +2403,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                     var abrir by remember { mutableStateOf(false) }
                     Box {
                         IconButton(onClick = { abrir = true }, modifier = Modifier.size(34.dp)) { IconeNegrito(Icons.Outlined.AddCircleOutline, contentDescription = "Adicionar fazenda ao rateio", tint = MaterialTheme.colorScheme.primary, size = 20.dp) }
-                        DropdownMenu(expanded = abrir, onDismissRequest = { abrir = false }) {
+                        com.bragro.mobile.ui.theme.MenuSuspenso(expanded = abrir, onDismissRequest = { abrir = false }) {
                             fora.forEach { f ->
                                 com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(f.name, true)) }, onClick = { escolhidas.add(f.name); abrir = false })
                             }
@@ -2413,7 +2415,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
         if (n > 1 || varias) linhas.forEachIndexed { i, (v, l, a) -> // v483 -- à vista: a linha 1/1 já está no resumo
             // v585 (mockup aprovado, item 10) -- cada parcela é um bloco, com o nome e o ícone em cima de cada campo.
             com.bragro.mobile.ui.domain.BlocoInterno(modifier = Modifier.padding(top = 10.dp), espaco = 12.dp) {
-                com.bragro.mobile.ui.domain.TituloBloco(if (n > 1) "Parcela ${i + 1} de $n" else "À vista", tamanho = 14f) {
+                com.bragro.mobile.ui.domain.TituloBloco(if (n > 1) "Parcela ${i + 1} de $n" else nomeAvista, tamanho = 14f) {
                     Text(brl(r2(valores[i] + a)), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
                 if (n > 1) {
@@ -2461,7 +2463,7 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                             color = if (l.isNotBlank() && l != localPadrao) com.bragro.mobile.ui.domain.corAtencao() else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.clickable { aberto = true }.drawBehindLinha(borda).padding(end = 18.dp),
                         )
-                        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
+                        com.bragro.mobile.ui.theme.MenuSuspenso(expanded = aberto, onDismissRequest = { aberto = false }) {
                             // v422 -- por parcela só entram fazendas (sítio, rancho...): rateio direto.
                             locais.filter { ehFazendaApp(it) }.forEach { f ->
                                 com.bragro.mobile.ui.theme.DropdownMenuItem(text = { Text(com.bragro.mobile.ui.domain.exibirTexto(f, true)) }, onClick = { locaisP[i] = f; aberto = false })
@@ -2558,7 +2560,7 @@ private fun JurosParcelaEdicao(viewModel: DomainFormViewModel) {
         }
         if (pago) {
             val (cor, _) = if (inicial == 0.0) MaterialTheme.colorScheme.onSurfaceVariant to com.bragro.mobile.ui.theme.fundoCampo(false) else com.bragro.mobile.ui.theme.corTomCampo(if (inicial > 0) 2 else 0)
-            Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).then(com.bragro.mobile.ui.theme.campo3d(tom = if (inicial == 0.0) -1 else if (inicial > 0) 2 else 0)).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).then(com.bragro.mobile.ui.theme.campo3d(tomPedido = if (inicial == 0.0) -1 else if (inicial > 0) 2 else 0)).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (inicial < 0) "− R$" else if (inicial > 0) "+ R$" else "R$", color = cor, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
                 Text(fmt2.format(kotlin.math.abs(inicial)), color = cor)

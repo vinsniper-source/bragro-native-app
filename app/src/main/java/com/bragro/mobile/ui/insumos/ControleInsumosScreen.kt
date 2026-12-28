@@ -164,7 +164,7 @@ private fun StatusPill(status: String) {
     val nome = INSUMO_STATUS_LABEL[status] ?: status
     val (icone, cor) = when (INSUMO_STATUS_TONE[status] ?: InsumoTone.NEUTRAL) {
         InsumoTone.GOOD -> Icons.Outlined.CheckCircle to MaterialTheme.colorScheme.primary
-        InsumoTone.WARN -> com.bragro.mobile.ui.domain.IconesVazados.RadioButtonChecked to Color(0xFFB8860B)
+        InsumoTone.WARN -> com.bragro.mobile.ui.domain.IconesVazados.RadioButtonChecked to com.bragro.mobile.ui.domain.corStatus(1)
         InsumoTone.BAD -> Icons.Outlined.WarningAmber to com.bragro.mobile.ui.domain.corAtencao()
         InsumoTone.NEUTRAL -> Icons.Outlined.LocalShipping to MaterialTheme.colorScheme.onSurfaceVariant
     }

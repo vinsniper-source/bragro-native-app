@@ -453,20 +453,22 @@ private fun RawRecordFields(obj: JsonObject, ocultar: Set<String> = emptySet()) 
     val visiveis = itens.filter { (k, _, v) ->
         k !in ocultar && !(k in RAW_ZERO_OCULTO && (v.filter { it.isDigit() }.trimStart('0').isEmpty()))
     }
-    val longos = visiveis.filter { it.first in RAW_LONG_KEYS || (it.first != "status" && it.third.length > 40) }
-    val curtos = visiveis.filter { it !in longos }
-    com.bragro.mobile.ui.domain.CamposDuasColunas(
-        itens = curtos,
-        texto = { "${it.second}: ${it.third}" },
-    ) { (k, label, valor) ->
-        if (k == "status") {
-            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-                Text("$label: ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                StatusBadge(valor)
+    // v587 (mockup aprovado, item 10) -- cada informação no seu bloco.
+    com.bragro.mobile.ui.domain.GradeValores(
+        visiveis.map { (_, label, valor) -> label to valor },
+        cor = { nome, v ->
+            when {
+                nome == RAW_FIELD_LABELS["status"] || nome == "Status" -> when (com.bragro.mobile.ui.domain.statusTone(v)) {
+                    com.bragro.mobile.ui.domain.Tone.GOOD -> com.bragro.mobile.ui.domain.corStatus(0)
+                    com.bragro.mobile.ui.domain.Tone.WARN -> com.bragro.mobile.ui.domain.corStatus(1)
+                    com.bragro.mobile.ui.domain.Tone.BAD -> com.bragro.mobile.ui.domain.corStatus(2)
+                    null -> MaterialTheme.colorScheme.onSurface
+                }
+                nome == RAW_FIELD_LABELS["realizado"] -> com.bragro.mobile.ui.domain.corStatus(0)
+                else -> com.bragro.mobile.ui.domain.corDoValor(nome, v).let { if (it == androidx.compose.ui.graphics.Color.Unspecified) MaterialTheme.colorScheme.onSurface else it }
             }
-        } else com.bragro.mobile.ui.domain.RotuloValorLinha(label, valor, Modifier.padding(vertical = 2.dp))
-    }
-    longos.forEach { com.bragro.mobile.ui.domain.RotuloValorLinha(it.second, it.third, Modifier.padding(vertical = 2.dp)) }
+        },
+    )
 }
 
 /** v1.6.5 -- campos que somem do bloco quando estão zerados. */
@@ -778,9 +780,10 @@ private fun TalhaoStatusList(rows: List<JsonObject>, ordem: androidx.compose.run
                             listOfNotNull(c("talhao")?.let { "Talhão $it" } ?: "Talhão", c("os")?.let { "O.S. $it" }).joinToString(" · ")
                         }
                         Text(tit, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        (rows[i]["status"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let { StatusBadge(it); Spacer(Modifier.width(6.dp)) }
                         com.bragro.mobile.ui.domain.CantoL(open)
                     }
-                    if (open) RawRecordFields(rows[i])
+                    if (open) { Spacer(Modifier.height(10.dp)); RawRecordFields(rows[i], ocultar = setOf("status", "talhao", "os")) }
                 }
             }
         }
@@ -838,7 +841,7 @@ private fun MaquinaStatusList(rows: List<JsonObject>, ordem: androidx.compose.ru
                         }
                         com.bragro.mobile.ui.domain.CantoL(open)
                     }
-                    if (open) RawRecordFields(rows[i], ocultar = setOf("frota", "os", "operacao"))
+                    if (open) { Spacer(Modifier.height(10.dp)); RawRecordFields(rows[i], ocultar = setOf("frota", "os", "operacao")) }
                 }
             }
         }
@@ -1653,29 +1656,30 @@ private fun NdviLista(
     val br = java.util.Locale("pt", "BR")
     fun n2(v: Double) = String.format(br, "%.2f", v)
     fun dataBr(d: String) = if (d.length >= 10) "${d.substring(8, 10)}/${d.substring(5, 7)}" else d
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // v278 (mockup v335) -- avisos foram para o ⓘ do título da janela.
         boundaries.forEach { b ->
-            androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
             val cultura = culturaDoTalhao(b.talhao)
-            val titulo = "Talhão ${b.talhao}" + (cultura?.let { " · $it" } ?: "")
+            val titulo = "Talhão ${b.talhao}" + (cultura?.let { " · ${com.bragro.mobile.ui.domain.exibirTexto(it)}" } ?: "")
+            // v587 (mockup aprovado, item 6) -- cada talhão num bloco.
             if (!temContorno(b)) {
-                Text(titulo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                Text("Importe o KML ou desenhe para calcular.", style = MaterialTheme.typography.labelSmall, color = muted)
+                com.bragro.mobile.ui.domain.BlocoInterno(tom = -1, espaco = 3.dp) {
+                    com.bragro.mobile.ui.domain.TituloBloco(titulo, tamanho = 14f) { com.bragro.mobile.ui.domain.SituacaoTexto("Falta o mapa", 1) }
+                    Text("Importe o KML ou desenhe para calcular.", style = MaterialTheme.typography.labelSmall, color = muted)
+                }
                 return@forEach
             }
             val st = estados[b.id]
             val a = st?.atual
             when {
-                st == null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(titulo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Text("calculando…", style = MaterialTheme.typography.labelSmall, color = muted)
+                st == null -> com.bragro.mobile.ui.domain.BlocoInterno(tom = -1) {
+                    com.bragro.mobile.ui.domain.TituloBloco(titulo, tamanho = 14f) { Text("calculando…", style = MaterialTheme.typography.labelSmall, color = muted) }
                 }
-                a == null -> {
-                    Text(titulo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                a == null -> com.bragro.mobile.ui.domain.BlocoInterno(tom = -1, espaco = 3.dp) {
+                    com.bragro.mobile.ui.domain.TituloBloco(titulo, tamanho = 14f)
                     Text(st.erro ?: "Não foi possível calcular agora.", style = MaterialTheme.typography.labelSmall, color = laranja)
                 }
-                else -> {
+                else -> com.bragro.mobile.ui.domain.BlocoInterno {
                     val fx = when { a.media < 0.2 -> 0; a.media < 0.4 -> 1; a.media < 0.6 -> 2; a.media < 0.8 -> 3; else -> 4 }
                     Row(verticalAlignment = Alignment.Top) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -1717,13 +1721,11 @@ private fun NdviLista(
                             if (p > 0) Box(Modifier.weight(p.toFloat()).fillMaxHeight().background(CORES_NDVI.getOrNull(i)?.first ?: muted))
                         }
                     }
-                    Row(modifier = Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            a.faixasPct.mapIndexed { i, p -> "$p% ${CURTO_NDVI.getOrElse(i) { "" }}" }.joinToString(" · "),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = muted,
-                        )
-                    }
+                    val maior = a.faixasPct.indices.maxByOrNull { a.faixasPct[it] } ?: 0
+                    com.bragro.mobile.ui.domain.GradeValores(
+                        a.faixasPct.mapIndexed { i, p -> CURTO_NDVI.getOrElse(i) { "" }.replaceFirstChar { it.uppercase() } to "$p%" },
+                        cor = { nome, _ -> if (nome.equals(CURTO_NDVI.getOrNull(maior), true)) com.bragro.mobile.ui.domain.corStatus(if (maior >= 3) 0 else if (maior == 2) 1 else 2) else MaterialTheme.colorScheme.onSurface },
+                    )
                 }
             }
         }

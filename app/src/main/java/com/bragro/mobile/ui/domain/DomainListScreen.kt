@@ -2874,6 +2874,20 @@ private fun situacaoSemStatus(domainId: String, r: Map<String, String?>): Pair<S
 }
 
 /** v580 -- um campo: nome pequeno em cima, valor em negrito embaixo; situação em ícone (tocar mostra o texto). */
+/** v587 (paleta aprovada) -- cor do bloco de cada informação, pela situação ou pelo valor. */
+@Composable
+private fun tomDaCelula(col: com.bragro.mobile.data.model.ColumnConfig, record: Map<String, String?>, domainId: String, destaque: Boolean): Int {
+    val v = record[col.key].orEmpty()
+    if (isStatusLikeColumn(col.key) || (domainId == "inventario" && col.key == "estado"))
+        return when (statusTone(displayValueFor(col.key, v, col.type))) { Tone.GOOD -> 0; Tone.WARN -> 1; Tone.BAD -> 2; null -> -1 }
+    if (isVencidoCampo(col.key, v, record["status"])) return 2
+    if (prazoResolvido(col.key, record["status"])) return -1
+    tomDoCampo(col, record, domainId)?.let { return it }
+    if (destaque) return 0
+    val (nome, un) = nomeEUnidade(col)
+    return tomDaCor(corDoValor(nome, textoDoCampo(col, v, un))) ?: -1
+}
+
 @Composable
 private fun CampoRegistro(col: com.bragro.mobile.data.model.ColumnConfig, record: Map<String, String?>, domainId: String, modifier: Modifier = Modifier, destaque: Boolean = false) {
     val v = record[col.key].orEmpty()
@@ -2954,11 +2968,11 @@ private fun CartaoRegistro(
         curtos.chunked(2).forEach { par ->
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 par.forEach { c ->
-                    Box(Modifier.weight(1f)) { BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth(), destaque == c.key) } }
+                    Box(Modifier.weight(1f)) { BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp, tom = tomDaCelula(c, record, domainId, destaque == c.key)) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth(), destaque == c.key) } }
                 }
             }
         }
-        longos.forEach { c -> BlocoInterno(recuo = 10.dp) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth()) } }
+        longos.forEach { c -> BlocoInterno(recuo = 10.dp, tom = tomDaCelula(c, record, domainId, false)) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth()) } }
         val orcamento = if (planejamento && aberto) record["statusOrcamento"]?.takeIf { it.isNotBlank() } else null
         if (barras.isNotEmpty() || orcamento != null) {
             val conteudoBarras: @Composable () -> Unit = {
@@ -2983,8 +2997,8 @@ private fun CartaoRegistro(
 @Composable
 private fun CampoVer(col: com.bragro.mobile.data.model.ColumnConfig, record: Map<String, String?>, domainId: String, modifier: Modifier = Modifier) {
     val progresso = domainProgressCellInfo(domainId, col.key, record)
-    if (progresso != null) { BlocoInterno(modifier, recuo = 10.dp) { DomainProgressCell(col.label, progresso) }; return }
-    if (!col.computed) { BlocoInterno(modifier, recuo = 10.dp) { CampoRegistro(col, record, domainId, Modifier.fillMaxWidth()) }; return }
+    if (progresso != null) { BlocoInterno(modifier, recuo = 10.dp, tom = -1) { DomainProgressCell(col.label, progresso) }; return }
+    if (!col.computed) { BlocoInterno(modifier, recuo = 10.dp, tom = tomDaCelula(col, record, domainId, false)) { CampoRegistro(col, record, domainId, Modifier.fillMaxWidth()) }; return }
     val forma = RoundedCornerShape(9.dp)
     Row(
         modifier.then(com.bragro.mobile.ui.theme.haloBloco(forma, 0)).background(com.bragro.mobile.ui.theme.corTomOpaco(0).second, forma).padding(horizontal = 10.dp, vertical = 10.dp),

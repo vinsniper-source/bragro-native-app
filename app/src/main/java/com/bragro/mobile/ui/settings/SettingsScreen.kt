@@ -748,9 +748,8 @@ private fun NotificacoesCard(
                 CheckboxRow("Clima (INMET, geada e pulverização)", clima) { clima = it }
                 CheckboxRow("Sino no app", channelPush) { channelPush = it }
             }
-            val azul = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF5BB8EC) else Color(0xFF1C86C4)
-            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 16.dp) {
-                CheckboxRow("Telegram", channelTelegram, cor = azul, icone = Icons.Outlined.Send) { channelTelegram = it }
+            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 16.dp) { com.bragro.mobile.ui.theme.GrupoAzul {
+                CheckboxRow("Telegram", channelTelegram) { channelTelegram = it }
                 OutlinedTextField(
                     value = telegramBotToken, onValueChange = { telegramBotToken = it },
                     label = { Text("Bot Token") }, visualTransformation = PasswordVisualTransformation(),
@@ -760,10 +759,10 @@ private fun NotificacoesCard(
                     value = telegramChatId, onValueChange = { telegramChatId = it },
                     label = { Text("Chat ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = appFieldColors(),
                 )
-                com.bragro.mobile.ui.domain.BotaoBloco(if (testingChannel == "telegram") "Enviando..." else "Enviar teste (Telegram)", Icons.Outlined.Send, enabled = testingChannel == null, destaque = false, cor = azul) {
+                com.bragro.mobile.ui.domain.BotaoBloco(if (testingChannel == "telegram") "Enviando..." else "Enviar teste (Telegram)", Icons.Outlined.Send, enabled = testingChannel == null, destaque = false, azul = true) {
                     testingChannel = "telegram"; onSendTest("telegram") { msg, _ -> testingChannel = null; testResult = msg }
                 }
-            }
+            } }
             com.bragro.mobile.ui.domain.BlocoInterno(espaco = 16.dp) {
                 CheckboxRow("WhatsApp", channelWhatsapp) { channelWhatsapp = it }
                 OutlinedTextField(

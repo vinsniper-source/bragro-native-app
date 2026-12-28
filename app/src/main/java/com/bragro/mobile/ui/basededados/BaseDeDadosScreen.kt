@@ -1144,7 +1144,9 @@ private fun SectorCard(
             if (values == null || values.isEmpty()) {
                 Text("Nenhum valor. Digite e toque em +", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            values?.forEach { vEl ->
+            // v587 -- Período na ordem de pagamento, não por letra.
+            val emOrdem = if (category == "periodos_pagamento") values?.sortedBy { com.bragro.mobile.ui.domain.ParcelasCalc.ordemPeriodo(it.jsonObject["value"]?.jsonPrimitive?.contentOrNull.orEmpty()) } else values
+            emOrdem?.forEach { vEl ->
                 val v = vEl.jsonObject
                 val id = v["id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
                 val valorReal = v["value"]?.jsonPrimitive?.contentOrNull ?: ""
@@ -1155,7 +1157,7 @@ private fun SectorCard(
                 // a miniatura se ALGUÉM já anexou manualmente daqui pra
                 // frente (ver uploadLookupFoto no ViewModel).
                 val fotoUrl = v["fotoUrl"]?.jsonPrimitive?.contentOrNull
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                com.bragro.mobile.ui.domain.BlocoInterno(Modifier.padding(top = 8.dp), recuo = 10.dp, tom = -1) { Row(verticalAlignment = Alignment.CenterVertically) { // v587 -- cada cadastro no seu bloco
                     if (temFoto && !fotoUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = fotoUrl,
@@ -1183,14 +1185,14 @@ private fun SectorCard(
                     }
                     if (false) Switch(checked = ativo, onCheckedChange = { onToggle(id, it) }, enabled = !busy, colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary, checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)))
                     IconButton(onClick = { excluindo = id to vLabel }, enabled = !busy) { Icon(Icons.Outlined.Delete, contentDescription = "Excluir", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(24.dp)) }
-                }
+                } }
             }
             if (category == "locais") {
                 val jaListados = remember(values) {
                     values?.mapNotNull { it.jsonObject["label"]?.jsonPrimitive?.contentOrNull?.trim()?.uppercase() }?.toSet() ?: emptySet()
                 }
                 val disponiveis = farmNames.filter { it.trim().uppercase() !in jaListados }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
+                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp)) {
                     SearchableDropdownField(
                         value = newValue,
                         label = if (disponiveis.isEmpty()) "Todas as fazendas já estão na lista" else "Selecione a fazenda",
@@ -1200,17 +1202,36 @@ private fun SectorCard(
                         emptyOptionLabel = null,
                     )
                     Spacer(Modifier.width(8.dp))
-                    IconButton(onClick = { if (newValue.isNotBlank()) { onAddValue(category, newValue.trim()); newValue = "" } }, enabled = !busy && newValue.isNotBlank()) { Icon(Icons.Outlined.AddCircleOutline, contentDescription = "Incluir", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) } // v288 (mockup v370) -- "+" virou ícone verde
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentEnforcement provides false) { IconButton(modifier = Modifier.size(38.dp), onClick = { if (newValue.isNotBlank()) { onAddValue(category, newValue.trim()); newValue = "" } }, enabled = !busy && newValue.isNotBlank()) { Icon(Icons.Outlined.AddCircleOutline, contentDescription = "Incluir", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) } } // v587 -- ⊕ na linha do campo
                 }
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
-                    OutlinedTextField(value = newValue, onValueChange = { newValue = it }, label = { Text("Novo valor") }, modifier = Modifier.weight(1f), singleLine = true, colors = appFieldColors())
+                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp)) {
+                    OutlinedTextField(value = newValue, onValueChange = { newValue = it }, label = { Text(novoNome(cat["label"]?.jsonPrimitive?.contentOrNull ?: "")) }, placeholder = { Text("Digite o nome") }, modifier = Modifier.weight(1f), singleLine = true, colors = appFieldColors())
                     Spacer(Modifier.width(8.dp))
-                    IconButton(onClick = { if (newValue.isNotBlank()) { onAddValue(category, newValue.trim()); newValue = "" } }, enabled = !busy && newValue.isNotBlank()) { Icon(Icons.Outlined.AddCircleOutline, contentDescription = "Incluir", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) } // v288 (mockup v370) -- "+" virou ícone verde
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentEnforcement provides false) { IconButton(modifier = Modifier.size(38.dp), onClick = { if (newValue.isNotBlank()) { onAddValue(category, newValue.trim()); newValue = "" } }, enabled = !busy && newValue.isNotBlank()) { Icon(Icons.Outlined.AddCircleOutline, contentDescription = "Incluir", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) } } // v587 -- ⊕ na linha do campo
                 }
             }
         }
     }
+}
+
+/** v587 (mockup aprovado, item 8) -- "Culturas" -> "Nova cultura"; "Locais" -> "Novo local". */
+internal fun novoNome(lista: String): String {
+    val p = lista.trim().lowercase().substringBefore(' ')
+    if (p.isBlank()) return "Novo valor"
+    val um = when {
+        p.endsWith("ões") || p.endsWith("ães") -> p.dropLast(3) + "ão"
+        p.endsWith("ais") -> p.dropLast(2) + "l"
+        p.endsWith("eis") && !p.endsWith("íveis") -> p.dropLast(3) + "el"
+        p.endsWith("veis") -> p.dropLast(3) + "el"
+        p.endsWith("ns") -> p.dropLast(2) + "m"
+        p.endsWith("res") || p.endsWith("zes") -> p.dropLast(2)
+        p.endsWith("s") && !p.endsWith("ss") && !p.endsWith("us") -> p.dropLast(1)
+        else -> p
+    }
+    val feminino = um.endsWith("a") && um !in setOf("sistema", "clima", "programa", "problema") || um.endsWith("dade") || um.endsWith("gem") ||
+        um.endsWith("ção") || um.endsWith("são") || um in setOf("função", "espécie", "fase", "marca", "raça", "forma")
+    return (if (feminino) "Nova " else "Novo ") + um
 }
 
 /** v51 -- item da lista suspensa aberto na janela do lápis. */

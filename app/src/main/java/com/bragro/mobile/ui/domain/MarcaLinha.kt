@@ -38,7 +38,7 @@ private val NOMES_CURTOS = mapOf(
 fun MarcaLinha(nome: String, marcado: Boolean, onMudar: (Boolean) -> Unit, modifier: Modifier = Modifier, dica: String? = null) {
     val cs = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth().then(campo3d(tom = if (marcado) 0 else -1)).clickable(role = Role.Checkbox, onClickLabel = if (marcado) "Desmarcar" else "Marcar") { onMudar(!marcado) }
+        modifier.fillMaxWidth().then(campo3d(tomPedido = if (marcado) 0 else -1)).clickable(role = Role.Checkbox, onClickLabel = if (marcado) "Desmarcar" else "Marcar") { onMudar(!marcado) }
             .heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

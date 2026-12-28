@@ -359,7 +359,9 @@ private fun ConteudoJanelaIntegracao(
             else Icon(Icons.Outlined.LinkOff, contentDescription = "Desconectar", tint = com.bragro.mobile.ui.domain.corAtencao())
         }
     }
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    // v587 (mockup aprovado, item 6) -- sem título próprio (Conta própria de satélite), tudo fica num bloco só.
+    val envolver: @Composable (@Composable () -> Unit) -> Unit = { dentro -> if (janela.titulo == null) BlocoInterno(espaco = 16.dp) { dentro() } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) { dentro() } }
+    envolver {
         if (janela.titulo != null) {
             androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
                 com.bragro.mobile.ui.domain.TituloJanela(janela.titulo, onFechar = janela.onFechar, dica = dica, acoes = acoes)
@@ -372,7 +374,8 @@ private fun ConteudoJanelaIntegracao(
             situacao == "ERRO_CREDENCIAL" -> "Erro de credencial · ${integration?.provedor ?: ""}" to com.bragro.mobile.ui.domain.corAtencao()
             else -> "Pendente · ${integration?.provedor ?: ""}" to MaterialTheme.colorScheme.onSurfaceVariant
         }
-        BlocoInterno(espaco = 4.dp) {
+        val situacaoBloco: @Composable (@Composable () -> Unit) -> Unit = { dentro -> if (janela.titulo == null) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { dentro() } else BlocoInterno(espaco = 4.dp) { dentro() } }
+        situacaoBloco {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 IconeNegrito(IconesVazados.OfflineBolt, contentDescription = null, tint = cor, size = 18.dp)
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {

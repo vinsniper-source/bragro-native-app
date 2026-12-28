@@ -208,6 +208,7 @@ class AuthRepository(private val context: Context) {
     suspend fun logout() {
         tokenStore.clear()
         db.sessionDao().clear()
+        com.bragro.mobile.data.CacheTela.limpar(context) // v587
         // Listas suspensas e fazendas NAO sao apagadas no logout: o login
         // offline (OfflineVault) precisa delas pra reabrir o app sem
         // internet. O proximo login online reescreve ambas (bootstrap) e,

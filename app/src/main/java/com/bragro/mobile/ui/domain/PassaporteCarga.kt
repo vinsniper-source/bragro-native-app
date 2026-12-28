@@ -166,7 +166,9 @@ fun PassaporteJanela(romaneioId: String, onFechar: () -> Unit, onMudou: () -> Un
     var versao by remember { mutableStateOf(0) }
     var trocando by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(romaneioId, versao) {
-        repo.run("passaporte_ver", id = romaneioId).onSuccess { dados = it as? JsonObject; erro = null }.onFailure { erro = it.message ?: "Não foi possível abrir esta carga." }
+        // v587 (mockup aprovado, item 5) -- abre com o que já estava guardado e atualiza por trás.
+        if (dados == null) dados = withContext(Dispatchers.IO) { com.bragro.mobile.data.CacheTela.ler(context, "passaporte_$romaneioId") } as? JsonObject
+        repo.run("passaporte_ver", id = romaneioId).onSuccess { dados = it as? JsonObject; erro = null; withContext(Dispatchers.IO) { com.bragro.mobile.data.CacheTela.guardar(context, "passaporte_$romaneioId", it) } }.onFailure { erro = it.message ?: "Não foi possível abrir esta carga." }
     }
     fun aviso(t: String) = android.widget.Toast.makeText(context, t, android.widget.Toast.LENGTH_LONG).show()
     fun gravar(acao: suspend () -> Result<JsonElement?>) {
@@ -224,7 +226,7 @@ fun PassaporteJanela(romaneioId: String, onFechar: () -> Unit, onMudou: () -> Un
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (p == null) Text(erro ?: "Juntando os dados da carga…", fontSize = 14.sp)
+                if (p == null) { if (erro != null) Text(erro!!, fontSize = 14.sp) else CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(24.dp).size(24.dp), strokeWidth = 2.dp) }
                 else {
                     TituloBloco(listOf("Romaneio ${p["romaneio"].t()}", p["cultura"].t()).filter { it.isNotBlank() }.joinToString(" · ")) { SituacaoTexto(if (faltam == 0) "Completo" else if (faltam == 1) "Falta 1" else "Faltam $faltam", if (faltam == 0) 0 else 1) }
                     MapaCarga(p)
@@ -295,42 +297,60 @@ fun PassaporteJanela(romaneioId: String, onFechar: () -> Unit, onMudou: () -> Un
 fun PassaporteScreen() {
     val context = LocalContext.current
     val repo = remember { ExtrasRepository(context) }
-    var cargas by remember { mutableStateOf<List<JsonObject>?>(null) }
+    fun emLista(e: JsonElement?) = (e as? JsonArray)?.mapNotNull { x -> x as? JsonObject }
+    var cargas by remember { mutableStateOf(emLista(com.bragro.mobile.data.CacheTela.ler(context, "passaporte_lista"))) }
     var erro by remember { mutableStateOf<String?>(null) }
     var versao by remember { mutableStateOf(0) }
     var aberta by remember { mutableStateOf<String?>(null) }
     var soFalta by remember { mutableStateOf(false) }
     val ordem = rememberOrdem("passaporte", padrao = true)
     LaunchedEffect(versao) {
-        repo.run("passaporte_lista").onSuccess { cargas = (it as? JsonArray)?.mapNotNull { x -> x as? JsonObject }.orEmpty(); erro = null }.onFailure { erro = it.message ?: "Sem conexão." }
+        repo.run("passaporte_lista").onSuccess { cargas = emLista(it).orEmpty(); erro = null; withContext(Dispatchers.IO) { com.bragro.mobile.data.CacheTela.guardar(context, "passaporte_lista", it) } }.onFailure { erro = it.message ?: "Sem conexão." }
     }
     Scaffold(
         topBar = {
             TopoBarra(
                 navigationIcon = { BackNavButton() },
-                title = { Text("Passaporte da carga", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) },
-                actions = { IconesTopo(this) { AtalhoTopo(Icons.Outlined.FactCheck, "Só o que falta", ativo = soFalta) { soFalta = !soFalta } } },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Passaporte da carga", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        com.bragro.mobile.ui.theme.DicaInfo("CAR e comprovante da área são cadastrados uma vez por fazenda e valem para todas as cargas dela.")
+                    }
+                },
             )
         },
     ) { margem ->
-        val lista = cargas?.filter { !soFalta || (it["prontos"].t().toIntOrNull() ?: 0) < (it["total"].t().toIntOrNull() ?: 7) }?.porData(ordem.value) { it["dataIso"].t() }
+        fun incompleta(c: JsonObject) = (c["prontos"].t().toIntOrNull() ?: 0) < (c["total"].t().toIntOrNull() ?: 7)
+        val lista = cargas?.filter { !soFalta || incompleta(it) }?.porData(ordem.value) { it["dataIso"].t() }
         LazyColumn(Modifier.fillMaxSize().padding(margem), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // v587 (mockup aprovado, item 4) -- o ícone do topo virou dois botões com a quantidade.
+            if (!cargas.isNullOrEmpty()) item {
+                OpcoesPadrao(
+                    listOf(OpcaoPadrao("todas", "Todas · ${cargas!!.size}"), OpcaoPadrao("falta", "Só o que falta · ${cargas!!.count { incompleta(it) }}")),
+                    selecionada = if (soFalta) "falta" else "todas",
+                ) { soFalta = it == "falta" }
+            }
             when {
-                lista == null -> item { Text(erro ?: "Juntando os dados das cargas…", fontSize = 14.sp) }
+                lista == null -> item { if (erro != null) Text(erro!!, fontSize = 14.sp) else Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) } }
                 lista.isEmpty() -> item { Text(if (cargas.isNullOrEmpty()) "Nenhum romaneio lançado." else "Todas as cargas estão completas.", fontSize = 14.sp) }
                 else -> items(lista, key = { it["id"].t() }) { c -> ComSeta(c === lista.first(), ordem) {
                     val prontos = c["prontos"].t().toIntOrNull() ?: 0; val total = c["total"].t().toIntOrNull() ?: 7; val falta = total - prontos
                     Card(Modifier.fillMaxWidth().clickable { aberta = c["id"].t() }) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             TituloBloco("Romaneio ${c["romaneio"].t()}") { SituacaoTexto(if (falta == 0) "Completo" else if (falta == 1) "Falta 1" else "Faltam $falta", if (falta == 0) 0 else 1) }
-                            Text(c["subtitulo"].t(), fontSize = 13.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             val corProntos = corStatus(if (falta == 0) 0 else 1)
-                            GradeValores(listOf("Peso" to kg(c["pesoKg"].t()), "Placa" to c["placa"].t().ifBlank { "—" }, "Saída" to c["data"].t(), "Prontos" to "$prontos de $total"), emBlocos = true, espaco = 10.dp, cor = { n, _ -> if (n == "Prontos") corProntos else Color.Unspecified })
+                            // Cultura, fazenda e talhões vêm separados do servidor novo; do antigo vêm juntos em "subtitulo".
+                            val separado = c.containsKey("cultura")
+                            GradeValores(listOfNotNull(
+                                if (separado) "Cultura" to c["cultura"].t().ifBlank { "—" } else "Carga" to c["subtitulo"].t().ifBlank { "—" },
+                                if (separado) "Fazenda" to c["fazenda"].t().ifBlank { "—" } else null,
+                                "Peso" to kg(c["pesoKg"].t()), "Placa" to c["placa"].t().ifBlank { "—" }, "Saída" to c["data"].t(), "Prontos" to "$prontos de $total",
+                                if (separado && c["talhoes"].t().isNotBlank()) "Talhões" to c["talhoes"].t() else null,
+                            ), emBlocos = true, espaco = 10.dp, cor = { n, _ -> if (n == "Prontos") corProntos else if (n == "Peso") corStatus(0) else MaterialTheme.colorScheme.onSurface })
                         }
                     }
                 } }
             }
-            item { CaixaAviso("monitor", Icons.Outlined.Info, "CAR e comprovante da área são cadastrados uma vez por fazenda e valem para todas as cargas dela.", forte = false) }
         }
     }
     aberta?.let { id -> PassaporteJanela(id, onFechar = { aberta = null }, onMudou = { versao++ }) }

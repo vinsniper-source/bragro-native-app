@@ -363,10 +363,10 @@ fun ValorUmaLinha(texto: String, cor: Color, maxSp: Float = 14.5f, minSp: Float 
 
 /** Verde (bom) / laranja (atenção) -- nada vermelho. */
 @Composable
-fun corSucesso(): Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF6FBF7F) else Color(0xFF2E7D32)
+fun corSucesso(): Color = corStatus(0) // v587
 
 @Composable
-fun corAtencao(): Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFFE5A35A) else BrOrange
+fun corAtencao(): Color = corStatus(2)
 
 /** Cor da barra conforme o progresso (corProgresso da plataforma): até 33% laranja, até 66% âmbar, até 99% verde-claro, 100% verde. */
 @Composable
@@ -412,7 +412,7 @@ fun BlocoComFaixa(
 @Composable
 fun AbasEncaixadas(titulos: List<String>, selecionada: Int, avisos: List<Int> = emptyList(), onSelect: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    val amarelo = if (cs.background.luminance() < 0.5f) com.bragro.mobile.ui.theme.BrYellow else Color(0xFFB8860B)
+    val amarelo = corStatus(1)
     // v1.6.9 (mockup v110b, item 2) -- sem faixa nem moldura: traços
     // verticais curtos e centralizados entre as abas; a aba ativa fica em
     // verde negrito; linha horizontal centralizada (sem encostar nas

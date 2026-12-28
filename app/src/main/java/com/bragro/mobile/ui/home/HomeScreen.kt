@@ -2007,7 +2007,7 @@ fun HomeScreen(
                 // v139 -- fazenda sem localização: avisa de onde é a previsão.
                 data.climaSemLocalizacao?.let { sem ->
                     bloco("clima-aviso") {
-                        val laranja = androidx.compose.ui.graphics.Color(0xFFD9822B)
+                        val laranja = corAtencaoHome()
                         androidx.compose.material3.Surface(
                             onClick = onOpenBaseDeDados,
                             color = laranja.copy(alpha = 0.12f),
@@ -3003,7 +3003,7 @@ private fun ActivityMonitorCard(events: List<ActivityEventData>, onOpenDomain: (
                                 } else {
                                     val cor = when (q.tom) {
                                         "ok" -> MaterialTheme.colorScheme.primary
-                                        "aviso" -> androidx.compose.ui.graphics.Color(0xFFC2611F)
+                                        "aviso" -> corAtencaoHome()
                                         else -> MaterialTheme.colorScheme.onSurface
                                     }
                                     Text(q.texto, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = cor, textAlign = androidx.compose.ui.text.style.TextAlign.End)
@@ -3518,7 +3518,7 @@ private fun MiniCardHeaderWithRefresh(
 @Composable
 private fun ClimaResumo(clima: com.bragro.mobile.data.model.WeatherData, onClick: () -> Unit, aberto: Boolean = false) {
     val cs = MaterialTheme.colorScheme
-    val laranja = androidx.compose.ui.graphics.Color(0xFFD97706)
+    val laranja = corAtencaoHome()
     val br = java.util.Locale("pt", "BR")
     androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.haloBloco(MaterialTheme.shapes.medium)), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = com.bragro.mobile.ui.theme.blocoCor()), elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = com.bragro.mobile.ui.theme.sombraBloco()), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
         // v285 (mockup v359b) -- Clima minimalista: título e aviso numa linha, temperatura
@@ -3583,7 +3583,7 @@ private fun ClimaResumo(clima: com.bragro.mobile.data.model.WeatherData, onClick
 @Composable
 private fun CotacoesResumo(com: com.bragro.mobile.data.model.CommodityQuotesData, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    val laranja = androidx.compose.ui.graphics.Color(0xFFD97706)
+    val laranja = corAtencaoHome()
     val br = java.util.Locale("pt", "BR")
     androidx.compose.material3.Card(onClick = onClick, modifier = Modifier.fillMaxWidth().then(haloBlocoTema()), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = blocoCorTema()), elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = sombraBlocoTema()), border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent)) { // v275 (mockup v330) -- bloco recolhido com borda
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -4339,83 +4339,12 @@ private fun CotacoesPecuariaCard(livestock: com.bragro.mobile.data.model.Livesto
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Row(modifier = Modifier.fillMaxWidth()) {
-                itens.forEachIndexed { index, q ->
-                    if (index > 0) {
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .padding(vertical = 2.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant)
-                                .fillMaxHeight(),
-                        )
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = if (index > 0) 8.dp else 0.dp),
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally, // v294 (mockup v393)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(
-                                com.bragro.mobile.ui.domain.IconePecuaria,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(12.dp),
-                            )
-                            Text(
-                                q.nome,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Clip,
-                                modifier = Modifier.basicMarquee(),
-                            )
-                        }
-                        Text(
-                            "R$ ${formatMoneyNumberOnly(q.valor)}",
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                            modifier = Modifier.basicMarquee(),
-                        )
-                        // stale -- indicador visual quando o backend usou o
-                        // fallback do Redis (scraping CEPEA falhou) e o valor
-                        // pode estar desatualizado.
-                        if (q.stale) {
-                            Text(
-                                "(desatualizado)",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Clip,
-                            )
-                        }
-                        val positivo = q.variacaoPct >= 0
-                        val corVariacao = if (positivo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Icon(
-                                if (positivo) Icons.Outlined.TrendingUp else Icons.Outlined.TrendingDown,
-                                contentDescription = null,
-                                tint = corVariacao,
-                                modifier = Modifier.size(12.dp),
-                            )
-                            Text(
-                                formatVariacaoPct(q.variacaoPct),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = corVariacao,
-                            )
-                        }
-                        Text(
-                            q.unidade,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                            modifier = Modifier.basicMarquee(),
-                        )
+            // v587 (mockup aprovado, item 14) -- cada cotação num bloco interno, com a unidade por extenso.
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itens.forEach { q ->
+                    BlocoCotacao(q.nome, "R$ ${formatMoneyNumberOnly(q.valor)}", q.variacaoPct, Modifier.weight(1f).fillMaxHeight()) {
+                        Text(q.unidade, fontSize = 11.5.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        if (q.stale) Text("desatualizada", fontSize = 11.sp, lineHeight = 14.sp, color = corAtencaoHome(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
             }

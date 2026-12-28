@@ -1,6 +1,7 @@
 package com.bragro.mobile.ui.operacoes
 
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material.icons.outlined.CheckCircle
 
 import androidx.compose.ui.draw.drawBehind
@@ -152,6 +153,16 @@ class OperacoesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** v587 (mockup aprovado, item 12) -- a seta laranja desfaz a revisão: o item volta para "Para revisar". */
+    fun cancelarRevisao(recordId: String, dominio: String = "safra", onFalha: () -> Unit) {
+        revisados.value = revisados.value - recordId
+        pendingIds.value = pendingIds.value + recordId
+        viewModelScope.launch {
+            if (repository.marcarRevisado(recordId, dominio, cancelar = true)) { loading.value = false; refresh() }
+            else { pendingIds.value = pendingIds.value - recordId; revisados.value = revisados.value + recordId; onFalha() }
+        }
+    }
+
     fun setJanela(value: Int) {
         if (janela.value == value) return
         janela.value = value
@@ -236,7 +247,7 @@ private fun OperacaoProgressBar(pct: Double, concluida: Boolean, atrasada: Boole
     // Verde mais fechado no modo escuro (pedido do usuário: trocar a
     // tonalidade do verde da barra de progresso no modo escuro).
     val escuro = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val verde = if (escuro) androidx.compose.ui.graphics.Color(0xFF2F6B4A) else MaterialTheme.colorScheme.primary
+    val verde = MaterialTheme.colorScheme.primary
     val cor = when {
         concluida -> verde
         atrasada -> MaterialTheme.colorScheme.error
@@ -364,11 +375,12 @@ private fun ItemOperacao(ev: com.bragro.mobile.data.model.OperacaoTimelineItemDa
             tamanho = 13f,
         ) {
             if (revisado) com.bragro.mobile.ui.domain.SeloIcone("Revisada", "ok")
-            else if (pendenteRevisao) com.bragro.mobile.ui.theme.IconeBalao("Pendente de revisão") { com.bragro.mobile.ui.domain.IconeStatus(1, descricao = "Pendente de revisão") }
+            else if (pendenteRevisao) com.bragro.mobile.ui.theme.IconeBalao("Para revisar") { com.bragro.mobile.ui.domain.IconeStatus(1, descricao = "Para revisar") }
             // v582 (mockup aprovado, 15 cabeçalho) -- Revisar e Editar são ícones aqui em cima.
             if (aberto) {
                 androidx.compose.material3.IconButton(onClick = { onReview(ev.id, dominio) }, modifier = Modifier.size(32.dp)) {
-                    com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Checklist, contentDescription = "Marcar como revisada", tint = MaterialTheme.colorScheme.primary, size = 19.dp)
+                    if (revisado) com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Undo, contentDescription = "Cancelar a revisão", tint = com.bragro.mobile.ui.domain.corAtencao(), size = 19.dp)
+                    else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Checklist, contentDescription = "Marcar como revisada", tint = MaterialTheme.colorScheme.primary, size = 19.dp)
                 }
                 androidx.compose.material3.IconButton(onClick = { onEditRecord(dominio, ev.id) }, modifier = Modifier.size(32.dp)) {
                     com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.onSurface, size = 18.dp)
@@ -862,7 +874,7 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
                             meio = if (op.chave == operacoes.first().chave) ({ acoesEProgresso(op.progressoPct, "${op.osConcluidas}/${op.osTotal}") }) else null,
                             pendingIds = pendingIds,
                             revisados = revisados,
-                            onReview = { id, dominio -> viewModel.marcarRevisado(id, dominio) },
+                            onReview = { id, dominio -> if (id in revisados) viewModel.cancelarRevisao(id, dominio) { android.widget.Toast.makeText(context, "Não foi possível cancelar a revisão agora.", android.widget.Toast.LENGTH_LONG).show() } else viewModel.marcarRevisado(id, dominio) },
                             onEditRecord = onEditRecord,
                             ordemSeta = ordem,
                             primeira = op.chave == operacoes.first().chave,

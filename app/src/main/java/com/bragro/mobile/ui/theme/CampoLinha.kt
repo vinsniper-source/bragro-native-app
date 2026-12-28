@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.sp
 /** Cor da linha embaixo do campo (mesma da plataforma, --linha-campo). */
 @Composable
 fun linhaCampoColor(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF6E716D) else Color(0xFF9A9E97)
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF334155) else Color(0xFFE2E8F0)
 
 /** true = o nome do campo já está escrito ao lado (formulários de registro),
  * então o campo não repete o rótulo dentro dele. */
@@ -116,7 +116,7 @@ fun LinhaTextField(
         // pequeno em cima, linha embaixo e conteúdo à direita (o rótulo sai
         // de dentro do campo, então nada fica cortado por ícone).
         Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) { CompositionLocalProvider(LocalRotuloCampo provides true) { label() } }
+            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)) { CompositionLocalProvider(LocalRotuloCampo provides true) { label() } }
             CompositionLocalProvider(LocalNomeAoLado provides true) {
                 LinhaTextField(
                     value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
@@ -131,7 +131,10 @@ fun LinhaTextField(
     }
     if (LocalNomeAoLado.current) {
         // v147 (opção A) -- dentro do formulário: linha colada no texto.
-        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = if (LocalCampoCompacto.current) 13.sp else 15.sp, textAlign = if (LocalValorEsquerda.current) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
+        // v587 (mockup aprovado, itens 3 e 7) -- números e dinheiro à direita; textos, datas e observações à esquerda.
+        val esquerda = LocalValorEsquerda.current || !(singleLine && valorADireita(value, keyboardOptions.keyboardType == androidx.compose.ui.text.input.KeyboardType.Decimal))
+        CompositionLocalProvider(LocalValorEsquerda provides esquerda) {
+        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = if (LocalCampoCompacto.current) 13.sp else 15.sp, textAlign = if (esquerda) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
         BasicTextField(
             value = value, onValueChange = onValueChange, modifier = modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
             textStyle = st, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), visualTransformation = visualTransformation,
@@ -144,6 +147,7 @@ fun LinhaTextField(
                 DecoracaoLinha(value.isEmpty(), inner, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, enabled, interactionSource, numero(keyboardOptions, trailingIcon))
             },
         )
+        }
         return
     }
     TextField(
@@ -188,7 +192,7 @@ fun LinhaTextField(
         // pequeno em cima, linha embaixo e conteúdo à direita (o rótulo sai
         // de dentro do campo, então nada fica cortado por ícone).
         Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) { CompositionLocalProvider(LocalRotuloCampo provides true) { label() } }
+            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)) { CompositionLocalProvider(LocalRotuloCampo provides true) { label() } }
             CompositionLocalProvider(LocalNomeAoLado provides true) {
                 LinhaTextField(
                     value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
@@ -203,7 +207,10 @@ fun LinhaTextField(
     }
     if (LocalNomeAoLado.current) {
         // v147 (opção A) -- dentro do formulário: linha colada no texto.
-        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = if (LocalCampoCompacto.current) 13.sp else 15.sp, textAlign = if (LocalValorEsquerda.current) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
+        // v587 (mockup aprovado, itens 3 e 7) -- números e dinheiro à direita; textos, datas e observações à esquerda.
+        val esquerda = LocalValorEsquerda.current || !(singleLine && valorADireita(value.text, keyboardOptions.keyboardType == androidx.compose.ui.text.input.KeyboardType.Decimal))
+        CompositionLocalProvider(LocalValorEsquerda provides esquerda) {
+        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = if (LocalCampoCompacto.current) 13.sp else 15.sp, textAlign = if (esquerda) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
         BasicTextField(
             value = value, onValueChange = onValueChange, modifier = modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
             textStyle = st, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), visualTransformation = visualTransformation,
@@ -216,6 +223,7 @@ fun LinhaTextField(
                 DecoracaoLinha(value.text.isEmpty(), inner, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, enabled, interactionSource, numero(keyboardOptions, trailingIcon))
             },
         )
+        }
         return
     }
     TextField(
@@ -227,6 +235,20 @@ fun LinhaTextField(
         maxLines = maxLines, minLines = minLines, interactionSource = interactionSource, shape = SEM_CANTO, colors = colors,
     )
 }
+
+/** v587 -- true quando o conteúdo é número ou dinheiro ("1.234,50", "R$ 90,00", "-3"). Datas, telefones,
+ * documentos e textos ficam à esquerda. */
+internal fun valorADireita(valor: String, tecladoDecimal: Boolean = false, comUnidade: Boolean = false): Boolean {
+    val v = valor.replace('\u00A0', ' ').trim()
+    if (v.isEmpty()) return tecladoDecimal
+    if (v.contains('•')) return false
+    val m = Regex("^([-−+]\\s?)?(R\\$|US\\$|\\$|€)?\\s?[-−]?\\d[\\d.]*(,\\d+)?(.*)$").find(v) ?: return false
+    val resto = m.groupValues[4].trim()
+    if (m.groupValues[2].isEmpty() && v.count { it.isDigit() } >= 9 && !v.contains(',')) return false // CPF, CNPJ, telefone
+    if (resto.isEmpty()) return true
+    return comUnidade && UNIDADE_FINAL.matches(resto)
+}
+private val UNIDADE_FINAL = Regex("^(%|°C?|[a-zA-Zçãõéíóú³²]{1,9}(/[a-zA-Z]{1,4})?|de \\d+|mil|mi)( · [\\d.,]+ ?%)?\\.?$")
 
 /** Campo numérico sem ícone (teclado de número): valor alinhado à direita. */
 private fun numero(k: KeyboardOptions, trailingIcon: (@Composable () -> Unit)?): Boolean =
@@ -244,7 +266,7 @@ fun NomeAoLado(nome: String, obrigatorio: Boolean = false, acoes: (@Composable (
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             CompositionLocalProvider(LocalRotuloCampo provides true) { com.bragro.mobile.ui.i18n.Text(
                 nome + if (obrigatorio) " *" else "",
-                fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
             ) }
             if (!dica.isNullOrBlank()) DicaInfo(dica)
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
@@ -273,7 +295,7 @@ fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 38.dp)
-                .then(campo3d(tom = tom.coerceIn(0, 2))) // v492 -- relevo verde/amarelo/laranja
+                .then(campo3d(tomPedido = tom.coerceIn(0, 2))) // v492 -- relevo verde/amarelo/laranja
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.End,
@@ -284,7 +306,7 @@ fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
                 if (valor.isBlank() || valor == "—") "" else valor,
                 fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = texto,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f),
+                textAlign = if (valorADireita(valor, comUnidade = true)) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start, modifier = Modifier.weight(1f),
             )
             androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
             com.bragro.mobile.ui.domain.IconeStatus(tom.coerceIn(0, 2), size = 17.dp)
@@ -296,23 +318,15 @@ fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
  * 0 verde apagado, 1 amarelo, 2 laranja (claro e escuro). */
 @Composable
 fun corTomCampo(tom: Int): Pair<Color, Color> {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return when (tom) {
-        1 -> (if (dark) Color(0xFFE2C35A) else Color(0xFF8A6A00)) to Color(0xFFD6A81E).copy(alpha = if (dark) 0.2f else 0.13f)
-        2 -> (if (dark) Color(0xFFF0A05A) else Color(0xFFBF5F0A)) to Color(0xFFE67E22).copy(alpha = if (dark) 0.2f else 0.12f)
-        else -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.15f else 0.09f)
-    }
+    return paletaTom(tom.coerceIn(0, 3)).let { it.texto to it.fundo } // v587 -- paleta aprovada
 }
 
 /** v478 (mockup aprovado) -- fundo do campo preenchido (igual ao --campo da plataforma):
  * 5% do texto sobre o bloco no claro, 8% no escuro; no foco, verde apagado. */
 @Composable
 fun fundoCampo(foco: Boolean): Color {
-    val cs = MaterialTheme.colorScheme
-    val dark = cs.background.luminance() < 0.5f
-    val bloco = blocoCor()
-    return if (foco) androidx.compose.ui.graphics.lerp(bloco, cs.primary, if (dark) 0.18f else 0.12f)
-    else androidx.compose.ui.graphics.lerp(bloco, cs.onSurface, if (dark) 0.08f else 0.05f)
+    val neutro = paletaTom(-1).fundo
+    return if (foco) androidx.compose.ui.graphics.lerp(neutro, paletaTom(0).fundo, 0.6f) else neutro
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -363,7 +377,7 @@ private fun DecoracaoLinha(
                     .weight(1f)
                     .heightIn(min = 38.dp)
                     // v492 (plataforma v548, Proposta B) -- campo em relevo: fio + base de 3 dp, luz em cima.
-                    .then(campo3d(tom = if (isError) 2 else -1, foco = foco, enabled = enabled))
+                    .then(campo3d(tomPedido = if (isError) 2 else -1, foco = foco, enabled = enabled))
                     .padding(start = 10.dp, end = if (trailingIcon != null && !lista) 6.dp else 10.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -433,7 +447,7 @@ fun DicaInfo(texto: String, nivel: Int = 0) {
     val cs = MaterialTheme.colorScheme
     val corI = when (nivel) {
         2 -> com.bragro.mobile.ui.domain.corAtencao()
-        1 -> androidx.compose.ui.graphics.Color(0xFFD4A017)
+        1 -> androidx.compose.ui.graphics.Color(0xFFCA8A04)
         else -> cs.onSurfaceVariant
     }
     Box {

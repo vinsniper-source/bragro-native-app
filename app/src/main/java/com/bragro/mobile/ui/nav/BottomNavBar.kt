@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +76,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bragro.mobile.ui.home.domainIcon
 
 // Preto/branco (onSurface) em vez de verde -- pedido do usuário ("vc não
@@ -807,7 +809,7 @@ fun BRAgroBottomBar(
                                     // cartão (sem bloco cinza próprio), separadas só por uma borda
                                     // na cor do fundo da barra de botões de baixo.
                                     if (index > 0) {
-                                        Box(Modifier.fillMaxWidth().height(3.dp).background(MaterialTheme.colorScheme.background))
+                                        androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                                     }
                                     val expanded = expandedCategory == category
                                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -818,15 +820,11 @@ fun BRAgroBottomBar(
                                             .clickable { expandedCategory = if (expanded) null else category }
                                             .padding(horizontal = 16.dp, vertical = 12.dp),
                                     ) {
-                                        Icon(
-                                            CATEGORY_ICONS[category] ?: tab.icon,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp).padding(end = 8.dp),
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                        )
+                                        com.bragro.mobile.ui.domain.IconeNegrito(CATEGORY_ICONS[category] ?: tab.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 20.dp)
+                                        androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
                                         Text(
                                             category /* v273 -- sem caixa alta */,
-                                            style = MaterialTheme.typography.labelMedium,
+                                            style = TAMANHO_MENU,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
@@ -872,6 +870,7 @@ fun BRAgroBottomBar(
                         text = {
                             Text(
                                 link.label,
+                                style = TAMANHO_MENU,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -968,6 +967,9 @@ private fun sectorItemIcon(item: SectorTarget, fallback: ImageVector): ImageVect
 // pelos itens DENTRO de uma categoria expandida (ver comentário no botão de
 // categoria acima). Mesmo cálculo de rótulo/ícone que já existia inline
 // antes da reestruturação em acordeão.
+/** v587 -- letra e ícone (20 dp) iguais em toda a lista de baixo: categorias e itens. */
+private val TAMANHO_MENU = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+
 @Composable
 private fun SectorMenuItem(item: SectorTarget, tabIcon: ImageVector, onClick: () -> Unit) {
     val label = sectorItemLabel(item)
@@ -984,13 +986,13 @@ private fun SectorMenuItem(item: SectorTarget, tabIcon: ImageVector, onClick: ()
         text = {
             Text(
                 label,
-                style = MaterialTheme.typography.bodyLarge, // v283 (mockup v355 item 9) -- mesma fonte da lista do Estoque
+                style = TAMANHO_MENU, // v587 (mockup aprovado, item 13) -- mesma letra em todas as linhas
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        leadingIcon = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
+        leadingIcon = { com.bragro.mobile.ui.domain.IconeNegrito(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 20.dp) },
         onClick = onClick,
         // Indentação leve -- pedido do usuário ("dentro dos botões as
         // listas suspensas"): reforça visualmente que este item pertence à

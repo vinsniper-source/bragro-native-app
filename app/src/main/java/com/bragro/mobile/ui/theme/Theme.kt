@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import com.bragro.mobile.data.ThemeMode
 import com.bragro.mobile.data.ThemeStore
@@ -38,7 +39,7 @@ val BrGreen = Color(0xFF2F6F4F)
 
 // Verde da barra do bloco Ações (mockup v35): botões "+" e bloco de fazendas do Início,
 // igual nos modos claro e escuro.
-val VerdeBarra = Color(0xFF2E6B4A)
+val VerdeBarra = Color(0xFF166534) // v587 -- paleta aprovada
 val BrYellow = Color(0xFFF2C037)
 // v491 (plataforma v536) -- sem azul no app: o antigo azul de apoio vira o laranja de atenção
 // (cores de status só verde, amarelo, laranja e preto/branco).
@@ -93,12 +94,35 @@ val BrBlueTertiaryDark = Color(0xFFE5A35A) // v491 -- laranja no lugar do azul
 // Paleta igual à da plataforma (pedido do usuário: "aplique o mesmo fundo da
 // plataforma no app"): fundo F5F7F6/0E100F, cartões brancos/161917, bordas
 // cinza, verde da marca 006F23/40A35C.
+/** v587 (paleta aprovada) -- fundo, borda e texto de cada tom, no claro e no escuro.
+ * -1 = campo normal; 0 = verde (certo); 1 = amarelo (atenção); 2 = laranja (alerta); 3 = azul (Telegram). */
+data class TomPaleta(val fundo: Color, val borda: Color, val texto: Color)
+private val TONS_CLARO = mapOf(
+    -1 to TomPaleta(Color(0xFFF1F5F9), Color(0xFFE2E8F0), Color(0xFF1E293B)),
+    0 to TomPaleta(Color(0xFFF0FDF4), Color(0xFFBBF7D0), Color(0xFF166534)),
+    1 to TomPaleta(Color(0xFFFEFCE8), Color(0xFFFEF08A), Color(0xFF854D0E)),
+    2 to TomPaleta(Color(0xFFFFF7ED), Color(0xFFFED7AA), Color(0xFF9A3412)),
+    3 to TomPaleta(Color(0xFFEFF6FF), Color(0xFFBFDBFE), Color(0xFF1E40AF)),
+)
+private val TONS_ESCURO = mapOf(
+    -1 to TomPaleta(Color(0xFF1E293B), Color(0xFF334155), Color(0xFFF1F5F9)),
+    0 to TomPaleta(Color(0xFF052E16), Color(0xFF166534), Color(0xFF4ADE80)),
+    1 to TomPaleta(Color(0xFF422006), Color(0xFF854D0E), Color(0xFFFACC15)),
+    2 to TomPaleta(Color(0xFF431407), Color(0xFF9A3412), Color(0xFFFB923C)),
+    3 to TomPaleta(Color(0xFF172554), Color(0xFF1E40AF), Color(0xFF93C5FD)),
+)
+@Composable
+fun paletaTom(tom: Int): TomPaleta {
+    val mapa = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) TONS_ESCURO else TONS_CLARO
+    return mapa[tom] ?: mapa.getValue(-1)
+}
+
 private val LightColors = lightColorScheme(
     // Nada vermelho no app (pedido do usuário): "erro"/excluir/vencido em laranja.
-    error = Color(0xFFC2611F),
+    error = Color(0xFF9A3412),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFBE3CF),
-    onErrorContainer = Color(0xFF5A2A00),
+    errorContainer = Color(0xFFFFF7ED),
+    onErrorContainer = Color(0xFF9A3412),
     // Verde mais escuro/saturado no claro -- pedido do usuário ("aumente o
     // contraste... use um verde mais profundo, tom folha/esmeralda
     // fechado"), em vez do BrGreen puro (mais claro, perdia contraste no
@@ -106,11 +130,11 @@ private val LightColors = lightColorScheme(
     // v43 -- um verde só no app, o mesmo do botão "+": VerdeBarra.
     primary = VerdeBarra,
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFD9EBDD),
-    onPrimaryContainer = Color(0xFF00381A),
+    primaryContainer = Color(0xFFF0FDF4),
+    onPrimaryContainer = Color(0xFF166534),
     secondary = BrYellow,
-    secondaryContainer = Color(0xFFFCEFCD),
-    onSecondaryContainer = Color(0xFF4D3C00),
+    secondaryContainer = Color(0xFFFEFCE8),
+    onSecondaryContainer = Color(0xFF854D0E),
     tertiary = BrBlue,
     // Fundo verde bem mais perceptível -- pedido do usuário ("deixe o tom
     // bem mais forte/perceptível, puxando mais pro verde... a cor da barra
@@ -119,7 +143,7 @@ private val LightColors = lightColorScheme(
     // visível. A barra inferior usa esta MESMA cor (ver BottomNavBar.kt,
     // containerColor = colorScheme.background, não mais .surface).
     // v1.6.16 (mockup v118c, opção K) -- fundo cinza limpo #FAFAFA, sem tom verde.
-    background = Color(0xFFF7F9FA) /* v183 -- branco gelo, igual à plataforma */,
+    background = Color(0xFFFFFFFF),
     // "surface" (cor dos Cards -- AppCard.kt/CardDefaults.cardColors() usam
     // este token, não "background") virou uma cor DIFERENTE do fundo --
     // pedido do usuário ("os blocos não tem contorno e não se destacam por
@@ -129,69 +153,77 @@ private val LightColors = lightColorScheme(
     // sumia visualmente). Agora surface é um tom bem mais claro/branco
     // (só 6% de verde) -- os Cards ficam claramente mais claros que o
     // fundo verde da página, sem precisar trazer a borda de volta.
-    surface = Color(0xFFFFFFFF) /* v491 -- blocos brancos (plataforma v536) sobre o fundo gelo */,
-    surfaceVariant = Color(0xFFF7F9FA),
+    surface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFF1F5F9),
     // Janelas (AlertDialog), menus suspensos e campos usam estes tokens --
     // sem defini-los ficavam no cinza/roxo padrão do Material3.
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFFFFFFF),
     // v1.6.16 (mockup v119) -- listas suspensas na cor de onde abrem: fora
     // de bloco, na cor do fundo; dentro de um Card, o Card troca para a cor dele.
-    surfaceContainer = Color(0xFFF7F9FA),
+    surfaceContainer = Color(0xFFFFFFFF),
     // Janelas (AlertDialog/DatePicker): verde-acinzentado claro, um degrau
     // abaixo do campo (EFF1EE) -- campos se destacam dentro da janela,
     // igual ao Abastecimento rápido aprovado.
     surfaceContainerHigh = Color(0xFFFFFFFF),
-    surfaceContainerHighest = Color(0xFFF7F9FA),
-    surfaceDim = Color(0xFFF7F9FA),
+    surfaceContainerHighest = Color(0xFFF1F5F9),
+    surfaceDim = Color(0xFFF1F5F9),
     surfaceBright = Color(0xFFFFFFFF),
-    outline = Color(0xFFC7C7C7),
-    outlineVariant = Color(0xFFD4D4D4),
+    outline = Color(0xFFCBD5E1),
+    outlineVariant = Color(0xFFE2E8F0),
+    // v587 (paleta aprovada) -- texto principal e rótulos/ícones.
+    onBackground = Color(0xFF1E293B),
+    onSurface = Color(0xFF1E293B),
+    onSurfaceVariant = Color(0xFF475569),
 )
 
 private val DarkColors = darkColorScheme(
     // Nada vermelho no app (pedido do usuário): "erro"/excluir/vencido em laranja.
-    error = Color(0xFFE5A35A),
-    onError = Color(0xFF3A1D00),
-    errorContainer = Color(0xFF5A3A1C),
-    onErrorContainer = Color(0xFFFFDDB8),
+    error = Color(0xFFFB923C),
+    onError = Color(0xFF431407),
+    errorContainer = Color(0xFF431407),
+    onErrorContainer = Color(0xFFFB923C),
     // Verde mais suave/acinzentado no escuro -- pedido do usuário
     // ("reduza a saturação... prefira tons de verde mais pastel,
     // acinzentados... sem poluir a tela"), em vez do BrGreen puro (mais
     // saturado, "vibrava" em cima do fundo quase-preto).
     // v43 -- mesmo verde do modo claro (o da barra de categorias).
     // v582 (item 7) -- verde claro da plataforma no escuro (--primary-texto): o escuro sumia no fundo.
-    primary = Color(0xFF6FA98C),
-    onPrimary = Color(0xFF0A1F10),
-    primaryContainer = Color(0xFF1E3326),
-    onPrimaryContainer = Color(0xFFB7D9C7),
+    primary = Color(0xFF4ADE80),
+    onPrimary = Color(0xFF052E16),
+    primaryContainer = Color(0xFF052E16),
+    onPrimaryContainer = Color(0xFF4ADE80),
     secondary = BrYellow,
-    secondaryContainer = Color(0xFF5E4F26),
-    onSecondaryContainer = Color(0xFFF4DFA5),
+    secondaryContainer = Color(0xFF422006),
+    onSecondaryContainer = Color(0xFFFACC15),
     tertiary = BrBlueTertiaryDark,
     // Mesmo raciocínio do LightColors acima (ver comentário lá) -- 22% de
     // BrGreenPrimaryDark sobre o grafite quase-preto do site (0xFF16100B),
     // um verde musgo escuro nitidamente visível.
-    background = Color(0xFF0E100F),
+    background = Color(0xFF000000),
     // Cards mais CLAROS que o fundo (convenção Material de elevação no
     // escuro: quem "flutua" por cima fica mais claro, não mais escuro) --
     // mesmo motivo do LightColors acima, pra não ficarem invisíveis sem
     // borda e com a cor igual ao fundo.
-    surface = Color(0xFF161917),
-    surfaceVariant = Color(0xFF222523),
+    surface = Color(0xFF0F172A),
+    surfaceVariant = Color(0xFF1E293B),
     // Janelas (AlertDialog), menus suspensos e campos usam estes tokens --
     // sem defini-los ficavam no cinza/roxo padrão do Material3.
-    surfaceContainerLowest = Color(0xFF161917),
-    surfaceContainerLow = Color(0xFF161917),
-    surfaceContainer = Color(0xFF0E100F),
+    surfaceContainerLowest = Color(0xFF0F172A),
+    surfaceContainerLow = Color(0xFF0F172A),
+    surfaceContainer = Color(0xFF0F172A),
     // Janelas: verde-musgo mais claro que o campo (3E4A3F) -- padrão do
     // Abastecimento rápido no escuro.
-    surfaceContainerHigh = Color(0xFF1C201D),
-    surfaceContainerHighest = Color(0xFF222523),
-    surfaceDim = Color(0xFF0E100F),
-    surfaceBright = Color(0xFF222523),
-    outline = Color(0xFF484848),
-    outlineVariant = Color(0xFF383838),
+    surfaceContainerHigh = Color(0xFF0F172A),
+    surfaceContainerHighest = Color(0xFF1E293B),
+    surfaceDim = Color(0xFF000000),
+    surfaceBright = Color(0xFF1E293B),
+    outline = Color(0xFF475569),
+    outlineVariant = Color(0xFF334155),
+    // v587 (paleta aprovada) -- texto principal e rótulos/ícones.
+    onBackground = Color(0xFFF1F5F9),
+    onSurface = Color(0xFFF1F5F9),
+    onSurfaceVariant = Color(0xFF94A3B8),
 )
 
 // Tema Argentina (País = Argentina em Configurações): celeste e branco da

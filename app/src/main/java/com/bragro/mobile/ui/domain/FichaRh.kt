@@ -84,7 +84,7 @@ fun FichaRhConteudo(r: Map<String, String?>, columns: List<ColumnConfig>) {
                     par.forEach { l ->
                         val cor = when (l.tom) { 1 -> atencao; 2 -> ok; else -> MaterialTheme.colorScheme.onSurface }
                         androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                            BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp, espaco = 2.dp) {
+                            BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp, espaco = 2.dp, tom = when (l.tom) { 1 -> 1; 2 -> 0; else -> -1 }) {
                                 Text(l.rotulo, fontSize = 11.5.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 val rid = r["id"]
                                 if (l.campo != null && rid != null) RevelarSensivel("rh", rid, l.campo, l.valor, MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, color = cor))
