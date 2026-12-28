@@ -26,10 +26,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import com.bragro.mobile.ui.util.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.verticalScroll
+import com.bragro.mobile.ui.util.verticalScroll
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height

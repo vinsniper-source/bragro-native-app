@@ -894,12 +894,17 @@ fun Text(
     // v584 (mockup aprovado) -- nome de campo de formulário: ícone antes do nome, na mesma cor.
     if (com.bragro.mobile.ui.theme.LocalRotuloCampo.current) {
         val icone = com.bragro.mobile.ui.theme.iconeDoCampo(text)
+        // v588 -- conta ao campo qual é o nome dele (observações ficam à esquerda, o resto à direita).
+        val lido = com.bragro.mobile.ui.theme.LocalNomeLido.current
+        if (lido != null) androidx.compose.runtime.SideEffect { if (lido.value == null) lido.value = text }
+        val letra = if (fontSize != TextUnit.Unspecified) fontSize else style.fontSize
+        val tamIcone = if (letra != TextUnit.Unspecified && letra.isSp) (letra.value * 1.08f).coerceIn(14f, 20f) else 14f
         val corNome = if (color != Color.Unspecified) color else if (style.color != Color.Unspecified) style.color else androidx.compose.material3.LocalContentColor.current
         androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalRotuloCampo provides false) {
             androidx.compose.foundation.layout.Row(modifier, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 if (icone != null) {
-                    androidx.compose.material3.Icon(icone, contentDescription = null, tint = corNome, modifier = Modifier.size(14.dp))
-                    androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp))
+                    androidx.compose.material3.Icon(icone, contentDescription = null, tint = corNome, modifier = Modifier.size(tamIcone.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.width((tamIcone * 0.42f).dp))
                 }
                 Text(
                     text = text, modifier = Modifier.weight(1f, fill = false), color = color, fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,

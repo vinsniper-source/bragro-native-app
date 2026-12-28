@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.bragro.mobile.ui.util.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,7 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.lazy.LazyColumn
+import com.bragro.mobile.ui.util.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -2895,8 +2895,8 @@ private fun CampoRegistro(col: com.bragro.mobile.data.model.ColumnConfig, record
     val status = isStatusLikeColumn(col.key) || (domainId == "inventario" && col.key == "estado")
     val melhor = domainId == "cotacoesfornecedores" && (col.key == "avaliacao" || col.key == "melhorOpcao")
     if (status || melhor) {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(rotuloEtiqueta(col.key, nome) ?: nome, fontSize = 11.5.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.End) { // v588 -- valor à direita
+            Text(rotuloEtiqueta(col.key, nome) ?: nome, modifier = Modifier.fillMaxWidth(), fontSize = 11.5.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (melhor) { if (col.key == "avaliacao") CotacaoAvaliacaoBadge(v) else CotacaoMelhorOpcaoBadge(v) }
             else StatusPalavra(displayValueFor(col.key, v, col.type))
         }
@@ -2949,9 +2949,6 @@ private fun CartaoRegistro(
     val barras = mostrar.filter { domainProgressCellInfo(domainId, it.key, record) != null }
     val longos = mostrar.filter { it !in barras && (it.type == "textarea" || record[it.key].orEmpty().length > 26) }
     val curtos = mostrar.filter { it !in barras && it !in longos }
-    // v585 -- nenhum valor com cor neste bloco: o primeiro número que importa fica em destaque.
-    val destaque = if (curtos.any { tomDoCampo(it, record, domainId) != null || isStatusLikeColumn(it.key) }) null
-        else indiceDestaque(curtos.map { c -> nomeEUnidade(c).let { (n, un) -> n to textoDoCampo(c, record[c.key].orEmpty(), un) } }).let { curtos.getOrNull(it)?.key }
     val corpo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (domainId == "rh") record["id"]?.let { FotoColaborador(it, mini = true) }
@@ -2968,7 +2965,7 @@ private fun CartaoRegistro(
         curtos.chunked(2).forEach { par ->
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 par.forEach { c ->
-                    Box(Modifier.weight(1f)) { BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp, tom = tomDaCelula(c, record, domainId, destaque == c.key)) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth(), destaque == c.key) } }
+                    Box(Modifier.weight(1f)) { BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp, tom = tomDaCelula(c, record, domainId, false)) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth(), false) } }
                 }
             }
         }
@@ -3001,7 +2998,7 @@ private fun CampoVer(col: com.bragro.mobile.data.model.ColumnConfig, record: Map
     if (!col.computed) { BlocoInterno(modifier, recuo = 10.dp, tom = tomDaCelula(col, record, domainId, false)) { CampoRegistro(col, record, domainId, Modifier.fillMaxWidth()) }; return }
     val forma = RoundedCornerShape(9.dp)
     Row(
-        modifier.then(com.bragro.mobile.ui.theme.haloBloco(forma, 0)).background(com.bragro.mobile.ui.theme.corTomOpaco(0).second, forma).padding(horizontal = 10.dp, vertical = 10.dp),
+        modifier.then(com.bragro.mobile.ui.theme.haloBloco(forma)).background(com.bragro.mobile.ui.theme.corDoNivel(maxOf(1, com.bragro.mobile.ui.theme.LocalNivelBloco.current)), forma).padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CampoRegistro(col, record, domainId, Modifier.weight(1f))

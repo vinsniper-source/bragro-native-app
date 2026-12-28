@@ -58,7 +58,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import com.bragro.mobile.ui.util.LazyColumn
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material.icons.outlined.Cloud
@@ -77,7 +77,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import com.bragro.mobile.ui.util.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.VerticalDivider
@@ -1886,11 +1886,11 @@ fun HomeScreen(
                     val culSel = CulturaSelection.selected.value
                     val resumoCusto = if (fazSel != null && safSel != null && culSel != null && fazendaSelecionada != null) fazendaSelecionada
                     else canvas.fazendas.firstOrNull()?.let { primeira ->
-                        val porCat = linkedMapOf<String, Double>()
+                        val porCat = linkedMapOf<Pair<String, String>, Double>()
                         var soma = 0.0
                         var area = 0.0
                         canvas.fazendas.forEach { f ->
-                            f.breakdown.forEach { b -> porCat[b.categoria] = (porCat[b.categoria] ?: 0.0) + b.valor }
+                            f.breakdown.forEach { b -> (b.categoria to b.grupo).let { k -> porCat[k] = (porCat[k] ?: 0.0) + b.valor } }
                             val a = f.areaFiltroHa ?: f.areaHa
                             if (f.custoHaMedio != null && a > 0) { soma += f.custoHaMedio * a; area += a }
                         }
@@ -1899,13 +1899,12 @@ fun HomeScreen(
                             culturaAtual = if (safSel == null && culSel == null) "todas as safras e culturas" else (culSel ?: "todas as culturas"),
                             safraAtual = if (safSel == null && culSel == null) null else (safSel ?: "todas as safras"),
                             custoHaMedio = if (area > 0) soma / area else null,
-                            breakdown = porCat.map { (c, v) -> com.bragro.mobile.data.model.CanvasBreakdownItemData(c, v) },
+                            breakdown = porCat.map { (c, v) -> com.bragro.mobile.data.model.CanvasBreakdownItemData(c.first, v, c.second) }.sortedByDescending { it.valor },
                             tendencia = null,
                         )
                     }
                     if (resumoCusto != null) {
-                        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                        CanvasDetailCard(resumoCusto)
+                        CanvasDetailCard(resumoCusto) // v588 -- Custos e Vendas em blocos próprios
                     }
                 }
                 }
@@ -3382,19 +3381,14 @@ private fun KpiMini(kpi: Kpi, modifier: Modifier = Modifier, toque: Boolean = tr
         shadowElevation = com.bragro.mobile.ui.theme.sombraBloco(),
         border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.Transparent),
     ) {
-        // v427 (mockup aprovado) -- todos os KPIs com a MESMA altura: nome (até 2 linhas)
-        // em cima, com o ícone em negrito, e o número embaixo à direita, numa linha própria.
-        // v580 (mockup aprovado, tela 41) -- uma linha: ícone, nome e o número à direita
-        // v582 (mockup aprovado, item 6) -- nome inteiro em cima (até 2 linhas) e o número embaixo, à
-        // direita: nada é cortado e todos ficam com a mesma altura. O número já vem na cor da situação.
-        Column(Modifier.fillMaxWidth().then(if (onAbrir != null && toque) Modifier.clickable(onClickLabel = "Abrir", onClick = onAbrir) else Modifier).heightIn(min = 78.dp).padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.bragro.mobile.ui.domain.IconeNegrito(kpi.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 19.dp)
-                Text(com.bragro.mobile.ui.domain.exibirTexto(kpi.label), fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, modifier = Modifier.weight(1f))
-                // v584 (mockup aprovado, item 6) -- setinha verde de "abre o módulo", como na plataforma.
-                if (onAbrir != null) com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.theme.TracoCampo.CornerDownRight, contentDescription = "Abrir", tint = MaterialTheme.colorScheme.primary, size = 16.dp, modifier = Modifier.align(Alignment.Top))
+        // v588 (mockup aprovado) -- ícone e setinha em cima, nome inteiro embaixo e o número grande à direita.
+        Column(Modifier.fillMaxWidth().then(if (onAbrir != null && toque) Modifier.clickable(onClickLabel = "Abrir", onClick = onAbrir) else Modifier).heightIn(min = 128.dp).padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                com.bragro.mobile.ui.domain.IconeNegrito(kpi.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
+                if (onAbrir != null) com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.theme.TracoCampo.CornerDownRight, contentDescription = "Abrir", tint = MaterialTheme.colorScheme.primary, size = 18.dp)
             }
-            Text(kpi.value, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, color = corDoKpi(kpi), modifier = Modifier.align(Alignment.End))
+            Text(com.bragro.mobile.ui.domain.exibirTexto(kpi.label), fontSize = 15.sp, lineHeight = 20.sp, minLines = 2, maxLines = 2)
+            Text(kpi.value, fontSize = if (kpi.value.length > 4) 19.sp else 24.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, color = corDoKpi(kpi), modifier = Modifier.align(Alignment.End))
         }
     }
 }

@@ -63,7 +63,36 @@ import androidx.compose.ui.unit.sp
 /** Cor da linha embaixo do campo (mesma da plataforma, --linha-campo). */
 @Composable
 fun linhaCampoColor(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF334155) else Color(0xFFE2E8F0)
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF2A3340) else Color(0xFFE2E8F0)
+
+/** v588 (mockup aprovado) -- tamanho dos campos: tela de formulário no tamanho da imagem; dentro de
+ * bloco ou janela, um pouco menor para caber. */
+internal const val ESCALA_BLOCO = 0.8f
+val LocalEscalaCampo = compositionLocalOf { ESCALA_BLOCO }
+data class MedidaCampo(val rotulo: Float, val valor: Float, val altura: androidx.compose.ui.unit.Dp, val canto: androidx.compose.ui.unit.Dp, val margem: androidx.compose.ui.unit.Dp, val espaco: androidx.compose.ui.unit.Dp)
+@Composable
+fun medidaCampo(): MedidaCampo = when {
+    LocalCampoCompacto.current -> MedidaCampo(11.5f, 13f, 38.dp, 7.dp, 8.dp, 3.dp)
+    LocalEscalaCampo.current >= 1f -> MedidaCampo(18.5f, 20f, 58.dp, 11.dp, 16.dp, 9.dp)
+    else -> MedidaCampo(14f, 16f, 46.dp, 9.dp, 12.dp, 6.dp)
+}
+
+/** v588 -- cor do nome do campo (dentro de grupo colorido segue a cor do grupo). */
+@Composable
+fun corRotulo(): Color = MaterialTheme.colorScheme.let { cs ->
+    if (LocalTomCampo.current >= 0) cs.onSurfaceVariant
+    else if (cs.background == Color(0xFF000000)) Color(0xFFCBD5E1) else if (cs.background == Color(0xFFFFFFFF)) Color(0xFF1E293B) else cs.onSurfaceVariant
+}
+
+/** v588 (regra geral do usuário) -- todo campo à direita; só texto corrido (observações, diagnóstico,
+ * informações, descrição...) à esquerda. */
+internal fun textoCorrido(nome: String?): Boolean = nome != null && TEXTO_CORRIDO.containsMatchIn(nome.trim())
+private val TEXTO_CORRIDO = Regex("^(observa|obs\\b|diagn[oó]stic|informa[cç]|descri[cç]|anota|coment|mensagem|motivo|justific|recomenda|orienta|hist[oó]rico|detalhe|parecer|relato)", RegexOption.IGNORE_CASE)
+
+/** v588 -- nome do campo que está sendo desenhado (para saber o lado do valor). */
+val LocalNomeCampo = compositionLocalOf<String?> { null }
+/** v588 -- o Text do rótulo escreve aqui o nome que mostrou. */
+val LocalNomeLido = compositionLocalOf<androidx.compose.runtime.MutableState<String?>?> { null }
 
 /** true = o nome do campo já está escrito ao lado (formulários de registro),
  * então o campo não repete o rótulo dentro dele. */
@@ -115,9 +144,11 @@ fun LinhaTextField(
         // v216 (mockup aprovado) -- regra geral também nas janelas: nome
         // pequeno em cima, linha embaixo e conteúdo à direita (o rótulo sai
         // de dentro do campo, então nada fica cortado por ícone).
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)) { CompositionLocalProvider(LocalRotuloCampo provides true) { label() } }
-            CompositionLocalProvider(LocalNomeAoLado provides true) {
+        val med = medidaCampo()
+        val lido = remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(med.espaco)) {
+            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = med.rotulo.sp, fontWeight = FontWeight.Medium, color = corRotulo())) { CompositionLocalProvider(LocalRotuloCampo provides true, LocalNomeLido provides lido) { label() } }
+            CompositionLocalProvider(LocalNomeAoLado provides true, LocalNomeCampo provides (lido.value ?: LocalNomeCampo.current)) {
                 LinhaTextField(
                     value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
                     textStyle = textStyle, label = null, placeholder = null /* v219 -- sem textos de exemplo */, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
@@ -131,10 +162,10 @@ fun LinhaTextField(
     }
     if (LocalNomeAoLado.current) {
         // v147 (opção A) -- dentro do formulário: linha colada no texto.
-        // v587 (mockup aprovado, itens 3 e 7) -- números e dinheiro à direita; textos, datas e observações à esquerda.
-        val esquerda = LocalValorEsquerda.current || !(singleLine && valorADireita(value, keyboardOptions.keyboardType == androidx.compose.ui.text.input.KeyboardType.Decimal))
+        // v588 (regra geral) -- campo sempre à direita; só observações e textos corridos à esquerda.
+        val esquerda = LocalValorEsquerda.current || textoCorrido(LocalNomeCampo.current) || (!singleLine && minLines > 1)
         CompositionLocalProvider(LocalValorEsquerda provides esquerda) {
-        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = if (LocalCampoCompacto.current) 13.sp else 15.sp, textAlign = if (esquerda) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
+        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = medidaCampo().valor.sp, textAlign = if (esquerda) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
         BasicTextField(
             value = value, onValueChange = onValueChange, modifier = modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
             textStyle = st, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), visualTransformation = visualTransformation,
@@ -191,9 +222,11 @@ fun LinhaTextField(
         // v216 (mockup aprovado) -- regra geral também nas janelas: nome
         // pequeno em cima, linha embaixo e conteúdo à direita (o rótulo sai
         // de dentro do campo, então nada fica cortado por ícone).
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)) { CompositionLocalProvider(LocalRotuloCampo provides true) { label() } }
-            CompositionLocalProvider(LocalNomeAoLado provides true) {
+        val med = medidaCampo()
+        val lido = remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(med.espaco)) {
+            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = med.rotulo.sp, fontWeight = FontWeight.Medium, color = corRotulo())) { CompositionLocalProvider(LocalRotuloCampo provides true, LocalNomeLido provides lido) { label() } }
+            CompositionLocalProvider(LocalNomeAoLado provides true, LocalNomeCampo provides (lido.value ?: LocalNomeCampo.current)) {
                 LinhaTextField(
                     value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
                     textStyle = textStyle, label = null, placeholder = null /* v219 -- sem textos de exemplo */, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
@@ -207,10 +240,10 @@ fun LinhaTextField(
     }
     if (LocalNomeAoLado.current) {
         // v147 (opção A) -- dentro do formulário: linha colada no texto.
-        // v587 (mockup aprovado, itens 3 e 7) -- números e dinheiro à direita; textos, datas e observações à esquerda.
-        val esquerda = LocalValorEsquerda.current || !(singleLine && valorADireita(value.text, keyboardOptions.keyboardType == androidx.compose.ui.text.input.KeyboardType.Decimal))
+        // v588 (regra geral) -- campo sempre à direita; só observações e textos corridos à esquerda.
+        val esquerda = LocalValorEsquerda.current || textoCorrido(LocalNomeCampo.current) || (!singleLine && minLines > 1)
         CompositionLocalProvider(LocalValorEsquerda provides esquerda) {
-        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = if (LocalCampoCompacto.current) 13.sp else 15.sp, textAlign = if (esquerda) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
+        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = medidaCampo().valor.sp, textAlign = if (esquerda) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
         BasicTextField(
             value = value, onValueChange = onValueChange, modifier = modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
             textStyle = st, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), visualTransformation = visualTransformation,
@@ -236,20 +269,6 @@ fun LinhaTextField(
     )
 }
 
-/** v587 -- true quando o conteúdo é número ou dinheiro ("1.234,50", "R$ 90,00", "-3"). Datas, telefones,
- * documentos e textos ficam à esquerda. */
-internal fun valorADireita(valor: String, tecladoDecimal: Boolean = false, comUnidade: Boolean = false): Boolean {
-    val v = valor.replace('\u00A0', ' ').trim()
-    if (v.isEmpty()) return tecladoDecimal
-    if (v.contains('•')) return false
-    val m = Regex("^([-−+]\\s?)?(R\\$|US\\$|\\$|€)?\\s?[-−]?\\d[\\d.]*(,\\d+)?(.*)$").find(v) ?: return false
-    val resto = m.groupValues[4].trim()
-    if (m.groupValues[2].isEmpty() && v.count { it.isDigit() } >= 9 && !v.contains(',')) return false // CPF, CNPJ, telefone
-    if (resto.isEmpty()) return true
-    return comUnidade && UNIDADE_FINAL.matches(resto)
-}
-private val UNIDADE_FINAL = Regex("^(%|°C?|[a-zA-Zçãõéíóú³²]{1,9}(/[a-zA-Z]{1,4})?|de \\d+|mil|mi)( · [\\d.,]+ ?%)?\\.?$")
-
 /** Campo numérico sem ícone (teclado de número): valor alinhado à direita. */
 private fun numero(k: KeyboardOptions, trailingIcon: (@Composable () -> Unit)?): Boolean =
     trailingIcon == null && (k.keyboardType == androidx.compose.ui.text.input.KeyboardType.Number ||
@@ -260,19 +279,20 @@ private fun numero(k: KeyboardOptions, trailingIcon: (@Composable () -> Unit)?):
  * fora do campo, sem repetir o rótulo dentro). */
 @Composable
 fun NomeAoLado(nome: String, obrigatorio: Boolean = false, acoes: (@Composable () -> Unit)? = null, dica: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val med = medidaCampo()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(med.espaco)) {
         // v221 (mockup aprovado) -- ícones (foto, copiar...) na linha do nome do
         // primeiro campo, à direita, sem ocupar uma linha própria.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             CompositionLocalProvider(LocalRotuloCampo provides true) { com.bragro.mobile.ui.i18n.Text(
                 nome + if (obrigatorio) " *" else "",
-                fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = med.rotulo.sp, lineHeight = (med.rotulo * 1.25f).sp, fontWeight = FontWeight.Medium, color = corRotulo(),
             ) }
             if (!dica.isNullOrBlank()) DicaInfo(dica)
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             if (acoes != null) Row(Modifier.height(28.dp), verticalAlignment = Alignment.CenterVertically) { acoes() }
         }
-        CompositionLocalProvider(LocalNomeAoLado provides true) {
+        CompositionLocalProvider(LocalNomeAoLado provides true, LocalNomeCampo provides nome) {
             Column(Modifier.fillMaxWidth()) { content() }
         }
     }
@@ -289,14 +309,20 @@ fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
     // v478 (mockups 1 e 4) -- sem a etiqueta AUTO, valor à direita como nos outros
     // campos; campos de status ganham a cor do status: 0 verde, 1 amarelo, 2 laranja.
     val (texto, _) = corTomCampo(tom)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        CompositionLocalProvider(LocalRotuloCampo provides true) { com.bragro.mobile.ui.i18n.Text(nome, fontSize = 11.5.sp, color = texto) }
+    val med = medidaCampo()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(med.espaco)) {
+        // v588 (mockup aprovado) -- alerta laranja: bolinha cheia antes do nome, como na imagem.
+        if (tom >= 2) Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size((med.rotulo * 1.05f).dp).background(Color(0xFFF98B2E), androidx.compose.foundation.shape.CircleShape))
+            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+            com.bragro.mobile.ui.i18n.Text(nome, fontSize = med.rotulo.sp, lineHeight = (med.rotulo * 1.25f).sp, fontWeight = FontWeight.Medium, color = texto)
+        } else CompositionLocalProvider(LocalRotuloCampo provides true) { com.bragro.mobile.ui.i18n.Text(nome, fontSize = med.rotulo.sp, lineHeight = (med.rotulo * 1.25f).sp, fontWeight = FontWeight.Medium, color = texto) }
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 38.dp)
+                .heightIn(min = med.altura)
                 .then(campo3d(tomPedido = tom.coerceIn(0, 2))) // v492 -- relevo verde/amarelo/laranja
-                .padding(horizontal = 10.dp, vertical = 7.dp),
+                .padding(horizontal = med.margem, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.End,
         ) {
@@ -304,12 +330,14 @@ fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
             // (✓ verde automático, relógio amarelo, triângulo laranja).
             Text(
                 if (valor.isBlank() || valor == "—") "" else valor,
-                fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = texto,
+                fontSize = med.valor.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, color = texto,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                textAlign = if (valorADireita(valor, comUnidade = true)) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start, modifier = Modifier.weight(1f),
+                textAlign = if (textoCorrido(nome)) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f),
             )
-            androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
-            com.bragro.mobile.ui.domain.IconeStatus(tom.coerceIn(0, 2), size = 17.dp)
+            if (tom <= 0) { // v588 -- visto só no automático certo; amarelo e laranja já têm o ícone no nome
+                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                com.bragro.mobile.ui.domain.IconeStatus(0, size = (med.valor + 2).dp)
+            }
         }
     }
 }
@@ -355,7 +383,7 @@ private fun DecoracaoLinha(
         !enabled -> linha.copy(alpha = 0.5f)
         else -> linha
     }
-    val esp = if (foco) 2.dp else 1.5.dp
+    val med = medidaCampo()
     // Ícone ocupa 22 dp na altura (desenha por cima; o toque continua de 48 dp).
     @Composable
     fun Icone(c: @Composable () -> Unit) {
@@ -375,10 +403,10 @@ private fun DecoracaoLinha(
             Row(
                 Modifier
                     .weight(1f)
-                    .heightIn(min = 38.dp)
+                    .heightIn(min = med.altura)
                     // v492 (plataforma v548, Proposta B) -- campo em relevo: fio + base de 3 dp, luz em cima.
                     .then(campo3d(tomPedido = if (isError) 2 else -1, foco = foco, enabled = enabled))
-                    .padding(start = 10.dp, end = if (trailingIcon != null && !lista) 6.dp else 10.dp, top = 7.dp, bottom = 7.dp),
+                    .padding(start = med.margem, end = if (trailingIcon != null && !lista) 8.dp else med.margem, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -387,7 +415,7 @@ private fun DecoracaoLinha(
                 Box(Modifier.weight(1f).heightIn(min = 22.dp), contentAlignment = if (LocalValorEsquerda.current) Alignment.CenterStart else Alignment.CenterEnd) { // v289 (mockup v375) -- Configurações: valor à esquerda
                     if (vazio && placeholder != null) {
                         CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides cs.onSurfaceVariant.copy(alpha = 0.7f)) {
-                            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = if (LocalCampoCompacto.current) 13.sp else 15.sp, color = cs.onSurfaceVariant.copy(alpha = 0.7f))) { placeholder() }
+                            androidx.compose.material3.ProvideTextStyle(TextStyle(fontSize = medidaCampo().valor.sp, color = cs.onSurfaceVariant.copy(alpha = 0.7f))) { placeholder() }
                         }
                     }
                     inner()

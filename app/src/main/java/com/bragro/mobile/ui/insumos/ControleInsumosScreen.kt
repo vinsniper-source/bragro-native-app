@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import com.bragro.mobile.ui.util.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -79,7 +79,7 @@ import com.bragro.mobile.ui.domain.BarSeries
 import com.bragro.mobile.ui.domain.EqualWidthBlockRow
 import com.bragro.mobile.ui.domain.FarmSelectorButton
 import com.bragro.mobile.ui.domain.LabeledIconButton
-import androidx.compose.foundation.verticalScroll
+import com.bragro.mobile.ui.util.verticalScroll
 import androidx.compose.material.icons.outlined.HealthAndSafety
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.outlined.BarChart

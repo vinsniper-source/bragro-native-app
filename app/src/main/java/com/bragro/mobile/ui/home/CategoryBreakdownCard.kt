@@ -44,13 +44,13 @@ import java.util.Locale
 // funções auxiliares dessas telas (formatMoneyBrl/BREAKDOWN_COLORS) são
 // `private` a nível de arquivo -- Kotlin não deixa reaproveitar entre
 // arquivos mesmo no mesmo pacote.
-/** v586 -- uma cor por categoria (sem o cinza de "Outros"). */
-internal val CORES_CATEGORIA = listOf(Color(0xFF2E6B4A), Color(0xFFD9812B), Color(0xFFEDBE3A), Color(0xFF3B7DD8), Color(0xFF8A6A3B), Color(0xFF6FA98C), Color(0xFF7A6BB5), Color(0xFF2F9AA0), Color(0xFF8B949E), Color(0xFFB59A2E))
+/** v588 (mockup aprovado) -- uma cor por categoria, sem verde nos custos. */
+internal val CORES_CATEGORIA = listOf(Color(0xFF3B7DD8), Color(0xFFD9812B), Color(0xFFEDBE3A), Color(0xFF7A6BB5), Color(0xFF8A6A3B), Color(0xFF8B949E), Color(0xFFC2688F), Color(0xFF5B7A99), Color(0xFFB59A2E), Color(0xFFA8583A))
 private val CATEGORY_BREAKDOWN_COLORS = CORES_CATEGORIA
 
 /** v586 (mockup aprovado) -- cada categoria num bloco interno, duas por linha; a que sobra usa a linha toda. */
 @Composable
-internal fun BlocosCategorias(itens: List<Pair<String, Double>>, modifier: Modifier = Modifier) {
+internal fun BlocosCategorias(itens: List<Pair<String, Double>>, modifier: Modifier = Modifier, bolinha: Boolean = true) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         itens.withIndex().chunked(2).forEach { par ->
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -58,8 +58,8 @@ internal fun BlocosCategorias(itens: List<Pair<String, Double>>, modifier: Modif
                     Box(Modifier.weight(1f)) {
                         com.bragro.mobile.ui.domain.BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp, espaco = 3.dp, tom = -1) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(9.dp).clip(CircleShape).background(CORES_CATEGORIA[i % CORES_CATEGORIA.size]))
-                                Spacer(Modifier.width(7.dp))
+                                if (bolinha) Box(Modifier.size(9.dp).clip(CircleShape).background(CORES_CATEGORIA[i % CORES_CATEGORIA.size]))
+                                if (bolinha) Spacer(Modifier.width(7.dp))
                                 Text(com.bragro.mobile.ui.domain.exibirTexto(item.first), fontSize = 12.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(valorCurto(item.second), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.align(Alignment.End))

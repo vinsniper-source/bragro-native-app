@@ -27,7 +27,7 @@ class TomDoValorTest {
     }
 
     @Test fun valores() {
-        t(0, "Valor", "R$ 15.300,00"); t(null, "Valor", "R$ 0,00"); t(2, "Valor", "-R$ 10,00"); t(2, "Saldo", "−12 kg")
+        t(null, "Valor", "R$ 15.300,00"); t(null, "Total", "R$ 11.907,00"); t(null, "Área", "63 ha"); t(0, "GMD", "0,9 kg"); t(null, "Valor", "R$ 0,00"); t(2, "Valor", "-R$ 10,00"); t(2, "Saldo", "−12 kg")
         t(null, "Valor unitário", "R$ 5,00"); t(null, "Tomador", "Coamo"); t(null, "Item", "Média tensão"); t(null, "Status", "—"); t(null, "Obs", "")
         t(2, "Custo", "Acima do orçado"); t(null, "Categoria", "Pagamentos")
     }
@@ -43,6 +43,6 @@ class TomDoValorTest {
     @Test fun graoECaixa() {
         t(1, "Umidade", "15,8%"); t(0, "Umidade", "13%"); t(2, "Impureza", "4%"); t(0, "Entrada", "R$ 1.200,00"); t(2, "Saída", "R$ 380,00"); t(null, "Entrada", "23/12/2026"); t(null, "Saída", "R$ 0,00")
         assertEquals(1234.5, numeroDoValor("R$ 1.234,50")!!, 0.0); assertEquals(1234.0, numeroDoValor("1.234 kg")!!, 0.0); assertEquals(33.5, numeroDoValor("33.5")!!, 0.0); assertEquals(null, numeroDoValor("Coamo"))
-        assertEquals(1, indiceDestaque(listOf("O.S." to "11", "Quantidade" to "5 un"))); assertEquals(-1, indiceDestaque(listOf("Quantidade" to "5", "Status" to "Pago"))); assertEquals(-1, indiceDestaque(listOf("Lançamentos" to "3")))
+        listOf("Custo por hectare", "Realizado", "Orçado", "Preço por L").forEach { assertEquals(it, true, semVerde(it)) }; assertEquals(false, semVerde("Saldo da conta"))
     }
 }

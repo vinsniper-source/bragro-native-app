@@ -224,7 +224,7 @@ fun EscolherRegistroSub(escolha: EscolhaSub, registros: List<Map<String, String?
         },
         text = {
             Column {
-                androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
+                com.bragro.mobile.ui.util.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
                     items(lista.size) { i ->
                     // v580 -- linhas simples com divisória fina (sem bloco dentro da lista).
                     if (i > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

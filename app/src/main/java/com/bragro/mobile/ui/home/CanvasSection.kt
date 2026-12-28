@@ -546,82 +546,55 @@ private fun esriSatelliteUrl(lat: Double, lon: Double, delta: Double = 0.006): S
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CanvasDetailCard(fazenda: CanvasFazendaCardData) {
-    // v272 (site v320, mockup v320b) -- custo sem caixa: barra fina e o valor
-    // de cada categoria na legenda.
+    // v588 (mockup aprovado) -- dentro do bloco das fazendas, dois blocos separados: Custos e Vendas.
+    val custos = fazenda.breakdown.filter { it.grupo == "custo" }
+    val vendas = fazenda.breakdown.filter { it.grupo != "custo" }
     CartaoPlano {
-        Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(com.bragro.mobile.ui.domain.exibirTexto(fazenda.nome, true), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    // v1.6.14 (mockup v115, item 1) -- cultura · safra, sem a frase "Sem cultura...".
-                    val cs = com.bragro.mobile.ui.domain.exibirTexto(listOfNotNull(fazenda.culturaAtual, fazenda.safraAtual).joinToString(" · "))
-                    if (cs.isNotBlank()) Text(cs, style = MaterialTheme.typography.bodySmall)
-                    val seta = tendenciaSeta(fazenda.tendencia)
-                    if (fazenda.tendencia != null) {
-                        Text(
-                            "${seta ?: "→"} ${
-                                when (fazenda.tendencia) {
-                                    "melhorando" -> "Aproximando do planejado"
-                                    "piorando" -> "Afastando do planejado"
-                                    else -> "Estável em relação ao período anterior"
-                                }
-                            }",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = when (fazenda.tendencia) {
-                                "melhorando" -> MaterialTheme.colorScheme.primary
-                                "piorando" -> com.bragro.mobile.ui.theme.BrOrange
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 11.dp) {
+                TituloIcone(com.bragro.mobile.ui.theme.TracoCampo.Wallet, "Custos")
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(com.bragro.mobile.ui.domain.exibirTexto(fazenda.nome, true), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+                        val cs = com.bragro.mobile.ui.domain.exibirTexto(listOfNotNull(fazenda.culturaAtual, fazenda.safraAtual).joinToString(" · "))
+                        if (cs.isNotBlank()) Text(cs, fontSize = 12.5.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (fazenda.tendencia != null) Text(
+                            "${tendenciaSeta(fazenda.tendencia) ?: "→"} ${when (fazenda.tendencia) { "melhorando" -> "Aproximando do planejado"; "piorando" -> "Afastando do planejado"; else -> "Estável em relação ao período anterior" }}",
+                            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium,
+                            color = if (fazenda.tendencia == "piorando") com.bragro.mobile.ui.theme.BrOrange else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("Custo médio/ha", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        fazenda.custoHaMedio?.let { formatMoney(it) } ?: "—",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-
-            if (fazenda.breakdown.isNotEmpty()) {
-                val total = fazenda.breakdown.sumOf { it.valor }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(50)),
-                ) {
-                    fazenda.breakdown.forEachIndexed { i, b ->
-                        val pct = if (total > 0) (b.valor / total).toFloat() else 0f
-                        if (pct > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(pct)
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .background(BREAKDOWN_COLORS[i % BREAKDOWN_COLORS.size]),
-                            )
-                        }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("Custo médio por hectare", fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(fazenda.custoHaMedio?.let { formatMoney(it) } ?: "—", fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
-                // v586 (mockup aprovado, itens 1 e 3) -- todas as categorias, cada uma no seu bloco (sem "Outros").
-                BlocosCategorias(fazenda.breakdown.map { it.categoria to it.valor }, Modifier.padding(top = 12.dp))
-            } else {
-                Text(
-                    "Sem financeiro nesse período.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontStyle = FontStyle.Italic,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                if (custos.isNotEmpty()) {
+                    val total = custos.sumOf { it.valor }
+                    Row(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(50)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        custos.forEachIndexed { i, b ->
+                            val pct = if (total > 0) (b.valor / total).toFloat() else 0f
+                            if (pct > 0f) Box(Modifier.weight(pct.coerceAtLeast(0.02f)).height(9.dp).background(BREAKDOWN_COLORS[i % BREAKDOWN_COLORS.size]))
+                        }
+                    }
+                    BlocosCategorias(custos.map { it.categoria to it.valor })
+                } else Text("Sem custos lançados nesse período.", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (vendas.isNotEmpty()) com.bragro.mobile.ui.domain.BlocoInterno(espaco = 11.dp) {
+                TituloIcone(com.bragro.mobile.ui.theme.TracoCampo.Handshake, if (vendas.any { it.grupo == "entrada" }) "Vendas e entradas" else "Vendas")
+                BlocosCategorias(vendas.map { it.categoria.replace(Regex("^venda(s)? (de |da |do )?", RegexOption.IGNORE_CASE), "") to it.valor }, bolinha = false)
             }
         }
     }
+}
+
+/** v588 -- ícone e título em negrito de um bloco. */
+@Composable
+private fun TituloIcone(icone: ImageVector, titulo: String) = Row(verticalAlignment = Alignment.CenterVertically) {
+    com.bragro.mobile.ui.domain.IconeNegrito(icone, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 19.dp)
+    Spacer(Modifier.width(8.dp))
+    Text(titulo, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
 }
 
 private data class Sugestao(val texto: String, val domainId: String?, val label: String, val icon: ImageVector)

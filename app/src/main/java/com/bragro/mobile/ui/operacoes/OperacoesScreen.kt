@@ -32,7 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
-import androidx.compose.foundation.lazy.LazyColumn
+import com.bragro.mobile.ui.util.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -576,7 +576,7 @@ private fun OperacaoCard(
                                     if (colheita) "Produção" to "${fmtNum0(producao)} $un" else "Realizado" to fmtMoney(custo),
                                     if (!colheita && orcado > 0 && abs(desvio) > ACIMA_LIMITE) "Desvio" to fmtPct(desvio) else null,
                                 ),
-                                cor = { n, _ -> when (n) { "Realizado", "Produção" -> com.bragro.mobile.ui.domain.corStatus(0); "Desvio" -> com.bragro.mobile.ui.domain.corStatus(if (desvio > 0) 2 else 0); else -> androidx.compose.ui.graphics.Color.Unspecified } },
+                                cor = { n, _ -> when (n) { "Produção" -> com.bragro.mobile.ui.domain.corStatus(0); "Desvio" -> com.bragro.mobile.ui.domain.corStatus(if (desvio > 0) 2 else 0); else -> androidx.compose.ui.graphics.Color.Unspecified } },
                             )
                         }
                         if (aberto) {

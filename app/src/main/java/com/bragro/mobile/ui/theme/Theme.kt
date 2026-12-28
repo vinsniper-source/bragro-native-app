@@ -105,7 +105,7 @@ private val TONS_CLARO = mapOf(
     3 to TomPaleta(Color(0xFFEFF6FF), Color(0xFFBFDBFE), Color(0xFF1E40AF)),
 )
 private val TONS_ESCURO = mapOf(
-    -1 to TomPaleta(Color(0xFF1E293B), Color(0xFF334155), Color(0xFFF1F5F9)),
+    -1 to TomPaleta(Color(0xFF10151D), Color(0xFF2A3340), Color(0xFFF1F5F9)) /* v588 -- cinza bem mais escuro */,
     0 to TomPaleta(Color(0xFF052E16), Color(0xFF166534), Color(0xFF4ADE80)),
     1 to TomPaleta(Color(0xFF422006), Color(0xFF854D0E), Color(0xFFFACC15)),
     2 to TomPaleta(Color(0xFF431407), Color(0xFF9A3412), Color(0xFFFB923C)),
@@ -205,21 +205,21 @@ private val DarkColors = darkColorScheme(
     // escuro: quem "flutua" por cima fica mais claro, não mais escuro) --
     // mesmo motivo do LightColors acima, pra não ficarem invisíveis sem
     // borda e com a cor igual ao fundo.
-    surface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFF1E293B),
+    surface = Color(0xFF0B0D10),
+    surfaceVariant = Color(0xFF12151A),
     // Janelas (AlertDialog), menus suspensos e campos usam estes tokens --
     // sem defini-los ficavam no cinza/roxo padrão do Material3.
-    surfaceContainerLowest = Color(0xFF0F172A),
-    surfaceContainerLow = Color(0xFF0F172A),
-    surfaceContainer = Color(0xFF0F172A),
+    surfaceContainerLowest = Color(0xFF0B0D10),
+    surfaceContainerLow = Color(0xFF0B0D10),
+    surfaceContainer = Color(0xFF0B0D10),
     // Janelas: verde-musgo mais claro que o campo (3E4A3F) -- padrão do
     // Abastecimento rápido no escuro.
-    surfaceContainerHigh = Color(0xFF0F172A),
-    surfaceContainerHighest = Color(0xFF1E293B),
+    surfaceContainerHigh = Color(0xFF0B0D10),
+    surfaceContainerHighest = Color(0xFF12151A),
     surfaceDim = Color(0xFF000000),
-    surfaceBright = Color(0xFF1E293B),
-    outline = Color(0xFF475569),
-    outlineVariant = Color(0xFF334155),
+    surfaceBright = Color(0xFF12151A),
+    outline = Color(0xFF3A4657),
+    outlineVariant = Color(0xFF262B33),
     // v587 (paleta aprovada) -- texto principal e rótulos/ícones.
     onBackground = Color(0xFFF1F5F9),
     onSurface = Color(0xFFF1F5F9),

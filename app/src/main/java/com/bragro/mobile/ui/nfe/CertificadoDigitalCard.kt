@@ -1,6 +1,6 @@
 package com.bragro.mobile.ui.nfe
 
-import androidx.compose.foundation.verticalScroll
+import com.bragro.mobile.ui.util.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.outlined.Visibility

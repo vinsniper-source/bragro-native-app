@@ -12,7 +12,7 @@ import java.time.temporal.ChronoUnit
 private val PALAVRAS_OK = Regex("^(finalizad|conclu|pag[oa]$|pag[oa] |recebid|quitad|ativ[oa]$|v[aá]lid|vital[ií]ci|registrad|atendid|entregue|em dia|ok$|conferid|autorizad|emitid|lucro|dentro|em pastejo|irrigando|melhor|aprovad|sim$|controlad|liberad|aplicad|concedid|em estoque|conciliad|apto$)", RegexOption.IGNORE_CASE)
 private val PALAVRAS_LEMBRETE = Regex("^(sem leitura|leitura pendente|pendente|aguardando|em aberto|abert[oa]$|a pagar|a receber|a vencer|a conceder|vence |vencendo|em car[eê]ncia|repor|reavaliar|em andamento|andamento|em controle|monitorando|programad|parcial|sem frete|sem nota|sem cnh|sem aso|sem data|prox|próx)", RegexOption.IGNORE_CASE)
 private val PALAVRAS_ATENCAO = Regex("^(vencid|atrasad|falta|cr[ií]tic|cancelad|preju[ií]zo|acima|abaixo do m[ií]nimo|estour|sem seguro|parad[oa]|rejeitad|negativ|saldo negativo|no n[ií]vel de controle|aplicar)", RegexOption.IGNORE_CASE)
-private val NOMES_DESTAQUE = Regex("^(gmd|ganho|taxa de lota|consumo|colhid|[aá]rea|entregue|l[ií]quido|peso l[ií]quido|produtiv|lota[cç]|valor( total)?( \\(r\\$\\))?$|total( geral)?$)", RegexOption.IGNORE_CASE)
+private val NOMES_DESTAQUE = Regex("^(gmd|ganho|taxa de lota|colhid|entregue|l[ií]quido|peso l[ií]quido|produtiv|lota[cç])", RegexOption.IGNORE_CASE)
 private val NOMES_PRAZO = Regex("^(venc|vence|validade|reavalia|prazo de entrega)", RegexOption.IGNORE_CASE)
 private val NOMES_DIAS = Regex("^dias para ", RegexOption.IGNORE_CASE)
 private val DATA_BR = Regex("^(\\d{2})/(\\d{2})/(\\d{4})$")
@@ -34,13 +34,10 @@ internal fun numeroDoValor(v: String): Double? {
 /** v585 -- umidade do ar (Clima): abaixo de 30% não se aplica defensivo. */
 fun tomDaUmidadeDoAr(valor: String): Int? = numeroDoValor(valor)?.let { if (it < 30) 2 else if (it <= 50) 1 else 0 }
 
-private val SEM_DESTAQUE = Regex("^(lan[cç]amentos|o\\.s|n[uú]mero|n[ºo°]|safra|idade|lote|placa|doc|telefone|cpf|cnpj|ano|parcela|m[eê]s|talh|ponto|c[oó]digo|ag/|pix|ca$|km|hor[ií]m|entidades|latitude|longitude|tamanho)", RegexOption.IGNORE_CASE)
 
-/** v585 (regra geral) -- bloco em que nenhum valor ganhou cor: o primeiro número que importa fica verde. */
-fun indiceDestaque(pares: List<Pair<String, String>>): Int {
-    if (pares.any { (n, v) -> tomDoValor(n, v) != null }) return -1
-    return pares.indexOfFirst { (n, v) -> !SEM_DESTAQUE.containsMatchIn(n.trim()) && dataDoValor(v.trim()) == null && (numeroDoValor(v) ?: 0.0) > 0 }
-}
+/** v588 (mockup aprovado) -- custo, valor e total não ficam mais verdes: cor só para situação e resultado. */
+internal fun semVerde(nome: String): Boolean = SEM_VERDE.containsMatchIn(nome.trim())
+private val SEM_VERDE = Regex("^(custo|realizado|or[cç]ado|gasto|despesa|pre[cç]o|unit[aá]rio)", RegexOption.IGNORE_CASE)
 
 /** v585 -- situação do dia (Clima não tem coluna de status): texto e tom. */
 fun situacaoDoClima(tempMin: Double?, tempMax: Double?): Pair<String, Int>? = when {

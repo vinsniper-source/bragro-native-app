@@ -76,9 +76,10 @@ fun tomDaCor(cor: Color): Int? = when (cor) { Color.Unspecified -> null; corStat
 /** Nome pequeno em cima, valor em negrito embaixo. */
 @Composable
 fun NomeValor(nome: String, valor: String, modifier: Modifier = Modifier, cor: Color = Color.Unspecified, centro: Boolean = false) {
-    // v587 (mockup aprovado, itens 3 e 9) -- número e dinheiro à direita, texto e data à esquerda; o nome nunca é cortado.
-    val direita = !centro && com.bragro.mobile.ui.theme.valorADireita(valor, comUnidade = true)
-    val corV = cor.takeOrElse { corDoValor(nome, valor) }
+    // v588 (regra geral) -- valor sempre à direita; só observações e textos corridos à esquerda. O nome nunca é cortado.
+    val direita = !centro && !com.bragro.mobile.ui.theme.textoCorrido(nome)
+    // v588 -- custo nunca em verde.
+    val corV = cor.takeOrElse { corDoValor(nome, valor) }.let { if (semVerde(nome) && it == corStatus(0)) Color.Unspecified else it }
     Column(modifier, horizontalAlignment = if (centro) Alignment.CenterHorizontally else Alignment.Start, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         com.bragro.mobile.ui.i18n.Text(nome, fontSize = 11.5.sp, lineHeight = 14.sp, color = if (tomDaCor(corV) != null) corV else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = if (centro) TextAlign.Center else TextAlign.Start)
         Text(semQuebra(valor), modifier = Modifier.fillMaxWidth(), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = corV.takeOrElse { MaterialTheme.colorScheme.onSurface }, textAlign = if (centro) TextAlign.Center else if (direita) TextAlign.End else TextAlign.Start)
@@ -107,7 +108,6 @@ fun TituloBloco(titulo: String, modifier: Modifier = Modifier, tamanho: Float = 
 @Composable
 fun GradeValores(pares: List<Pair<String, String>>, colunas: Int = 2, emBlocos: Boolean = true, centro: Boolean = false, espaco: Dp = 8.dp, cor: @Composable (String, String) -> Color = { _, _ -> Color.Unspecified }) {
     Column(verticalArrangement = Arrangement.spacedBy(if (emBlocos) 10.dp else 8.dp)) {
-        val destaque = indiceDestaque(pares) // v585 -- todo bloco tem pelo menos um valor em destaque
         // v586 (mockup aprovado, item 1) -- valor comprido usa a linha toda; o que sobra sozinho também.
         val linhas = if (colunas != 2) pares.withIndex().chunked(colunas) else buildList {
             var solto: IndexedValue<Pair<String, String>>? = null
@@ -119,11 +119,11 @@ fun GradeValores(pares: List<Pair<String, String>>, colunas: Int = 2, emBlocos: 
         }
         linhas.forEach { linha ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(espaco)) {
-                linha.forEach { (pos, par) ->
+                linha.forEach { (_, par) ->
                     val (n, v) = par
-                    val corV = cor(n, v).let { if (it == Color.Unspecified && pos == destaque) corStatus(0) else it }
+                    val corV = cor(n, v).takeOrElse { corDoValor(n, v) }
                     if (emBlocos) Box(Modifier.weight(1f)) {
-                        BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 9.dp, tom = tomDaCor(corV.takeOrElse { corDoValor(n, v) }) ?: -1) { NomeValor(n, v, Modifier.fillMaxWidth(), corV, centro) }
+                        BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 9.dp, tom = tomDaCor(corV) ?: -1) { NomeValor(n, v, Modifier.fillMaxWidth(), corV, centro) }
                     } else NomeValor(n, v, Modifier.weight(1f), corV, centro)
                 }
             }

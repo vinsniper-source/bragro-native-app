@@ -34,7 +34,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import com.bragro.mobile.ui.util.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -912,7 +912,7 @@ fun DomainFormScreen(
                                 (if (recordId == null) "Novo · " else "Editar · ") +
                                     (config?.label?.let { com.bragro.mobile.ui.domain.exibirTexto(it).replace(Regex("\\s*\\(.*\\)$"), "") } ?: "Registro") +
                                     (subForm?.let { " · $it" } ?: ""),
-                                maxSp = 19f, folha = false,
+                                maxSp = 26f, folha = false, // v588 -- título do tamanho da imagem aprovada
                                 dica = config?.notice?.takeIf { it.isNotBlank() },
                             )
                         }
@@ -982,7 +982,7 @@ fun DomainFormScreen(
             return@Scaffold
         }
 
-        Column(
+        ColunaFormulario( // v588 -- campos no tamanho da imagem aprovada
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -1185,7 +1185,7 @@ fun DomainFormScreen(
                     if (viewModel.fields[col.key]?.contains("•") == true) {
                         com.bragro.mobile.ui.theme.NomeAoLado(com.bragro.mobile.ui.i18n.Idioma.tr(col.label).replace(Regex("\\s*\\(R\\$\\)"), ""), col.required) {
                             Row(
-                                Modifier.fillMaxWidth().heightIn(min = 38.dp).then(com.bragro.mobile.ui.theme.campo3d()).padding(horizontal = 10.dp, vertical = 7.dp), // v492 -- relevo
+                                Modifier.fillMaxWidth().heightIn(min = com.bragro.mobile.ui.theme.medidaCampo().altura).then(com.bragro.mobile.ui.theme.campo3d()).padding(horizontal = com.bragro.mobile.ui.theme.medidaCampo().margem, vertical = 7.dp), // v492 -- relevo
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(Icons.Outlined.Lock, contentDescription = "Protegido", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
@@ -1508,6 +1508,7 @@ internal fun CampoReais(valor: String, onChange: (String) -> Unit, modifier: Mod
     // v478 (mockup 9) -- campo em bloco preenchido; com sinal: −1 = desconto ("−" e valor em verde),
     // +1 = juros ("+" e valor em laranja). Ao sair do campo completa ",00" sozinho.
     var foco by remember { mutableStateOf(false) }
+    val med = com.bragro.mobile.ui.theme.medidaCampo()
     val (corSinal, fundoSinal) = when (sinal) {
         -1 -> com.bragro.mobile.ui.theme.corTomCampo(0)
         1 -> com.bragro.mobile.ui.theme.corTomCampo(2)
@@ -1518,19 +1519,19 @@ internal fun CampoReais(valor: String, onChange: (String) -> Unit, modifier: Mod
         onValueChange = { t -> onChange(formatMoneyMask(if (negativo) t else t.replace("-", ""))) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = corSinal, fontWeight = if (sinal != 0) FontWeight.SemiBold else null, textAlign = androidx.compose.ui.text.style.TextAlign.End),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = corSinal, fontSize = med.valor.sp, fontWeight = if (sinal != 0) FontWeight.SemiBold else null, textAlign = androidx.compose.ui.text.style.TextAlign.End),
         modifier = modifier
             .semantics { contentDescription = rotuloAcess }
             .onFocusChanged { foco = it.isFocused; if (!it.isFocused && valor.isNotEmpty()) onChange(finalizeMoneyMask(valor)) }
-            .heightIn(min = 38.dp)
+            .heightIn(min = med.altura)
             .then(com.bragro.mobile.ui.theme.campo3d(tomPedido = when (sinal) { -1 -> 0; 1 -> 2; else -> -1 }, foco = foco))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = med.margem, vertical = 7.dp),
         decorationBox = { inner ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (sinal != 0) Text(if (sinal < 0) "− " else "+ ", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = corSinal)
                 Text("R$ ", style = MaterialTheme.typography.labelSmall, color = if (sinal != 0) corSinal else MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    if (valor.isEmpty()) Text("0,00", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                    if (valor.isEmpty()) Text("0,00", fontSize = med.valor.sp, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                     inner()
                 }
             }
@@ -1546,7 +1547,13 @@ private fun groupThousands(digits: String): String =
 // completar de novo aqui era a causa do "há 2 (R$) (R$)" relatado pelo
 // usuário. Só o "*" de obrigatório é acrescentado.
 /** v143 (opção B) -- espaço entre as linhas de campos. */
-private val ESPACO_CAMPOS = 28.dp
+private val ESPACO_CAMPOS
+    @Composable get() = if (com.bragro.mobile.ui.theme.LocalEscalaCampo.current >= 1f) 34.dp else 24.dp // v588
+
+/** v588 (mockup aprovado) -- coluna da tela de formulário: campos grandes, como na imagem. */
+@Composable
+private fun ColunaFormulario(modifier: Modifier, conteudo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalEscalaCampo provides 1f) { Column(modifier = modifier, content = conteudo) }
 
 /** v197 -- recuo dos campos fora do bloco Itens (26 dp do bloco + 1 dp da borda). */
 private val RECUO_CAMPOS = 24.dp // v281 (mockup v343) -- formulário com 44 dp de margem lateral

@@ -28,7 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import com.bragro.mobile.ui.util.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
@@ -216,8 +216,8 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
             }
             return@Scaffold
         }
-        // v273 (mockup v328) -- em Configurações os campos de conta/login preenchem da esquerda.
-        androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalValorEsquerda provides true) {
+        // v588 (regra geral) -- campos sempre à direita, também em Configurações.
+        androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalValorEsquerda provides false) {
         LazyColumn(
             contentPadding = PaddingValues(18.dp, padding.calculateTopPadding() + 16.dp, 18.dp, 26.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

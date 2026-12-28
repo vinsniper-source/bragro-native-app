@@ -213,7 +213,9 @@ data class HomeRequest(
 )
 
 @Serializable
-data class CanvasBreakdownItemData(val categoria: String, val valor: Double)
+data class CanvasBreakdownItemData(val categoria: String, val valor: Double, /** v588 -- "custo", "venda" ou "entrada" (devolução, resgate). */ val tipo: String? = null) {
+    val grupo: String get() = tipo ?: if (categoria.trim().startsWith("venda", ignoreCase = true)) "venda" else "custo"
+}
 
 @Serializable
 data class CanvasFazendaCardData(

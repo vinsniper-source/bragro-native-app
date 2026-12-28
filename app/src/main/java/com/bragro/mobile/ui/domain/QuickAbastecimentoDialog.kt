@@ -1,7 +1,7 @@
 package com.bragro.mobile.ui.domain
 
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.foundation.verticalScroll
+import com.bragro.mobile.ui.util.verticalScroll
 import android.app.Application
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -502,9 +502,10 @@ private fun CampoPronto(nome: String, valor: String, mostrar: String? = null, on
     val pronto = valor == inicial
     val cs = androidx.compose.material3.MaterialTheme.colorScheme
     val corTexto = if (pronto) com.bragro.mobile.ui.theme.corTomCampo(0).first else cs.onSurface
+    val med = com.bragro.mobile.ui.theme.medidaCampo()
     com.bragro.mobile.ui.theme.NomeAoLado(nome) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 38.dp)
+            Modifier.fillMaxWidth().heightIn(min = med.altura)
                 .then(com.bragro.mobile.ui.theme.campo3d(tomPedido = if (pronto) 0 else -1)) // v492 -- relevo
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -513,7 +514,7 @@ private fun CampoPronto(nome: String, valor: String, mostrar: String? = null, on
                 value = if (pronto) mostrar ?: valor else valor, // v580 -- mostra "L"/"Abastecimento"; grava o código de sempre
                 onValueChange = { onChange(if (mostrar != null && it == mostrar) inicial else it) },
                 singleLine = true,
-                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, color = corTexto, textAlign = if (com.bragro.mobile.ui.theme.valorADireita(if (pronto) mostrar ?: valor else valor)) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start),
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = med.valor.sp, color = corTexto, textAlign = androidx.compose.ui.text.style.TextAlign.End), // v588 -- sempre à direita
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(cs.primary),
                 modifier = Modifier.weight(1f),
             )

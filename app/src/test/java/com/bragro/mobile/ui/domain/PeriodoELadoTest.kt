@@ -1,7 +1,7 @@
 package com.bragro.mobile.ui.domain
 
 import com.bragro.mobile.ui.basededados.novoNome
-import com.bragro.mobile.ui.theme.valorADireita
+import com.bragro.mobile.ui.theme.textoCorrido
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,11 +28,9 @@ class PeriodoELadoTest {
         assertEquals(certa, certa.sorted().sortedBy { ParcelasCalc.ordemPeriodo(it) })
     }
 
-    @Test fun ladoDoValor() {
-        listOf("1.234,50", "R$ 90,00", "-3", "R$ −12,00", "0", "US$ 5,10").forEach { assertTrue(it, valorADireita(it)) }
-        listOf("80 ha", "40 ha · 40%", "65 sc/ha", "14%", "4 de 7", "29.800 kg", "26 MB", "21 dias").forEach { assertTrue(it, valorADireita(it, comUnidade = true)) }
-        listOf("27/04/2027", "26/27", "28/12/2026 04:27", "04:27", "Soja", "CGV1L83", "123.456.789-09", "62999998888", "1, 2, 3 e 4", "—", "", "2 Talhões novos aqui").forEach { assertFalse(it, valorADireita(it, comUnidade = true)) }
-        assertTrue(valorADireita("", tecladoDecimal = true))
+    @Test fun ladoDoValor() { // v588 -- campo sempre à direita; só texto corrido à esquerda
+        listOf("Observações", "Observação", "Obs", "Diagnóstico", "Informações", "Descrição", "Anotações", "Mensagem", "Motivo").forEach { assertTrue(it, textoCorrido(it)) }
+        listOf("Data", "Condição", "Fornecedor", "Temperatura Média (°C)", "Direção Vento", "Total", "CPF", "Objeto", null).forEach { assertFalse("$it", textoCorrido(it)) }
     }
 
     @Test fun nomeDoCampoNovo() {
