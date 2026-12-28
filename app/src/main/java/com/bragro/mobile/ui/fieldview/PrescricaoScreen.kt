@@ -369,7 +369,7 @@ fun PrescricaoScreen(onBack: () -> Unit, onNovo: () -> Unit = {}, viewModel: Pre
                     },
                     operacoes = {
                         com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", onClick = { viewModel.carregar() })
-                        com.bragro.mobile.ui.domain.NuvemButton()
+                        com.bragro.mobile.ui.domain.SincronizarButton()
                     },
                     arquivos = {
                         com.bragro.mobile.ui.domain.ExportarMenu {

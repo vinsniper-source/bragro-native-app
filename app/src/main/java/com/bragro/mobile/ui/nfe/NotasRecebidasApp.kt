@@ -155,8 +155,10 @@ internal fun BuscaAutomaticaBloco(r: JsonObject, onCertificado: () -> Unit) {
                     Text(r["motivo"].txt(), fontSize = 13.5.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(onClick = onCertificado, modifier = Modifier.fillMaxWidth()) { Text("Enviar certificado") }
                 } else {
-                    r["ultimaBusca"].txt().takeIf { it.isNotBlank() }?.let { LinhaValor("Última busca", horaBrasilia(it)) }
-                    LinhaValor("Para conferir", r.arr("notas").count { it["status"].txt() == "CONFERIR" }.toString())
+                    GradeValores(listOfNotNull(
+                        r["ultimaBusca"].txt().takeIf { it.isNotBlank() }?.let { "Última busca" to horaBrasilia(it) },
+                        "Para conferir" to r.arr("notas").count { it["status"].txt() == "CONFERIR" }.toString(),
+                    ))
                     if (!ligada) Text("Toque em Buscar agora (no topo) para ligar. Depois ela busca sozinha todo dia de manhã.", fontSize = 13.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     r["mensagem"].txt().takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, lineHeight = 17.sp, color = corAtencao()) }
                 }
@@ -185,9 +187,9 @@ internal fun NotaRecebidaCard(n: JsonObject, ocupada: Boolean, onConferir: () ->
                     else -> SituacaoTexto("Conferir", 1, Icons.Outlined.Schedule)
                 }
             }
-            Text("NF ${n["numero"].txt()}" + n["fazenda"].txt().takeIf { it.isNotBlank() }?.let { " · ${exibirTexto(it)}" }.orEmpty(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             GradeValores(
                 listOf(
+                    "Nota" to n["numero"].txt(), "Fazenda" to n["fazenda"].txt().ifBlank { "—" }.let { exibirTexto(it, true) },
                     "Valor" to com.bragro.mobile.ui.i18n.MoedaApp.formatar(n["valor"].txt().toDoubleOrNull() ?: 0.0),
                     "Emissão" to (n["dataEmissao"].txt().takeIf { it.isNotBlank() }?.let { com.bragro.mobile.ui.domain.isoDateToBr(it.take(10)) } ?: "—"),
                 ),

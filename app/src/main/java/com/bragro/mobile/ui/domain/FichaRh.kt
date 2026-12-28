@@ -3,7 +3,10 @@ package com.bragro.mobile.ui.domain
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -75,16 +78,19 @@ fun FichaRhConteudo(r: Map<String, String?>, columns: List<ColumnConfig>) {
     Column(Modifier.fillMaxWidth()) {
         fichaRhSecoes(r, columns).forEach { (titulo, linhas) ->
             if (titulo == "Vencimentos" || linhas.isNotEmpty()) Text(titulo, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-            linhas.forEach { l ->
-                if (l.divisor) HorizontalDivider(Modifier.padding(vertical = 2.dp))
-                val cor = when (l.tom) { 1 -> atencao; 2 -> ok; else -> MaterialTheme.colorScheme.onSurface }
-                Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(l.rotulo, style = MaterialTheme.typography.bodySmall, fontWeight = if (l.forte) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                    val rid = r["id"]
-                    if (l.campo != null && rid != null) {
-                        RevelarSensivel("rh", rid, l.campo, l.valor, MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold, color = cor))
-                    } else {
-                        Text(l.valor, style = MaterialTheme.typography.bodySmall, fontWeight = if (l.forte) FontWeight.Bold else FontWeight.SemiBold, color = cor, textAlign = TextAlign.End)
+            // v586 (mockup aprovado, item 1) -- cada informação no seu bloco, duas por linha.
+            linhas.chunked(2).forEach { par ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    par.forEach { l ->
+                        val cor = when (l.tom) { 1 -> atencao; 2 -> ok; else -> MaterialTheme.colorScheme.onSurface }
+                        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                            BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp, espaco = 2.dp) {
+                                Text(l.rotulo, fontSize = 11.5.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val rid = r["id"]
+                                if (l.campo != null && rid != null) RevelarSensivel("rh", rid, l.campo, l.valor, MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, color = cor))
+                                else Text(l.valor, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = cor)
+                            }
+                        }
                     }
                 }
             }

@@ -342,7 +342,7 @@ fun ModuleProviderIntegrationCard(domainId: String) {
         val busy by vm.busy
         val message by vm.message
         ProviderIntegrationCard(
-            providers = listOf("Coimma", "Bezerra Balanças", "Intergado", "Gallagher", "Tru-Test / Datamars", "Allflex", "Zeetag", "Toledo do Brasil", "Digitron", "Outro"),
+            providers = listOf("Coimma", "Bezerra Balanças", "Intergado", "Gallagher", "Tru-Test / Datamars", "Allflex", "Zeetag", "Toledo do Brasil", "Digitron"),
             descricao = "Lançamento manual. Automático depende do fabricante.",
             integration = integration,
             busy = busy,
@@ -360,7 +360,7 @@ fun ModuleProviderIntegrationCard(domainId: String) {
         val busy by vm.busy
         val message by vm.message
         ProviderIntegrationCard(
-            providers = listOf("Tanque Certo", "Softlub", "Sistema Fácil Combustível", "Outro"),
+            providers = listOf("Tanque Certo", "Softlub", "Sistema Fácil Combustível"),
             descricao = "Lançamento manual. Automático depende do fabricante.",
             integration = integration,
             busy = busy,
@@ -381,7 +381,7 @@ fun ModuleProviderIntegrationCard(domainId: String) {
         val busy by vm.busy
         val message by vm.message
         ProviderIntegrationCard(
-            providers = listOf("Toledo do Brasil", "Filizola", "Coti Balanças", "Outro"),
+            providers = listOf("Toledo do Brasil", "Filizola", "Coti Balanças"),
             descricao = "Peso manual ou pela foto do ticket.",
             integration = integration,
             busy = busy,

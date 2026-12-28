@@ -654,7 +654,7 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                 androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalJanelaIntegracao provides com.bragro.mobile.ui.domain.JanelaIntegracao(if (prestadoraAberta == 1) "Prestadora" else null, if (prestadoraAberta == 1) ({ prestadoraAberta = 0 }) else null)) {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                     if (prestadoraAberta == 1) ProviderIntegrationCard(
-                        providers = listOf("Climate FieldView", "John Deere Operations Center", "Outro", "Trimble Ag Software"),
+                        providers = listOf("Climate FieldView", "John Deere Operations Center", "Trimble Ag Software"),
                         titulo = "Acesso automático via prestadora (talhões/KML)",
                         descricao = "Talhões por KML/KMZ. Automático depende do fabricante.",
                         integration = integration,
@@ -686,7 +686,7 @@ fun FieldviewScreen(onBack: () -> Unit, onNavigateToFrota: () -> Unit = {}, onOp
                         )
                         if (contaSateliteAberta) androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp)) // v470 -- sem a borda fina
                         if (contaSateliteAberta) ProviderIntegrationCard(
-                        providers = listOf("Sentinel Hub", "Planet", "EOS Data Analytics", "Outro"),
+                        providers = listOf("Sentinel Hub", "Planet", "EOS Data Analytics"),
                         titulo = "Conta própria de satélite",
                         descricao = "NDVI já incluso. Assinatura própria: Sentinel Hub (CLIENT_ID|CLIENT_SECRET) ou Planet (chave).",
                         integration = ndviIntegration,
@@ -869,7 +869,7 @@ private fun BoundariesList(boundaries: List<FieldBoundaryDto>, modifier: Modifie
         items(boundaries, key = { it.id }) { b ->
             if (b.id == boundaries.first().id) com.bragro.mobile.ui.domain.SetaOrdem(ordem.value) { ordem.value = !ordem.value }
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     // Row sem largura definida + Text sem maxLines/overflow --
                     // pedido do usuário ("limite a tela, não deixe nenhum
                     // caractere passar do limite da tela"): um nome de
@@ -885,8 +885,7 @@ private fun BoundariesList(boundaries: List<FieldBoundaryDto>, modifier: Modifie
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    Text("Talhão: ${b.talhao}", style = MaterialTheme.typography.bodySmall)
-                    b.areaHaCalc?.let { Text("Área calculada: $it ha", style = MaterialTheme.typography.bodySmall) }
+                    com.bragro.mobile.ui.domain.GradeValores(listOfNotNull("Talhão" to b.talhao, b.areaHaCalc?.let { "Área" to "$it ha" }))
                 }
             }
         }

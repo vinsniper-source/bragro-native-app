@@ -182,7 +182,7 @@ private fun tendenciaSeta(t: String?): String? = when (t) {
     else -> null
 }
 
-private val BREAKDOWN_COLORS = listOf(BrGreen, BrBlue, BrYellow, Color(0xFF9E9E9E))
+private val BREAKDOWN_COLORS = CORES_CATEGORIA // v586
 
 private val moneyFmt = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
 private fun formatMoney(v: Double): String = com.bragro.mobile.ui.i18n.MoedaApp.formatar(v)
@@ -487,17 +487,14 @@ fun CanvasCirclesRow(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // v1.6.23 (mockup v128c, item 7) -- nome sempre numa linha:
                     // a fonte diminui até caber, sem cortar.
-                    var escalaNome by androidx.compose.runtime.remember(f.nome) { androidx.compose.runtime.mutableStateOf(1f) }
                     val estiloNome = MaterialTheme.typography.labelMedium
                     Text(
                         com.bragro.mobile.ui.domain.exibirTexto(f.nome, true), // v279 -- sem maiúsculas
-                        style = estiloNome.copy(fontSize = estiloNome.fontSize * escalaNome),
+                        style = estiloNome,
                         fontWeight = FontWeight.Bold,
                         color = corTextoCanvas,
                         textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        softWrap = false,
-                        onTextLayout = { r -> if (r.didOverflowWidth && escalaNome > 0.6f) escalaNome -= 0.06f },
+                        maxLines = 2, // v586 -- nome comprido usa duas linhas em vez de ser cortado
                     )
                     Text(
                         "${NumberFormat.getNumberInstance(Locale("pt", "BR")).format(areaExibida)} ha",
@@ -612,38 +609,8 @@ fun CanvasDetailCard(fazenda: CanvasFazendaCardData) {
                         }
                     }
                 }
-                // FlowRow (pedido do usuario: "coloque as legendas na
-                // horizontal ate o final do bloco e depois se necessario na
-                // linha debaixo") -- antes era uma Column empilhada, uma
-                // categoria por linha. Agora ficam lado a lado ocupando a
-                // largura do card, so quebrando pra proxima linha quando nao
-                // cabe mais (mesmo padrao ja usado em ModuleIconRow.kt).
-                // SpaceBetween espalha os itens ate a borda direita do card
-                // em vez de deixar tudo grudado a esquerda -- mesmo raciocinio
-                // do "justify-between" aplicado no site (canvas-view.tsx).
-                // v582 (mockup aprovado, item 2) -- duas por linha, com o valor curto na margem; nome comprido usa a linha toda.
-                val linhasLeg = mutableListOf<MutableList<Int>>()
-                fazenda.breakdown.indices.forEach { k ->
-                    val longo = fazenda.breakdown[k].categoria.length > 14
-                    val ult = linhasLeg.lastOrNull()
-                    if (!longo && ult != null && ult.size == 1 && fazenda.breakdown[ult[0]].categoria.length <= 14) ult.add(k) else linhasLeg.add(mutableListOf(k))
-                }
-                Column(Modifier.fillMaxWidth().padding(top = 7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    linhasLeg.forEach { linha ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            linha.forEach { k ->
-                                val b = fazenda.breakdown[k]
-                                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(8.dp).clip(CircleShape).background(BREAKDOWN_COLORS[k % BREAKDOWN_COLORS.size]))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(com.bragro.mobile.ui.domain.exibirTexto(b.categoria), fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                    Text(valorCurto(b.valor), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                                }
-                            }
-                            if (linha.size == 1 && fazenda.breakdown[linha[0]].categoria.length <= 14) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                }
+                // v586 (mockup aprovado, itens 1 e 3) -- todas as categorias, cada uma no seu bloco (sem "Outros").
+                BlocosCategorias(fazenda.breakdown.map { it.categoria to it.valor }, Modifier.padding(top = 12.dp))
             } else {
                 Text(
                     "Sem financeiro nesse período.",

@@ -111,12 +111,11 @@ fun PastosCurraisBloco() {
                             if (v > 0) Box(Modifier.weight((v / totalCusto).toFloat()).fillMaxHeight().background(MaterialTheme.colorScheme.primary.copy(alpha = 1f - i * 0.22f)))
                         }
                     }
-                    Text(custos.filter { (it.num("valor") ?: 0.0) > 0 }.joinToString(" · ") { "${it.txt("rotulo")} ${reais(it.num("valor") ?: 0.0)}" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    GradeValores(custos.filter { (it.num("valor") ?: 0.0) > 0 }.map { (it.txt("rotulo") ?: "Custo") to reais(it.num("valor") ?: 0.0) })
                 }
                 val manejos = d["manejos"]?.jsonArray.orEmpty()
-                LinhaValor("Manejos nos próximos 30 dias", "${manejos.size}")
-                manejos.take(3).forEach { m -> Text(m.jsonObject.txt("texto") ?: "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                GradeValores(listOf("Peso médio" to (d.num("pesoMedio")?.let { "${br(it)} kg" } ?: "—"), "Prenhez" to "${br(d.num("prenhes") ?: 0.0)} cab."), colunas = 2, emBlocos = true, espaco = 10.dp)
+                manejos.take(3).forEach { m -> BlocoInterno { Text(m.jsonObject.txt("texto") ?: "", fontSize = 13.sp) } }
+                GradeValores(listOf("Manejos em 30 dias" to "${manejos.size}", "Peso médio" to (d.num("pesoMedio")?.let { "${br(it)} kg" } ?: "—"), "Prenhez" to "${br(d.num("prenhes") ?: 0.0)} cab."), colunas = 2, emBlocos = true, espaco = 10.dp)
             }
         }
     }

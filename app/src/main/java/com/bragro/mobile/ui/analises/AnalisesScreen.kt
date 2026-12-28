@@ -426,14 +426,13 @@ private fun ObjetoCard(obj: JsonObject) {
     val orcado = obj.numOf("orcado")
     val comparados = setOf("realizado", "pago", "pagoFinanceiro", "pagoEfetivo")
     val gasto = comparados.maxOf { obj.numOf(it) }
-    com.bragro.mobile.ui.domain.BlocoInterno(espaco = 5.dp) {
+    com.bragro.mobile.ui.domain.BlocoInterno(espaco = 8.dp) {
         if (nome != null) com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(obj.strOf(nome), nome == "farmName"), tamanho = 13.5f) {
             if (orcado > 0 && gasto > 0) com.bragro.mobile.ui.domain.SituacaoTexto(if (gasto > orcado) "Acima do orçado" else "Dentro do orçado", if (gasto > orcado) 2 else 0, if (gasto > orcado) Icons.Outlined.WarningAmber else Icons.Outlined.CheckCircle)
         }
-        obj.entries.forEach { (campo, valor) ->
-            if (campo != nome) com.bragro.mobile.ui.domain.LinhaValor(tituloCampo(campo), valorParaTexto(campo, valor),
-                cor = if (orcado > 0 && campo in comparados && obj.numOf(campo) > 0) com.bragro.mobile.ui.domain.corStatus(if (obj.numOf(campo) > orcado) 2 else 0) else androidx.compose.ui.graphics.Color.Unspecified)
-        }
+        val campos = obj.entries.filter { it.key != nome }.map { (c, v) -> c to v }
+        val cores = if (orcado > 0) campos.filter { (c, _) -> c in comparados && obj.numOf(c) > 0 }.associate { (c, _) -> tituloCampo(c) to com.bragro.mobile.ui.domain.corStatus(if (obj.numOf(c) > orcado) 2 else 0) } else emptyMap()
+        com.bragro.mobile.ui.domain.GradeValores(campos.map { (c, v) -> tituloCampo(c) to valorParaTexto(c, v) }, cor = { n, _ -> cores[n] ?: androidx.compose.ui.graphics.Color.Unspecified })
     }
 }
 
@@ -945,7 +944,7 @@ fun AnalisesScreen(onBack: () -> Unit, viewModel: AnalisesViewModel = viewModel(
                         loading = loading,
                         onClick = { viewModel.refresh() },
                     )
-                    com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
+                    com.bragro.mobile.ui.domain.SincronizarButton()
                 }
                 val arquivosBlock = AnalisesBlockSpec("Arquivos", vertical = false) {
                     // v215 -- Imprimir/PDF/Excel num só "Exportar" com lista.

@@ -104,8 +104,8 @@ import java.util.Locale
 // integração (domainId "estoque", módulo SILO_ARMAZENAGEM). Só a "API
 // genérica" tem teste real de conexão; demais provedores ficam Pendente.
 
-private val PRODUTOS = listOf("Soja", "Milho", "Sorgo", "Trigo", "Feijão", "Outro")
-private val FABRICANTES = listOf("Kepler Weber", "Silos Chapecó", "Pedrotti", "Fockink", "Cimbria", "Outro")
+private val PRODUTOS = listOf("Soja", "Milho", "Sorgo", "Trigo", "Feijão", "Arroz", "Aveia", "Cevada", "Girassol", "Amendoim", "Café")
+private val FABRICANTES = listOf("Kepler Weber", "Silos Chapecó", "Pedrotti", "Fockink", "Cimbria", "GSI", "Casp", "Comil", "Pagé")
 
 private fun statusLabel(status: String?): String = when (status) {
     "CRITICO" -> "Crítico"
@@ -371,7 +371,7 @@ fun SilosScreen(onBack: () -> Unit, onAbrirRomaneio: (String) -> Unit = {}, view
                     operacoes = {
                         com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", loading = loading, onClick = { viewModel.load() })
                         // v488 (mockup aprovado) -- Prestadora fica só no ⚡ do topo.
-                        com.bragro.mobile.ui.domain.NuvemButton()
+                        com.bragro.mobile.ui.domain.SincronizarButton()
                     },
                     arquivos = {
                         com.bragro.mobile.ui.domain.ExportarMenu {
@@ -761,8 +761,8 @@ private fun SiloFormDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = nome, onValueChange = { nome = it }, label = { Text("Nome *") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
-                SearchableDropdownField(value = produto, label = "Produto", options = PRODUTOS.map { it to it }, onSelect = { produto = it }, emptyOptionLabel = null)
-                SearchableDropdownField(value = fabricante, label = "Fabricante", options = FABRICANTES.map { it to it }, onSelect = { fabricante = it }, emptyOptionLabel = "Não informado")
+                SearchableDropdownField(value = produto, label = "Produto", options = PRODUTOS.map { it to it }, onSelect = { produto = it }, onCreate = { produto = it }, emptyOptionLabel = null)
+                SearchableDropdownField(value = fabricante, label = "Fabricante", options = FABRICANTES.map { it to it }, onSelect = { fabricante = it }, onCreate = { fabricante = it }, emptyOptionLabel = "Não informado")
                 SearchableDropdownField(value = farmId, label = "Fazenda", options = farms.map { it.id to it.name }, onSelect = { farmId = it }, emptyOptionLabel = "Sem fazenda")
                 OutlinedTextField(
                     value = capacidade, onValueChange = { capacidade = it }, label = { Text("Capacidade (t)") },

@@ -92,8 +92,7 @@ fun RecalcularDescontosApp(onFeito: () -> Unit) {
                     "aplicando" -> Text("Recalculando…", style = MaterialTheme.typography.bodySmall)
                     "erro" -> Text(mensagem ?: "Não foi possível conferir agora. Só o dono ou administrador pode recalcular.", color = corAtencao(), style = MaterialTheme.typography.bodySmall)
                     else -> {
-                        Text("Romaneios que mudam: $romaneios de $totalRom", fontWeight = FontWeight.SemiBold)
-                        Text("Colheitas que mudam: $colheitas de $totalCol", fontWeight = FontWeight.SemiBold)
+                        GradeValores(listOf("Romaneios que mudam" to "$romaneios de $totalRom", "Colheitas que mudam" to "$colheitas de $totalCol"))
                         if (kgAMais != 0) Text("Peso comercial dos romaneios: ${if (kgAMais > 0) "+" else ""}${"%,d".format(java.util.Locale("pt", "BR"), kgAMais)} kg no total.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (nada && estado == "pronto") Text("Nada a recalcular: tudo já segue a regra nova.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                         if (mensagem != null) Text(mensagem!!, color = MaterialTheme.colorScheme.primary)

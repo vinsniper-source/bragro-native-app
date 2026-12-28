@@ -203,7 +203,7 @@ fun ProviderIntegrationCard(
                         value = provedor,
                         label = "Provedor",
                         options = remember(providers) { providers.map { it to it } },
-                        onSelect = { provedor = it },
+                        onSelect = { provedor = it }, onCreate = { provedor = it }, placeholder = "Escolher ou digitar a marca",
                         modifier = Modifier.fillMaxWidth(),
                         emptyOptionLabel = null,
                     )
@@ -388,7 +388,7 @@ private fun ConteudoJanelaIntegracao(
             value = provedor,
             label = "Provedor",
             options = remember(providers) { providers.map { it to it } },
-            onSelect = { provedor = it },
+            onSelect = { provedor = it }, onCreate = { provedor = it }, placeholder = "Escolher ou digitar a marca",
             modifier = Modifier.fillMaxWidth(),
             emptyOptionLabel = null,
         )

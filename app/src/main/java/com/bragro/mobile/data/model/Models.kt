@@ -1782,7 +1782,7 @@ data class OperacaoTimelineItemData(
     // Bloco por fazenda (filtros + cartões lado a lado) -- tudo calculado no
     // servidor (getOperacoes). Defaults pra continuar lendo respostas antigas.
     val tipo: String = "safra",
-    val grupo: String = "Outras",
+    val grupo: String = "",
     val situacao: String = "ANDAMENTO",
     val dataFim: String? = null,
     val talhao: String? = null,

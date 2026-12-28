@@ -217,7 +217,6 @@ private fun InsumoItemRow(i: InsumoItemSituacaoData) {
                 "Aplicado" to fmtNum(i.totalAplicado),
                 "% aplicado" to (i.percentualAplicado?.let { "${fmtNum(it)}%" } ?: "—"),
             ),
-            colunas = 3, centro = true,
         ) { n, v ->
             // v582 -- negativo laranja; entregue verde.
             if (v.startsWith("-")) com.bragro.mobile.ui.domain.corAtencao() else if (n == "Entregue" && i.entregue > 0) MaterialTheme.colorScheme.primary else Color.Unspecified
@@ -247,13 +246,13 @@ private fun ItemCriticoCard(i: InsumoSaldoData, onPedidoRapido: () -> Unit) {
                     com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.ShoppingCart, contentDescription = "Pedir", tint = MaterialTheme.colorScheme.primary, size = 18.dp)
                 }
             }
-            com.bragro.mobile.ui.domain.BlocoInterno {
+            run {
                 com.bragro.mobile.ui.domain.GradeValores(
                     listOf(
                         "Saldo" to fmtNum(i.saldo), "Mínimo" to fmtNum(i.minimo),
                         "Ruptura" to when (val d = i.diasRestantes) { null -> "sem consumo"; 0 -> "hoje"; 1 -> "1 dia"; else -> "$d dias" },
                     ),
-                    colunas = 3, centro = true,
+                    colunas = 3,
                 )
             }
         }
@@ -411,7 +410,7 @@ fun ControleInsumosScreen(onBack: () -> Unit, onPedidoRapido: (String) -> Unit, 
                 }
                 val operacoesBlock = InsumosBlockSpec("Operações") {
                     LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", loading = loading, onClick = { viewModel.refresh() })
-                    com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
+                    com.bragro.mobile.ui.domain.SincronizarButton()
                 }
                 val arquivosBlock = InsumosBlockSpec("Arquivos") {
                     // v215 -- Imprimir/PDF/Excel num só "Exportar" com lista.

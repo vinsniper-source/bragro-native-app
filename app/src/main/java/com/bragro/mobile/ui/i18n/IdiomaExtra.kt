@@ -3,6 +3,18 @@ package com.bragro.mobile.ui.i18n
 // Gerado a partir de es-phrases-extra.ts (varredura de traducao 07/10/2026).
 internal object IdiomaExtra {
     private val FRASES_0: Map<String, String> = mapOf(
+        "Sincronizar" to "Sincronizar",
+        "Tudo enviado." to "Todo enviado.",
+        "1 lançamento por enviar." to "1 registro por enviar.",
+        "Cadastros gerais" to "Registros generales",
+        "Abelhas e mel" to "Abejas y miel",
+        "Digitar o valor (mm)" to "Escribir el valor (mm)",
+        "Escolher ou digitar a marca" to "Elegir o escribir la marca",
+        "Ordens de serviço" to "Órdenes de servicio",
+        "Vencimento" to "Vencimiento",
+        "Quantidade" to "Cantidad",
+        "Entregas" to "Entregas",
+        "Dose" to "Dosis",
         "Em aberto (financeiro)" to "Pendiente (finanzas)",
         "Contas vencendo (7 dias)" to "Cuentas por vencer (7 días)",
         "Registros financeiros (mês)" to "Asientos financieros (mes)",

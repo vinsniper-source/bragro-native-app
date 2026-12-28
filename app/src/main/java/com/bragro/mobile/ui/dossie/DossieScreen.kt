@@ -561,7 +561,7 @@ private fun LinhaResumo(label: String, valor: String, destaquePositivo: Boolean?
         false -> com.bragro.mobile.ui.domain.corAtencao()
         null -> MaterialTheme.colorScheme.onSurface
     }
-    com.bragro.mobile.ui.domain.LinhaValor(label, valor, cor = cor, tamanho = 14f)
+    com.bragro.mobile.ui.domain.BlocoInterno { com.bragro.mobile.ui.domain.LinhaValor(label, valor, cor = cor, tamanho = 14f) }
 }
 
 @Composable
@@ -588,20 +588,16 @@ private fun ContratoCard(c: DossieContratoData) {
     com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             com.bragro.mobile.ui.domain.TituloBloco(c.descricao.split(" · ").mapIndexed { i, seg -> com.bragro.mobile.ui.domain.exibirTexto(seg, proprio = i == 1) }.joinToString(" · "))
-            com.bragro.mobile.ui.domain.LinhaValor(c.tipo?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "Contrato", c.contraparte?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—")
-            com.bragro.mobile.ui.domain.LinhaValor("Vencimento", c.vencimento?.let { it.substring(0, 10).split("-").reversed().joinToString("/") } ?: "Sem vencimento")
-            com.bragro.mobile.ui.domain.LinhaValor("Valor", formatMoneyBrl(c.valorR), tamanho = 14f)
+            com.bragro.mobile.ui.domain.GradeValores(listOf(
+                (c.tipo?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "Contrato") to (c.contraparte?.let { com.bragro.mobile.ui.domain.exibirTexto(it) } ?: "—"),
+                "Vencimento" to (c.vencimento?.let { it.substring(0, 10).split("-").reversed().joinToString("/") } ?: "Sem vencimento"),
+                "Valor" to formatMoneyBrl(c.valorR),
+            ))
         }
     }
 }
 
 @Composable
 private fun PatrimonioItemLinha(p: DossiePatrimonioItemData) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(com.bragro.mobile.ui.domain.exibirTexto(p.descricao), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            if (!p.categoria.isNullOrBlank()) Text(com.bragro.mobile.ui.domain.exibirTexto(p.categoria), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text(formatMoneyBrl(p.valorContabil), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
+    com.bragro.mobile.ui.domain.BlocoLinha(com.bragro.mobile.ui.domain.exibirTexto(p.descricao), p.categoria?.takeIf { it.isNotBlank() }?.let { com.bragro.mobile.ui.domain.exibirTexto(it) }, formatMoneyBrl(p.valorContabil))
 }

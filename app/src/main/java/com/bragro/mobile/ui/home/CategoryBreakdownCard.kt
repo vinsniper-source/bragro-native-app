@@ -1,6 +1,8 @@
 package com.bragro.mobile.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +44,32 @@ import java.util.Locale
 // funções auxiliares dessas telas (formatMoneyBrl/BREAKDOWN_COLORS) são
 // `private` a nível de arquivo -- Kotlin não deixa reaproveitar entre
 // arquivos mesmo no mesmo pacote.
-private val CATEGORY_BREAKDOWN_COLORS = listOf(BrGreen, BrBlue, BrYellow, Color(0xFF9E9E9E))
+/** v586 -- uma cor por categoria (sem o cinza de "Outros"). */
+internal val CORES_CATEGORIA = listOf(Color(0xFF2E6B4A), Color(0xFFD9812B), Color(0xFFEDBE3A), Color(0xFF3B7DD8), Color(0xFF8A6A3B), Color(0xFF6FA98C), Color(0xFF7A6BB5), Color(0xFF2F9AA0), Color(0xFF8B949E), Color(0xFFB59A2E))
+private val CATEGORY_BREAKDOWN_COLORS = CORES_CATEGORIA
+
+/** v586 (mockup aprovado) -- cada categoria num bloco interno, duas por linha; a que sobra usa a linha toda. */
+@Composable
+internal fun BlocosCategorias(itens: List<Pair<String, Double>>, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        itens.withIndex().chunked(2).forEach { par ->
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                par.forEach { (i, item) ->
+                    Box(Modifier.weight(1f)) {
+                        com.bragro.mobile.ui.domain.BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp, espaco = 3.dp) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(9.dp).clip(CircleShape).background(CORES_CATEGORIA[i % CORES_CATEGORIA.size]))
+                                Spacer(Modifier.width(7.dp))
+                                Text(com.bragro.mobile.ui.domain.exibirTexto(item.first), fontSize = 12.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(valorCurto(item.second), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 private val moneyFmt = NumberFormat.getCurrencyInstance(Locale("pt", "BR")).apply {
     minimumFractionDigits = 2
@@ -89,24 +116,7 @@ fun CategoryBreakdownCard(titulo: String, data: HomeBreakdownData, modifier: Mod
                         }
                     }
                 }
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    data.items.forEachIndexed { i, b ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(CATEGORY_BREAKDOWN_COLORS[i % CATEGORY_BREAKDOWN_COLORS.size]),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(com.bragro.mobile.ui.domain.exibirTexto(b.categoria), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
+                BlocosCategorias(data.items.map { it.categoria to it.valor }, Modifier.padding(top = 12.dp))
             } else {
                 Text(
                     "Sem registros nos últimos 30 dias.",

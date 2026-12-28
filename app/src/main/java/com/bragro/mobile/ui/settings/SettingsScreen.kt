@@ -741,7 +741,7 @@ private fun NotificacoesCard(
 
         // v580 (mockup aprovado, telas 30 e 31) -- marcações num bloco interno; Telegram (azul) e WhatsApp cada um no seu.
         Column(modifier = Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 4.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CheckboxRow("Manutenção de frota", frotaManutencao) { frotaManutencao = it }
                 CheckboxRow("Fechamento diário de Romaneios", romaneioDiario) { romaneioDiario = it }
                 CheckboxRow("Itens de Estoque abaixo do mínimo", estoqueMinimo) { estoqueMinimo = it }
@@ -795,13 +795,6 @@ private fun NotificacoesCard(
 
 @Composable
 private fun CheckboxRow(label: String, checked: Boolean, cor: Color = Color.Unspecified, icone: androidx.compose.ui.graphics.vector.ImageVector? = null, onCheckedChange: (Boolean) -> Unit) {
-    val c = if (cor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else cor
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp).clickable { onCheckedChange(!checked) }) {
-        com.bragro.mobile.ui.domain.IconeNegrito(
-            if (checked) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, contentDescription = if (checked) "Ligado" else "Desligado",
-            tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, size = 19.dp,
-        )
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = c, fontWeight = if (cor == Color.Unspecified) null else androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        if (icone != null) com.bragro.mobile.ui.domain.IconeNegrito(icone, contentDescription = null, tint = c, size = 16.dp)
-    }
+    // v586 (mockup aprovado, item 6) -- mesmo bloco de marcar dos formulários.
+    com.bragro.mobile.ui.domain.MarcaLinha(label, checked, onCheckedChange)
 }

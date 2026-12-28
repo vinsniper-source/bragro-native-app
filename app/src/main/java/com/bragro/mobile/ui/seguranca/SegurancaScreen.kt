@@ -455,14 +455,7 @@ private fun PersonalizarInicioDialog(
 @Composable
 private fun ModuleToggleRow(id: String, label: String, selected: List<String>, onChange: (List<String>) -> Unit) {
     val checked = selected.contains(id)
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 1.dp)) {
-        com.bragro.mobile.ui.domain.VistoCheck(
-            checked = checked,
-            onCheckedChange = { on -> onChange(if (on) selected + id else selected - id) },
-        ) // v292 -- visto no lugar da chavinha
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.bodySmall)
-    }
+    com.bragro.mobile.ui.domain.MarcaLinha(label, checked, { on -> onChange(if (on) selected + id else selected - id) }, Modifier.padding(vertical = 4.dp)) // v586
 }
 
 @Composable
@@ -722,8 +715,7 @@ private fun DevicesCard(devices: kotlinx.serialization.json.JsonArray?) {
             Column(modifier = Modifier.padding(vertical = 4.dp)) {
                 // v1.6.14 (mockup v115, item 5) -- nome fácil do aparelho; o código técnico fica pequeno embaixo.
                 Text(nomeAparelho(userAgent), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                Text("$deviceId · $userAgent", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                Text("Visto pela última vez: ${formatIso(lastSeenAt)}", style = MaterialTheme.typography.labelSmall)
+                com.bragro.mobile.ui.domain.GradeValores(listOf("Visto por último" to formatIso(lastSeenAt), "Código" to deviceId.take(12)))
             }
         }
     }
@@ -786,7 +778,7 @@ private fun nomeAparelho(ua: String): String {
         u.contains("mac os") -> "Computador · Mac · " + when { u.contains("chrome") -> "Chrome"; u.contains("firefox") -> "Firefox"; else -> "Safari" }
         u.contains("linux") -> "Computador · Linux · navegador"
         ua.isBlank() -> "Aparelho desconhecido"
-        else -> "Outro aparelho"
+        else -> "Aparelho não identificado"
     }
 }
 
@@ -823,4 +815,4 @@ private val NOMES_HISTORICO = mapOf(
 )
 
 private fun nomeModuloHistorico(id: String): String =
-    NOMES_HISTORICO[id] ?: NOMES_HISTORICO[id.replaceFirstChar { it.lowercase() }] ?: "Outros cadastros"
+    NOMES_HISTORICO[id] ?: NOMES_HISTORICO[id.replaceFirstChar { it.lowercase() }] ?: id.replace(Regex("([a-z])([A-Z])"), "$1 $2").lowercase().replaceFirstChar { it.uppercase() }.ifBlank { "Cadastro" }

@@ -412,30 +412,19 @@ private fun ExtratoBloco(nome: String, lancamentos: List<LivroCaixaLancamentoDat
 
 @Composable
 private fun LancamentoRow(l: LivroCaixaLancamentoData) {
-    com.bragro.mobile.ui.domain.BlocoInterno {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(formatDataBr(l.data), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-            Text(l.historico, style = MaterialTheme.typography.bodySmall)
-            // Imóvel + Doc. -- pedido do usuário ("implemente tudo que falta
-            // ainda para o app native da plataforma"): colunas que a tela
-            // web mostra (livro-caixa-client.tsx) e o app não mostrava.
-            val detalhe = listOfNotNull(
-                l.imovel.takeIf { it.isNotBlank() },
-                l.tipoDocumento?.takeIf { it.isNotBlank() },
-            ).joinToString(" · ")
-            if (detalhe.isNotBlank()) {
-                Text(detalhe, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        // v37 -- a coluna dos valores recebe a largura que o número precisa
-        // (wrapContentWidth), em vez de um peso fixo que espremia o texto.
-        Column(modifier = Modifier.wrapContentWidth(), horizontalAlignment = androidx.compose.ui.Alignment.End) {
-            if (l.entrada > 0) Text("+ ${formatMoneyBrl(l.entrada)}", style = MaterialTheme.typography.bodySmall, color = com.bragro.mobile.ui.domain.corStatus(0), softWrap = false)
-            if (l.saida > 0) Text("- ${formatMoneyBrl(l.saida)}", style = MaterialTheme.typography.bodySmall, color = com.bragro.mobile.ui.domain.corStatus(2), softWrap = false)
-            Text(formatMoneyBrl(l.saldo), style = MaterialTheme.typography.bodySmall, color = if (l.saldo < 0) com.bragro.mobile.ui.domain.corStatus(2) else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, softWrap = false)
-        }
-    }
+    com.bragro.mobile.ui.domain.BlocoInterno(espaco = 8.dp) {
+        com.bragro.mobile.ui.domain.TituloBloco(l.historico, tamanho = 13.5f)
+        com.bragro.mobile.ui.domain.GradeValores(
+            listOfNotNull(
+                "Data" to formatDataBr(l.data),
+                if (l.entrada > 0) "Entrada" to formatMoneyBrl(l.entrada) else null,
+                if (l.saida > 0) "Saída" to formatMoneyBrl(l.saida) else null,
+                "Saldo" to formatMoneyBrl(l.saldo),
+                l.imovel.takeIf { it.isNotBlank() }?.let { "Imóvel" to it },
+                l.tipoDocumento?.takeIf { it.isNotBlank() }?.let { "Documento" to it },
+            ),
+            cor = { n, _ -> when (n) { "Entrada" -> com.bragro.mobile.ui.domain.corStatus(0); "Saída" -> com.bragro.mobile.ui.domain.corStatus(2); "Saldo" -> if (l.saldo < 0) com.bragro.mobile.ui.domain.corStatus(2) else MaterialTheme.colorScheme.onSurface; else -> androidx.compose.ui.graphics.Color.Unspecified } },
+        )
     }
 }
 
@@ -542,9 +531,9 @@ private fun ResumoPorImovelCard(imoveis: List<com.bragro.mobile.data.model.Livro
             if (aberto) {
             Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 imoveis.forEach { i ->
-                    com.bragro.mobile.ui.domain.BlocoInterno(onClick = { onSelect(i.imovel) }, espaco = 4.dp) {
-                        com.bragro.mobile.ui.domain.LinhaValor(i.imovel, formatMoneyBrl(i.saldo), tamanho = 13.5f)
-                        com.bragro.mobile.ui.domain.LinhaValor("Registros", "${i.quantidade}", tamanho = 12.5f)
+                    com.bragro.mobile.ui.domain.BlocoInterno(onClick = { onSelect(i.imovel) }, espaco = 8.dp) {
+                        com.bragro.mobile.ui.domain.TituloBloco(i.imovel, tamanho = 13.5f)
+                        com.bragro.mobile.ui.domain.GradeValores(listOf("Saldo" to formatMoneyBrl(i.saldo), "Registros" to "${i.quantidade}"))
                     }
                 }
             }
@@ -567,11 +556,12 @@ private fun ResumoMensalCard(porMes: List<com.bragro.mobile.data.model.LivroCaix
             Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 porMes.forEach { m ->
                     if (m.entradas > 0 || m.saidas > 0) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                            Text(com.bragro.mobile.ui.domain.exibirTexto(m.label), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                                Text(formatMoneyBrl(m.saldoFinal), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                            }
+                        com.bragro.mobile.ui.domain.BlocoInterno(espaco = 8.dp) {
+                            com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(m.label), tamanho = 13.5f)
+                            com.bragro.mobile.ui.domain.GradeValores(
+                                listOf("Entradas" to formatMoneyBrl(m.entradas), "Saídas" to formatMoneyBrl(m.saidas), "Saldo" to formatMoneyBrl(m.saldoFinal)),
+                                cor = { n, _ -> if (n == "Saldo") com.bragro.mobile.ui.domain.corStatus(if (m.saldoFinal < 0) 2 else 0) else androidx.compose.ui.graphics.Color.Unspecified },
+                            )
                         }
                     }
                 }
@@ -713,7 +703,7 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                 }
                 val operacoesBlock = LivroCaixaBlockSpec("Operações") {
                     LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", loading = loading, onClick = { viewModel.refresh() })
-                    com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
+                    com.bragro.mobile.ui.domain.SincronizarButton()
                 }
                 val arquivosBlock = LivroCaixaBlockSpec("Arquivos") {
                     // v215 -- Imprimir/PDF/Excel num só "Exportar" com lista.
@@ -771,13 +761,14 @@ fun LivroCaixaScreen(onBack: () -> Unit, viewModel: LivroCaixaViewModel = viewMo
                                 if (aberto) {
                                 Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     data.contas.forEach { c ->
-                                    com.bragro.mobile.ui.domain.BlocoInterno(onClick = { viewModel.setBanco(c.banco) }, espaco = 4.dp) {
+                                    com.bragro.mobile.ui.domain.BlocoInterno(onClick = { viewModel.setBanco(c.banco) }, espaco = 8.dp) {
                                         val pr = produtorRural
                                         val irpf = pr != null && c.banco == pr.contaIrpfPadrao && pr.contaIrpfPadrao.isNotBlank()
-                                        com.bragro.mobile.ui.domain.LinhaValor(c.banco + if (irpf) " · Conta IRPF" else "", formatMoneyBrl(c.saldo), tamanho = 13.5f)
-                                        com.bragro.mobile.ui.domain.LinhaValor("Entradas", formatMoneyBrl(c.entradas), tamanho = 12.5f)
-                                        com.bragro.mobile.ui.domain.LinhaValor("Saídas", formatMoneyBrl(c.saidas), tamanho = 12.5f)
-                                        com.bragro.mobile.ui.domain.LinhaValor("Registros", "${c.quantidade}", tamanho = 12.5f)
+                                        com.bragro.mobile.ui.domain.TituloBloco(c.banco + if (irpf) " · Conta IRPF" else "", tamanho = 13.5f)
+                                        com.bragro.mobile.ui.domain.GradeValores(
+                                            listOf("Saldo" to formatMoneyBrl(c.saldo), "Registros" to "${c.quantidade}", "Entradas" to formatMoneyBrl(c.entradas), "Saídas" to formatMoneyBrl(c.saidas)),
+                                            cor = { n, _ -> if (n == "Saldo") com.bragro.mobile.ui.domain.corStatus(if (c.saldo < 0) 2 else 0) else androidx.compose.ui.graphics.Color.Unspecified },
+                                        )
                                     }
                                 }
                                 }

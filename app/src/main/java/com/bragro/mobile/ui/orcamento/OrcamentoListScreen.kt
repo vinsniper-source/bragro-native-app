@@ -215,13 +215,14 @@ private fun OrcamentoCard(o: OrcamentoData, expanded: Boolean = true, onClick: (
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             com.bragro.mobile.ui.domain.TituloBloco(o.numeroOrcamento?.let { "Orçamento $it" } ?: "Orçamento sem número") { OrcamentoStatusBadge(o.status) }
-            com.bragro.mobile.ui.domain.LinhaValor(isoDateToBr(isoDateOnly(o.data)), formatoMoeda(totalOrcamento(o)), tamanho = 14.5f)
-            if (!expanded) return@Column
-            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 5.dp) {
-                if (!o.requisicao.isNullOrBlank()) com.bragro.mobile.ui.domain.LinhaValor("Requisição", o.requisicao)
-                if (!o.autorizadoPorNome.isNullOrBlank()) com.bragro.mobile.ui.domain.LinhaValor("Autorizado por", o.autorizadoPorNome)
-                com.bragro.mobile.ui.domain.LinhaValor("Itens", o.itens.size.toString())
-            }
+            com.bragro.mobile.ui.domain.GradeValores(
+                listOf("Data" to isoDateToBr(isoDateOnly(o.data)), "Total" to formatoMoeda(totalOrcamento(o))) + if (!expanded) emptyList() else listOfNotNull(
+                    o.requisicao?.takeIf { it.isNotBlank() }?.let { "Requisição" to it },
+                    o.autorizadoPorNome?.takeIf { it.isNotBlank() }?.let { "Autorizado por" to it },
+                    "Itens" to o.itens.size.toString(),
+                ),
+                cor = { n, _ -> if (n == "Total") com.bragro.mobile.ui.domain.corStatus(0) else androidx.compose.ui.graphics.Color.Unspecified },
+            )
         }
     }
 }
@@ -283,19 +284,23 @@ private fun OrcamentoViewDialog(o: OrcamentoData, onDismiss: () -> Unit) {
         title = { com.bragro.mobile.ui.domain.TituloJanela(o.numeroOrcamento?.let { "Orçamento $it" } ?: "Orçamento", onFechar = onDismiss) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                com.bragro.mobile.ui.domain.BlocoInterno(espaco = 6.dp) {
-                    com.bragro.mobile.ui.domain.LinhaValor("Data", isoDateToBr(isoDateOnly(o.data)))
-                    if (!o.requisicao.isNullOrBlank()) com.bragro.mobile.ui.domain.LinhaValor("Requisição", o.requisicao)
-                    if (!o.autorizadoPorNome.isNullOrBlank()) com.bragro.mobile.ui.domain.LinhaValor("Autorizado por", o.autorizadoPorNome)
-                    com.bragro.mobile.ui.domain.LinhaValor("Status", if (o.status == "FATURADO") "Faturado" else "Pendente NF")
-                }
+                com.bragro.mobile.ui.domain.GradeValores(
+                    listOfNotNull(
+                        "Data" to isoDateToBr(isoDateOnly(o.data)),
+                        "Status" to (if (o.status == "FATURADO") "Faturado" else "Pendente NF"),
+                        o.requisicao?.takeIf { it.isNotBlank() }?.let { "Requisição" to it },
+                        o.autorizadoPorNome?.takeIf { it.isNotBlank() }?.let { "Autorizado por" to it },
+                        "Total" to formatoMoeda(totalOrcamento(o)),
+                    ),
+                    cor = { n, _ -> if (n == "Total") com.bragro.mobile.ui.domain.corStatus(0) else androidx.compose.ui.graphics.Color.Unspecified },
+                )
                 o.itens.forEach { item ->
-                    com.bragro.mobile.ui.domain.BlocoInterno(espaco = 4.dp) {
-                        com.bragro.mobile.ui.domain.LinhaValor(com.bragro.mobile.ui.domain.exibirTexto(item.item), formatoMoeda(item.quantidade * item.valorUnitario), tamanho = 13.5f)
-                        Text("${formatQtdSimples(item.quantidade)}${if (!item.unidade.isNullOrBlank()) " ${item.unidade.lowercase()}" else ""} x ${formatoMoeda(item.valorUnitario)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    com.bragro.mobile.ui.domain.BlocoLinha(
+                        com.bragro.mobile.ui.domain.exibirTexto(item.item),
+                        "${formatQtdSimples(item.quantidade)}${if (!item.unidade.isNullOrBlank()) " ${item.unidade.lowercase()}" else ""} x ${formatoMoeda(item.valorUnitario)}",
+                        formatoMoeda(item.quantidade * item.valorUnitario),
+                    )
                 }
-                com.bragro.mobile.ui.domain.LinhaValor("Total", formatoMoeda(totalOrcamento(o)), tamanho = 15f)
                 if (!o.observacoes.isNullOrBlank()) Text(o.observacoes, style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -512,7 +517,7 @@ fun OrcamentoListScreen(onBack: () -> Unit, onNovo: () -> Unit, viewModel: Orcam
                 ModuleIconButton(
                     ModuleIconItem("periodo", Icons.Outlined.CalendarMonth, "Período", active = dateFrom.isNotBlank() || dateTo.isNotBlank()),
                 ) { showPeriodoDialog = true }
-                com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
+                com.bragro.mobile.ui.domain.SincronizarButton()
             }
             val arquivosBlock = ModuleBlockSpec("Arquivos", vertical = false) {
                 // v215 -- Imprimir/PDF/Excel num só "Exportar" com lista.

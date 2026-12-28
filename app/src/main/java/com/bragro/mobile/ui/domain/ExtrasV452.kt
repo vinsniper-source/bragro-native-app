@@ -91,32 +91,15 @@ fun CustoTalhaoDialog(onDismiss: () -> Unit) {
                 }
                 val linhas = d["linhas"]?.jsonArray.orEmpty()
                 if (linhas.isEmpty()) Text("Nenhum lançamento com talhão nesta safra. Preencha o campo Talhão em Safra e Frota.", style = MaterialTheme.typography.bodySmall)
-                if (linhas.isNotEmpty()) BlocoInterno(recuo = 10.dp, espaco = 7.dp) {
-                    @Composable
-                    fun linha(cels: List<String>, cab: Boolean, corUltima: androidx.compose.ui.graphics.Color) {
-                        val pesos = listOf(1.75f, 0.7f, 1.2f, 0.95f, 0.95f, 0.95f)
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            cels.forEachIndexed { i, c ->
-                                Text(
-                                    c, fontSize = if (cab) 11.sp else 12.sp, lineHeight = 15.sp,
-                                    fontWeight = if (cab) FontWeight.Medium else if (i == 0) FontWeight.SemiBold else if (i == 5) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (cab) MaterialTheme.colorScheme.onSurfaceVariant else if (i == 5) corUltima else MaterialTheme.colorScheme.onSurface,
-                                    textAlign = if (i == 0) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End,
-                                    maxLines = if (i == 0) 2 else 1, softWrap = i == 0,
-                                    modifier = Modifier.weight(pesos[i]),
-                                )
-                            }
-                        }
-                    }
-                    linha(listOf("Talhão", "ha", "Insumos", "Máq.", "M.O.", "R$/ha"), true, MaterialTheme.colorScheme.onSurface)
-                    linhas.forEach { el ->
-                        val l = el.jsonObject
-                        val acima = l["acimaDaMedia"]?.jsonPrimitive?.booleanOrNull == true
-                        LinhaFina()
-                        linha(
-                            listOf(l.s("talhao").orEmpty(), moeda(l.d("ha")), moeda(l.d("insumos")), moeda(l.d("maquina")), moeda(l.d("maoDeObra")), if (l.d("ha") > 0) moeda(l.d("porHa")) else "—"),
-                            false, if (acima) corAtencao() else MaterialTheme.colorScheme.onSurface,
-                        )
+                linhas.forEach { el ->
+                    val l = el.jsonObject
+                    val acima = l["acimaDaMedia"]?.jsonPrimitive?.booleanOrNull == true
+                    BlocoInterno(espaco = 8.dp) {
+                        TituloBloco("Talhão ${l.s("talhao").orEmpty()}", tamanho = 14f) { SituacaoTexto(if (acima) "Acima da média" else "Na média", if (acima) 2 else 0) }
+                        GradeValores(listOf(
+                            "Custo/ha" to (if (l.d("ha") > 0) reais(l.d("porHa")) else "—"), "Área" to "${moeda(l.d("ha"))} ha",
+                            "Insumos" to reais(l.d("insumos")), "Máquinas" to reais(l.d("maquina")), "Mão de obra" to reais(l.d("maoDeObra")),
+                        ), cor = { n, _ -> if (n == "Custo/ha") corStatus(if (acima) 2 else 0) else androidx.compose.ui.graphics.Color.Unspecified })
                     }
                 }
                 if (linhas.isNotEmpty()) GradeValores(
@@ -180,15 +163,16 @@ fun RastreioLoteBloco(romaneioId: String) {
             val carencias = x["carencias"]?.jsonArray.orEmpty()
             val ok = x["carenciaOk"]?.jsonPrimitive?.booleanOrNull != false
             val destino = x["destino"]?.jsonObject
-            Text("⬅ " + (if (talhoes.isNotEmpty()) "Talhão ${talhoes.joinToString(", ")}" else "Talhão não informado na colheita") + (colheitas.lastOrNull()?.s("data")?.let { " · colheita $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("⬅ Aplicações: ${aplic.size}" + if (itens.isNotEmpty()) " (${itens.take(4).joinToString(", ")})" else "", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                if (carencias.isNotEmpty()) Text(if (ok) "carência ✓" else "carência não cumprida", style = MaterialTheme.typography.labelSmall, color = if (ok) MaterialTheme.colorScheme.primary else corAtencao())
-            }
-            x["sementes"]?.jsonArray?.firstOrNull()?.jsonObject?.let { s ->
-                Text("⬅ Semente: " + listOfNotNull(s.s("item"), s.s("variedade")?.let { "cultivar $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-            }
-            Text("➡ Comprador: ${destino?.s("comprador") ?: "—"}" + (destino?.s("contrato")?.let { " · contrato $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
+            GradeValores(listOfNotNull(
+                "Talhão" to (if (talhoes.isNotEmpty()) talhoes.joinToString(", ") else "Não informado"),
+                colheitas.lastOrNull()?.s("data")?.let { "Colheita" to it },
+                "Aplicações" to "${aplic.size}",
+                if (carencias.isNotEmpty()) "Carência" to (if (ok) "Cumprida" else "Não cumprida") else null,
+                if (itens.isNotEmpty()) "Produtos aplicados" to exibirTexto(itens.take(4).joinToString(", "), true) else null,
+                x["sementes"]?.jsonArray?.firstOrNull()?.jsonObject?.let { s -> "Semente" to exibirTexto(listOfNotNull(s.s("item"), s.s("variedade")).joinToString(" "), true) },
+                "Comprador" to exibirTexto(destino?.s("comprador") ?: "—", true),
+                destino?.s("contrato")?.let { "Contrato" to it },
+            ), cor = { n, _ -> if (n == "Carência") corStatus(if (ok) 0 else 2) else androidx.compose.ui.graphics.Color.Unspecified })
             OutlinedButton(
                 enabled = !gerando,
                 onClick = {

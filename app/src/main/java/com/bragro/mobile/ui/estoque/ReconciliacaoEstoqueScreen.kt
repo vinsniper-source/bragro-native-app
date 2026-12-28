@@ -251,7 +251,7 @@ fun ReconciliacaoEstoqueScreen(onBack: () -> Unit, viewModel: ReconciliacaoEstoq
                     },
                     operacoes = {
                         com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", onClick = { viewModel.carregar() })
-                        com.bragro.mobile.ui.domain.NuvemButton()
+                        com.bragro.mobile.ui.domain.SincronizarButton()
                     },
                     avisos = listOf(divergentes.size, 0, 0),
                     arquivos = {
@@ -302,12 +302,11 @@ private fun ReconciliacaoItemCard(i: ReconciliacaoEstoqueItemData) {
                 else com.bragro.mobile.ui.domain.SeloIcone("Confere", "ok")
             }
             if (aberto) {
-                com.bragro.mobile.ui.domain.BlocoInterno(espaco = 6.dp) {
-                    com.bragro.mobile.ui.domain.LinhaValor("Saldo fiscal", formatoNumero(i.saldoFiscal) + un)
-                    com.bragro.mobile.ui.domain.LinhaValor("Saldo real", formatoNumero(i.saldoFisico) + un)
-                    com.bragro.mobile.ui.domain.LinhaValor("Diferença", formatoNumero(i.diferenca) + un, cor = cor)
-                    i.origensNaoFiscais.forEach { com.bragro.mobile.ui.domain.LinhaValor("Sem nota · " + com.bragro.mobile.ui.domain.exibirTexto(it.origem), formatoNumero(it.liquido) + un) }
-                }
+                com.bragro.mobile.ui.domain.GradeValores(
+                    listOf("Saldo fiscal" to formatoNumero(i.saldoFiscal) + un, "Saldo real" to formatoNumero(i.saldoFisico) + un, "Diferença" to formatoNumero(i.diferenca) + un) +
+                        i.origensNaoFiscais.map { "Sem nota · " + com.bragro.mobile.ui.domain.exibirTexto(it.origem) to formatoNumero(it.liquido) + un },
+                    cor = { n, _ -> if (n == "Diferença") cor else androidx.compose.ui.graphics.Color.Unspecified },
+                )
             }
         }
     }

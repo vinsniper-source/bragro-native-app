@@ -273,15 +273,12 @@ private fun FarmDropdown(value: String?, options: List<String>, onSelect: (Strin
 
 @Composable
 private fun NfeItemRow(item: NfeItemData) {
-    Column(modifier = Modifier.padding(vertical = 4.dp)) {
-        Text(com.bragro.mobile.ui.domain.exibirTexto(item.descricao), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Text("${item.quantidade} ${item.unidade} x ${formatMoneyBrl(item.valorUnitario)}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            Text(formatMoneyBrl(item.valorTotal), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-        }
-        if (!item.categoriaSugerida.isNullOrBlank()) {
-            Text("Categoria sugerida (Estoque): ${item.categoriaSugerida}", style = MaterialTheme.typography.labelSmall)
-        }
+    com.bragro.mobile.ui.domain.BlocoInterno(modifier = Modifier.padding(vertical = 4.dp), espaco = 8.dp) {
+        com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(item.descricao), tamanho = 13.5f)
+        com.bragro.mobile.ui.domain.GradeValores(listOfNotNull(
+            "Quantidade" to "${item.quantidade} ${item.unidade}", "Preço" to formatMoneyBrl(item.valorUnitario), "Total" to formatMoneyBrl(item.valorTotal),
+            item.categoriaSugerida?.takeIf { it.isNotBlank() }?.let { "Categoria sugerida" to com.bragro.mobile.ui.domain.exibirTexto(it) },
+        ))
     }
 }
 

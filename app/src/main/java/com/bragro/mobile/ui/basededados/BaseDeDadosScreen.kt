@@ -494,7 +494,7 @@ fun BaseDeDadosScreen(
             if (!modoFazendas) bySector?.forEach { sectorEl ->
                 val sector = sectorEl.jsonObject
                 val sectorId = sector["sector"]?.jsonPrimitive?.contentOrNull ?: "outros"
-                val label = sector["label"]?.jsonPrimitive?.contentOrNull ?: "Outros"
+                val label = sector["label"]?.jsonPrimitive?.contentOrNull?.takeIf { it != "Outros" } ?: "Cadastros gerais"
                 val categories = sector["categories"]?.jsonArray
                 item(key = "sector_$sectorId") {
                     SectorCard(
@@ -1116,15 +1116,7 @@ private fun SectorCard(
             text = {
                 androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(value = nome, onValueChange = { nome = it }, label = { Text("Nome") }, singleLine = true, colors = appFieldColors())
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Switch(
-                            checked = ativoEd,
-                            onCheckedChange = { ativoEd = it },
-                            colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary, checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("Ativo (aparece nas listas suspensas)", style = MaterialTheme.typography.bodySmall)
-                    }
+                    com.bragro.mobile.ui.domain.MarcaLinha("Aparece nas listas", ativoEd, { ativoEd = it }) // v586
                 }
             },
             confirmButton = {},

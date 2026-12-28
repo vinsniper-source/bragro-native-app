@@ -532,7 +532,7 @@ fun FinanceiroScreen(
                         badgeCount = pendingVisibleCount,
                         onClick = { pendingOnly = !pendingOnly },
                     )
-                    com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
+                    com.bragro.mobile.ui.domain.SincronizarButton()
                 }
             val arquivosBlock =
                 FinBlockSpec("Arquivos", MaterialTheme.typography.titleSmall, vertical = false) {
@@ -1008,26 +1008,20 @@ private fun FinanceiroNfeGroupCard(
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TituloBloco("Doc/NF ${first["docNf"].takeUnless { it.isNullOrBlank() } ?: "—"}")
-            Text(
-                listOfNotNull(
-                    first["entidade"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it, true) },
-                    first["data"]?.let { displayValueFor("data", it, "date") }?.takeIf { it.isNotBlank() },
-                    first["categoria"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it) },
-                ).joinToString(" · "),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            LinhaValor("${groupRecords.size} fazendas", formatMoneyValue(totalBruto.toString()), tamanho = 14.5f)
+            GradeValores(listOfNotNull(
+                first["entidade"]?.takeIf { it.isNotBlank() }?.let { "Fornecedor / cliente" to exibirTexto(it, true) },
+                first["data"]?.let { displayValueFor("data", it, "date") }?.takeIf { it.isNotBlank() }?.let { "Data" to it },
+                first["categoria"]?.takeIf { it.isNotBlank() }?.let { "Categoria" to exibirTexto(it) },
+                "Fazendas" to "${groupRecords.size}",
+                "Total" to formatMoneyValue(totalBruto.toString()),
+            ), cor = { n, _ -> if (n == "Total") corStatus(0) else androidx.compose.ui.graphics.Color.Unspecified })
             groupRecords.forEach { rec ->
                 val recId = rec["id"]
                 BlocoInterno(espaco = 5.dp) {
                     TituloBloco(rec["local"].takeUnless { it.isNullOrBlank() }?.let { exibirTexto(it, true) } ?: "—", tamanho = 13.5f) {
                         EditarExcluir(onEditar = { if (recId != null) onEditRecord(recId) }, onExcluir = { onDeleteRequest(recId) })
                     }
-                    LinhaValor("Valor", formatMoneyValue(rec["bruto"] ?: "0"))
-                    rec["itensNf"]?.takeIf { it.isNotBlank() }?.let { itens ->
-                        Text(formatItensNf(itens), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
+                    GradeValores(listOfNotNull("Valor" to formatMoneyValue(rec["bruto"] ?: "0"), rec["itensNf"]?.takeIf { it.isNotBlank() }?.let { "Itens" to formatItensNf(it) }))
                 }
             }
         }
@@ -1366,21 +1360,14 @@ private fun financeiroViewIcon(v: FinanceiroView) = when (v) {
 private fun FluxoCard(row: FluxoRow, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                "${row.original["entidade"] ?: "—"} — ${row.original["categoria"] ?: "—"}",
-                fontWeight = FontWeight.Medium,
-            )
-            Text("Data movimento: ${row.dataMovimento?.let { displayValueFor("data", it, "date") } ?: "—"}", style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Verde (receita) / laranja-âmbar (despesa) -- pedido do
-                // usuário ("trocarmos a cor da fonte dos valores de receita e
-                // despesa? -> Verde (receita) / Laranja ou âmbar (despesa)").
-                // "Entrada" já era colorScheme.primary (verde, adapta tema);
-                // "Saída" trocou de colorScheme.error (vermelho) pra BrOrange.
-                if (row.entrada > 0) Text("Entrada: ${formatMoneyValue(row.entrada.toString())}")
-                if (row.saida > 0) Text("Saída: ${formatMoneyValue(row.saida.toString())}")
-            }
-            Text("Saldo acumulado: ${formatMoneyValue(row.saldoAcumulado.toString())}", fontWeight = FontWeight.Bold)
+            TituloBloco(exibirTexto(row.original["entidade"] ?: "—", true) + " · " + exibirTexto(row.original["categoria"] ?: "—"), Modifier.padding(bottom = 9.dp))
+            // Verde (receita) / laranja (despesa) -- pedido do usuário.
+            GradeValores(listOfNotNull(
+                "Data" to (row.dataMovimento?.let { displayValueFor("data", it, "date") } ?: "—"),
+                if (row.entrada > 0) "Entrada" to formatMoneyValue(row.entrada.toString()) else null,
+                if (row.saida > 0) "Saída" to formatMoneyValue(row.saida.toString()) else null,
+                "Saldo acumulado" to formatMoneyValue(row.saldoAcumulado.toString()),
+            ), cor = { n, _ -> when (n) { "Entrada" -> corStatus(0); "Saída" -> corStatus(2); else -> androidx.compose.ui.graphics.Color.Unspecified } })
         }
     }
 }

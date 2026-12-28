@@ -92,7 +92,7 @@ private val TIPOS_CAPTURA = listOf(
     "FOTO_AEREA" to "Foto aérea",
     "MAPEAMENTO_ORTOMOSAICO" to "Mapeamento ortomosaico",
     "NDVI_MULTIESPECTRAL" to "NDVI multiespectral",
-    "OUTRO" to "Outro",
+    "OUTRO" to "Registro geral",
     "VIDEO" to "Vídeo",
 )
 
@@ -350,7 +350,7 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
                     },
                     operacoes = {
                         com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", loading = loading, onClick = { viewModel.load() })
-                        com.bragro.mobile.ui.domain.NuvemButton()
+                        com.bragro.mobile.ui.domain.SincronizarButton()
                     },
                     arquivos = {
                         com.bragro.mobile.ui.domain.ExportarMenu {
@@ -392,7 +392,7 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
                 androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.domain.LocalJanelaIntegracao provides com.bragro.mobile.ui.domain.JanelaIntegracao("Prestadora") { showPrestadora = false }) {
                 Column(modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 2.dp, bottom = 8.dp)) {
                     ProviderIntegrationCard(
-                        providers = listOf("DJI Cloud", "DJI Terra", "Outro", "Pix4Dfields", "XAG One"),
+                        providers = listOf("DJI Cloud", "DJI Terra", "Pix4Dfields", "XAG One"),
                         descricao = "Lançamento manual. Automático depende do fabricante.",
                         integration = integration,
                         busy = integrationBusy,

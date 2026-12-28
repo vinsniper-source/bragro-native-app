@@ -340,38 +340,31 @@ private fun InvoiceCard(
     Card(modifier = Modifier.fillMaxWidth().then(if (onAbrir != null) Modifier.clickable(onClick = onAbrir) else Modifier)) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // v580 -- mesma ordem dos outros blocos: nome e valor em cima; dados e situação em ícones embaixo.
-            com.bragro.mobile.ui.domain.TituloBloco("Número ${inv.numero}${inv.serie?.takeIf { it.isNotBlank() }?.let { " · série $it" } ?: ""}") {
-                Text(formatoMoeda(inv.valorTotal), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
-            if (!inv.erroSefaz.isNullOrBlank()) Text(inv.erroSefaz, style = MaterialTheme.typography.labelSmall, color = com.bragro.mobile.ui.domain.corAtencao())
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(inv.emitenteNome ?: inv.destinatarioNome ?: "-", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp))
-                // v491 (plataforma v539) -- tipo em texto neutro e a situação em ícone (toque mostra o nome).
-                Text(com.bragro.mobile.ui.domain.exibirTexto(inv.tipo ?: "ENTRADA"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // v586 (mockup aprovado, item 1) -- situação e ações no título; cada informação no seu bloco.
+            com.bragro.mobile.ui.domain.TituloBloco("Nota ${inv.numero}") {
                 val situacao = if (!inv.statusSefaz.isNullOrBlank()) inv.statusSefaz else inv.status
                 val tomSit = when (com.bragro.mobile.ui.domain.statusTone(situacao.orEmpty())) {
                     com.bragro.mobile.ui.domain.Tone.GOOD -> 0; com.bragro.mobile.ui.domain.Tone.WARN -> 1; com.bragro.mobile.ui.domain.Tone.BAD -> 2; null -> 3
                 }
-                // v584 (mockup aprovado, item 5) -- situação com ícone e palavra na cor dela.
-                Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    com.bragro.mobile.ui.domain.IconeStatus(tomSit, size = 18.dp, descricao = situacao)
-                    Text(com.bragro.mobile.ui.domain.exibirTexto(situacao.orEmpty()), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = com.bragro.mobile.ui.domain.corStatus(tomSit), maxLines = 1)
+                com.bragro.mobile.ui.domain.IconeStatus(tomSit, size = 18.dp, descricao = situacao)
+                Text(com.bragro.mobile.ui.domain.exibirTexto(situacao.orEmpty()), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = com.bragro.mobile.ui.domain.corStatus(tomSit), maxLines = 1)
+                // Emitir só faz sentido pra SAIDA ainda não autorizada (mesmo critério do site).
+                if (inv.tipo == "SAIDA" && inv.statusSefaz != "AUTORIZADA") IconButton(onClick = onEmitir, enabled = !emitindo, modifier = Modifier.size(32.dp)) {
+                    if (emitindo) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Outlined.Send, contentDescription = "Emitir junto à SEFAZ", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Emitir só faz sentido pra SAIDA ainda não autorizada -- mesmo
-                    // critério de emitirNotaFiscalAction/nfe-client.tsx no site.
-                    if (inv.tipo == "SAIDA" && inv.statusSefaz != "AUTORIZADA") {
-                        IconButton(onClick = onEmitir, enabled = !emitindo) {
-                            if (emitindo) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else Icon(Icons.Outlined.Send, contentDescription = "Emitir junto à SEFAZ", tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    IconButton(onClick = onExcluir, enabled = !excluindo) {
-                        if (excluindo) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Outlined.Delete, contentDescription = "Excluir nota", tint = com.bragro.mobile.ui.domain.corAtencao())
-                    }
+                IconButton(onClick = onExcluir, enabled = !excluindo, modifier = Modifier.size(32.dp)) {
+                    if (excluindo) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Outlined.Delete, contentDescription = "Excluir nota", tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(19.dp))
                 }
             }
+            if (!inv.erroSefaz.isNullOrBlank()) Text(inv.erroSefaz, style = MaterialTheme.typography.labelSmall, color = com.bragro.mobile.ui.domain.corAtencao())
+            com.bragro.mobile.ui.domain.GradeValores(listOfNotNull(
+                "Valor" to formatoMoeda(inv.valorTotal),
+                "Tipo" to com.bragro.mobile.ui.domain.exibirTexto(inv.tipo ?: "ENTRADA"),
+                (if (inv.tipo == "SAIDA") "Destinatário" else "Emitente") to com.bragro.mobile.ui.domain.exibirTexto((if (inv.tipo == "SAIDA") inv.destinatarioNome ?: inv.emitenteNome else inv.emitenteNome ?: inv.destinatarioNome) ?: "—", true),
+                inv.serie?.takeIf { it.isNotBlank() }?.let { "Série" to it },
+            ))
         }
     }
 }

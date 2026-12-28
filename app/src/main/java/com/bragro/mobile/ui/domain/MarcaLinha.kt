@@ -38,13 +38,13 @@ private val NOMES_CURTOS = mapOf(
 fun MarcaLinha(nome: String, marcado: Boolean, onMudar: (Boolean) -> Unit, modifier: Modifier = Modifier, dica: String? = null) {
     val cs = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth().then(campo3d()).clickable(role = Role.Checkbox, onClickLabel = if (marcado) "Desmarcar" else "Marcar") { onMudar(!marcado) }
+        modifier.fillMaxWidth().then(campo3d(tom = if (marcado) 0 else -1)).clickable(role = Role.Checkbox, onClickLabel = if (marcado) "Desmarcar" else "Marcar") { onMudar(!marcado) }
             .heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             CompositionLocalProvider(LocalRotuloCampo provides true) {
-                Text(NOMES_CURTOS[nome] ?: nome, modifier = Modifier.weight(1f, fill = false), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(NOMES_CURTOS[nome] ?: nome, modifier = Modifier.weight(1f, fill = false), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (marcado) cs.primary else cs.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (!dica.isNullOrBlank()) DicaInfo(dica)
         }

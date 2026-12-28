@@ -72,12 +72,12 @@ fun RecalcularAreaButton(domainId: String, viewModel: ModuleActionButtonViewMode
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (showHeader) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Recalc área", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text("Recalcular área", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     // So icone (sem texto no botao) -- pedido do usuario
                     // ("transforme os botoes de operacao em so icone"), o
                     // titulo acima ja diz o que o botao faz.
                     IconButton(onClick = { viewModel.run(action, "Área recalculada com sucesso.") }, enabled = !running) {
-                        Icon(Icons.Outlined.Autorenew, contentDescription = "Recalc área", modifier = Modifier.girar(running))
+                        Icon(Icons.Outlined.Autorenew, contentDescription = "Recalcular área", modifier = Modifier.girar(running))
                     }
                 }
             } else {
@@ -85,7 +85,7 @@ fun RecalcularAreaButton(domainId: String, viewModel: ModuleActionButtonViewMode
                 // dispara a ação direto, sem precisar de outro toque.
                 LaunchedEffect(Unit) { viewModel.run(action, "Área recalculada com sucesso.") }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Recalc área", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text("Recalcular área", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     Icon(Icons.Outlined.Autorenew, contentDescription = null, modifier = Modifier.size(18.dp).girar(running))
                 }
             }
@@ -109,14 +109,14 @@ fun RecalcularVencimentosButton(viewModel: ModuleActionButtonViewModel = viewMod
     Column {
         if (showHeader) {
             IconButton(onClick = { viewModel.run("recalcular-vencimentos", "Vencimentos recalculados com sucesso.") }, enabled = !running) {
-                Icon(Icons.Outlined.Autorenew, contentDescription = "Recalc. vcto", modifier = Modifier.girar(running))
+                Icon(Icons.Outlined.Autorenew, contentDescription = "Recalcular vencimentos", modifier = Modifier.girar(running))
             }
         } else {
             // Fileira de ícones do módulo já revelou este bloco -- dispara a
             // ação direto, sem precisar de outro toque.
             LaunchedEffect(Unit) { viewModel.run("recalcular-vencimentos", "Vencimentos recalculados com sucesso.") }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Recalc. vcto", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text("Recalcular vencimentos", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 Icon(Icons.Outlined.Autorenew, contentDescription = null, modifier = Modifier.size(18.dp).girar(running))
             }
         }

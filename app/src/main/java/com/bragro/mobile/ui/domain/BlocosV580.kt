@@ -98,10 +98,19 @@ fun TituloBloco(titulo: String, modifier: Modifier = Modifier, tamanho: Float = 
 
 /** Pares nome/valor em [colunas] colunas; em blocos internos quando [emBlocos]. */
 @Composable
-fun GradeValores(pares: List<Pair<String, String>>, colunas: Int = 2, emBlocos: Boolean = false, centro: Boolean = false, espaco: Dp = 8.dp, cor: @Composable (String, String) -> Color = { _, _ -> Color.Unspecified }) {
+fun GradeValores(pares: List<Pair<String, String>>, colunas: Int = 2, emBlocos: Boolean = true, centro: Boolean = false, espaco: Dp = 8.dp, cor: @Composable (String, String) -> Color = { _, _ -> Color.Unspecified }) {
     Column(verticalArrangement = Arrangement.spacedBy(if (emBlocos) 10.dp else 8.dp)) {
         val destaque = indiceDestaque(pares) // v585 -- todo bloco tem pelo menos um valor em destaque
-        pares.withIndex().chunked(colunas).forEach { linha ->
+        // v586 (mockup aprovado, item 1) -- valor comprido usa a linha toda; o que sobra sozinho também.
+        val linhas = if (colunas != 2) pares.withIndex().chunked(colunas) else buildList {
+            var solto: IndexedValue<Pair<String, String>>? = null
+            pares.withIndex().forEach { p ->
+                val ant = solto
+                if (p.value.second.length > 24) add(listOf(p)) else if (ant == null) solto = p else { add(listOf(ant, p)); solto = null }
+            }
+            solto?.let { add(listOf(it)) }
+        }
+        linhas.forEach { linha ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(espaco)) {
                 linha.forEach { (pos, par) ->
                     val (n, v) = par
@@ -110,8 +119,21 @@ fun GradeValores(pares: List<Pair<String, String>>, colunas: Int = 2, emBlocos: 
                         BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 9.dp) { NomeValor(n, v, Modifier.fillMaxWidth(), corV, centro) }
                     } else NomeValor(n, v, Modifier.weight(1f), corV, centro)
                 }
-                repeat(colunas - linha.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
+    }
+}
+
+/** v586 -- um item em bloco próprio: nome e quantidade à esquerda, valor à direita. */
+@Composable
+fun BlocoLinha(titulo: String, detalhe: String?, valor: String, cor: Color = Color.Unspecified, onClick: (() -> Unit)? = null) {
+    BlocoInterno(onClick = onClick, recuo = 10.dp) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(titulo, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                if (!detalhe.isNullOrBlank()) Text(detalhe, fontSize = 12.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (valor.isNotBlank()) Text(valor, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = cor.takeOrElse { MaterialTheme.colorScheme.onSurface }, maxLines = 1, softWrap = false)
         }
     }
 }

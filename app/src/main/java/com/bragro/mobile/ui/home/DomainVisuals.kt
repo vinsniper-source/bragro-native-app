@@ -54,7 +54,7 @@ private val SECTIONS = listOf(
     DomainSectionMeta("pessoas", "Pessoas", BrOrange, 3),
 )
 
-private val FALLBACK_SECTION = DomainSectionMeta("outros", "Outros", Color(0xFF6B7280), 9)
+private val FALLBACK_SECTION = DomainSectionMeta("outros", "Cadastros gerais", Color(0xFF6B7280), 9)
 
 // domainId -> id da secao (mesmo agrupamento de sidebar-nav.tsx).
 private val DOMAIN_SECTION_ID: Map<String, String> = mapOf(

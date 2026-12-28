@@ -401,7 +401,7 @@ private fun DreCategoryTabs(blocks: List<DreBlockSpec>, modifier: Modifier = Mod
 
 @Composable
 private fun DreItens(filhos: List<DreRamoItemData>) {
-    filhos.forEach { com.bragro.mobile.ui.domain.LinhaValor(com.bragro.mobile.ui.domain.exibirTexto(it.label), formatMoneyBrl(it.valor), tamanho = 12.5f, peso = FontWeight.SemiBold) }
+    if (filhos.isNotEmpty()) com.bragro.mobile.ui.domain.GradeValores(filhos.map { com.bragro.mobile.ui.domain.exibirTexto(it.label) to formatMoneyBrl(it.valor) }, cor = { _, _ -> MaterialTheme.colorScheme.onSurface })
 }
 
 /** v580 (mockup aprovado, tela 5) -- cada parte do custo num bloco interno; o que tem mais um nível ganha outro bloco dentro. */
@@ -441,16 +441,14 @@ private fun FarmCard(f: DreFazendaData, arvore: List<DreRamoItemData>, expanded:
                 }
                 Text("${"%,.0f".format(java.util.Locale("pt", "BR"), f.areaHa)} ha", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (expanded) {
-                com.bragro.mobile.ui.domain.BlocoInterno(espaco = 6.dp) {
-                    com.bragro.mobile.ui.domain.LinhaValor("Custo total", formatMoneyBrl(f.custoTotal))
-                    com.bragro.mobile.ui.domain.LinhaValor("Custo/ha", formatMoneyBrl(f.custoPorHa))
-                    f.custoPorSc?.let { com.bragro.mobile.ui.domain.LinhaValor("Custo/sc", formatMoneyBrl(it)) }
-                    f.custoPorTon?.let { com.bragro.mobile.ui.domain.LinhaValor("Custo/ton", formatMoneyBrl(it)) }
-                    com.bragro.mobile.ui.domain.LinhaValor("Receita total", formatMoneyBrl(f.receitaTotal))
-                }
-            }
-            com.bragro.mobile.ui.domain.BlocoInterno { com.bragro.mobile.ui.domain.LinhaValor("Margem", formatMoneyBrl(f.margem), cor = corSelo, tamanho = 15f) }
+            com.bragro.mobile.ui.domain.GradeValores(
+                (if (expanded) listOfNotNull(
+                    "Custo total" to formatMoneyBrl(f.custoTotal), "Custo/ha" to formatMoneyBrl(f.custoPorHa),
+                    f.custoPorSc?.let { "Custo/sc" to formatMoneyBrl(it) }, f.custoPorTon?.let { "Custo/ton" to formatMoneyBrl(it) },
+                    "Receita total" to formatMoneyBrl(f.receitaTotal),
+                ) else emptyList()) + ("Margem" to formatMoneyBrl(f.margem)),
+                cor = { n, _ -> if (n == "Margem") corSelo else androidx.compose.ui.graphics.Color.Unspecified },
+            )
             if (expanded && arvore.isNotEmpty()) {
                 com.bragro.mobile.ui.domain.TituloBloco("Detalhamento de custos", tamanho = 13.5f)
                 arvore.forEach { DreRamoBloco(it) }
@@ -637,7 +635,7 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
                         loading = loading,
                         onClick = { viewModel.refresh() },
                     )
-                    com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
+                    com.bragro.mobile.ui.domain.SincronizarButton()
                 }
                 val arquivosBlock = DreBlockSpec("Arquivos", vertical = false) {
                     // v215 -- Imprimir/PDF/Excel num só "Exportar" com lista.
@@ -725,23 +723,24 @@ fun DreScreen(onBack: () -> Unit, viewModel: DreViewModel = viewModel()) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 com.bragro.mobile.ui.domain.TituloRecolhivel("Indicadores Zootécnicos (Pecuária)", aberto) { aberto = !aberto }
                                 if (aberto) {
-                                com.bragro.mobile.ui.domain.LinhaValor("Taxa de Prenhez", ip.taxaPrenhezPct?.let { "${"%.1f".format(it)}%" } ?: "—")
-                                com.bragro.mobile.ui.domain.LinhaValor("GMD Médio", ip.gmdMedioKgDia?.let { "${"%.2f".format(it)} kg/dia" } ?: "—")
-                                com.bragro.mobile.ui.domain.LinhaValor("Produtividade", ip.produtividadeArrobaHaAno?.let { "${"%.2f".format(it)} @/ha/ano" } ?: "—")
-                                com.bragro.mobile.ui.domain.LinhaValor("Custo por Arroba", ip.custoPorArroba?.let { "${formatMoneyBrl(it)}/@" } ?: "—")
-                                // Confinamento/Leite (10a excecao de schema -- "implemente
-                                // tudo") -- so aparecem quando ha lancamentos de
-                                // CONFINAMENTO/ORDENHA no periodo (espelha dre-client.tsx).
-                                if (ip.conversaoAlimentarMedia != null || ip.custoDiarioConfinamentoMedioR != null) {
-                                    com.bragro.mobile.ui.domain.LinhaValor("Conversão Alimentar (Confinamento)", ip.conversaoAlimentarMedia?.let { "${"%.2f".format(it)} kg MS/kg" } ?: "—")
-                                    com.bragro.mobile.ui.domain.LinhaValor("Custo Diário Médio da Dieta", ip.custoDiarioConfinamentoMedioR?.let { "${formatMoneyBrl(it)}/cab/dia" } ?: "—")
-                                }
-                                if (ip.producaoLeiteTotalLitros != null) {
-                                    com.bragro.mobile.ui.domain.LinhaValor("Produção de Leite (Total)", "${"%.1f".format(ip.producaoLeiteTotalLitros)} L")
-                                    com.bragro.mobile.ui.domain.LinhaValor("Média por Ordenha", ip.producaoMediaLitrosOrdenha?.let { "${"%.1f".format(it)} L" } ?: "—")
-                                    com.bragro.mobile.ui.domain.LinhaValor("Gordura / Proteína Médias", "${ip.teorGorduraMedioPct?.let { "%.1f".format(it) } ?: "—"}% / ${ip.teorProteinaMedioPct?.let { "%.1f".format(it) } ?: "—"}%")
-                                    com.bragro.mobile.ui.domain.LinhaValor("CCS Média (mil cél/mL)", ip.ccsMedia?.let { "%.0f".format(it) } ?: "—")
-                                }
+                                com.bragro.mobile.ui.domain.GradeValores(buildList {
+                                    addAll(listOf(
+                                        "Taxa de Prenhez" to (ip.taxaPrenhezPct?.let { "${"%.1f".format(it)}%" } ?: "—"),
+                                        "GMD Médio" to (ip.gmdMedioKgDia?.let { "${"%.2f".format(it)} kg/dia" } ?: "—"),
+                                        "Produtividade" to (ip.produtividadeArrobaHaAno?.let { "${"%.2f".format(it)} @/ha/ano" } ?: "—"),
+                                        "Custo por Arroba" to (ip.custoPorArroba?.let { "${formatMoneyBrl(it)}/@" } ?: "—"),
+                                    ))
+                                    if (ip.conversaoAlimentarMedia != null || ip.custoDiarioConfinamentoMedioR != null) addAll(listOf(
+                                        "Conversão Alimentar (Confinamento)" to (ip.conversaoAlimentarMedia?.let { "${"%.2f".format(it)} kg MS/kg" } ?: "—"),
+                                        "Custo Diário Médio da Dieta" to (ip.custoDiarioConfinamentoMedioR?.let { "${formatMoneyBrl(it)}/cab/dia" } ?: "—"),
+                                    ))
+                                    if (ip.producaoLeiteTotalLitros != null) addAll(listOf(
+                                        "Produção de Leite (Total)" to ("${"%.1f".format(ip.producaoLeiteTotalLitros)} L"),
+                                        "Média por Ordenha" to (ip.producaoMediaLitrosOrdenha?.let { "${"%.1f".format(it)} L" } ?: "—"),
+                                        "Gordura / Proteína Médias" to ("${ip.teorGorduraMedioPct?.let { "%.1f".format(it) } ?: "—"}% / ${ip.teorProteinaMedioPct?.let { "%.1f".format(it) } ?: "—"}%"),
+                                        "CCS Média (mil cél/mL)" to (ip.ccsMedia?.let { "%.0f".format(it) } ?: "—"),
+                                    ))
+                                })
                             }
 }
                         }

@@ -1,5 +1,8 @@
 package com.bragro.mobile.ui.domain
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.outlined.SyncAlt
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -729,6 +732,8 @@ fun CartaoGrupo(
     contagemTexto: Pair<String, String>? = null,
     /** v585 -- tom do total: null = automático; 0/1/2 = verde/amarelo/laranja; 3 = cor do texto. */
     totalTom: Int? = null,
+    /** v586 -- informações do bloco, uma em cada bloco interno (Atividades, Pedidos). */
+    dados: List<Pair<String, String>>? = null,
 ) {
     val primary = MaterialTheme.colorScheme.primary
     // v580 (mockup aprovado) -- UM contorno por bloco; tudo o que abre vem em blocos internos 3D aqui dentro.
@@ -761,7 +766,7 @@ fun CartaoGrupo(
             }
             val contagem = rotuloQtd ?: if (qtdOs != null) "$qtdOs O.S. · $qtd ${if (qtd == 1) "item" else "itens"}" else "$qtd ${if (qtd == 1) "lançamento" else "lançamentos"}"
             // v585 -- sem texto, sem o vão em branco (Folha, Clima).
-            val subtitulo = listOfNotNull(onde?.takeIf { it.isNotBlank() && !it.equals(titulo, ignoreCase = true) }, contagem.takeIf { rotuloQtd != null || qtdOs != null }).joinToString(" · ")
+            val subtitulo = listOfNotNull(onde?.takeIf { it.isNotBlank() && !it.equals(titulo, ignoreCase = true) }, contagem.takeIf { dados == null && (rotuloQtd != null || qtdOs != null) }).joinToString(" · ")
             if (subtitulo.isNotBlank()) Text(
                 subtitulo,
                 fontSize = 12.sp,
@@ -771,7 +776,8 @@ fun CartaoGrupo(
             )
             // v582 (mockup aprovado) -- blocos internos com o que importa, já com a cor.
             val rotTotal = totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }
-            if (rotuloQtd == null && qtdOs == null) GradeValores(listOfNotNull(contagemTexto ?: ("Lançamentos" to "$qtd"), if (total != null) rotTotal to kgCurtoApp(total) else null), colunas = 2, emBlocos = true, cor = { n, _ -> if (n == rotTotal && totalTom != null) (if (totalTom == 3) MaterialTheme.colorScheme.onSurface else corStatus(totalTom)) else Color.Unspecified }, espaco = 10.dp)
+            if (dados != null) GradeValores(dados + listOfNotNull(if (total != null) rotTotal to kgCurtoApp(total) else null), cor = { n, _ -> if (n == rotTotal) corStatus(0) else Color.Unspecified })
+            else if (rotuloQtd == null && qtdOs == null) GradeValores(listOfNotNull(contagemTexto ?: ("Lançamentos" to "$qtd"), if (total != null) rotTotal to kgCurtoApp(total) else null), colunas = 2, emBlocos = true, cor = { n, _ -> if (n == rotTotal && totalTom != null) (if (totalTom == 3) MaterialTheme.colorScheme.onSurface else corStatus(totalTom)) else Color.Unspecified }, espaco = 10.dp)
             else if (total != null) LinhaValor(totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }, kgCurtoApp(total), tamanho = 14.5f)
         }
         if (aberto) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -888,7 +894,7 @@ fun AcoesEmAbas(
 @Composable
 fun ArquivosTabela(titulo: String, headers: List<String>, nuvem: Boolean = false, linhas: () -> List<List<String>>) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    // v19 -- "Imprimir/PDF" desmembrado; ordem Imprimir · PDF · Excel · Nuvem.
+    // v19 -- "Imprimir/PDF" desmembrado; ordem Imprimir · PDF · Excel · Sincronizar.
     LabeledIconButton(
         icon = com.bragro.mobile.ui.domain.IconesVazados.Print,
         label = "Imprimir",
@@ -907,20 +913,32 @@ fun ArquivosTabela(titulo: String, headers: List<String>, nuvem: Boolean = false
             com.bragro.mobile.ui.util.shareBinaryFile(context, com.bragro.mobile.data.export.XlsxWriter.buildXlsx(headers, linhas()), nome)
         },
     )
-    if (nuvem) NuvemButton()
+    if (nuvem) SincronizarButton()
 }
 
-/** v19 -- botão Nuvem (estado da sincronização) usado nos blocos Ações. */
+/** v586 (mockup aprovado, item 2) -- "Sincronizar" (era "Nuvem"): envia na hora o que ficou guardado
+ * no aparelho e diz como está. */
 @Composable
-fun NuvemButton() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val online = com.bragro.mobile.data.NetworkStatus.isOnline(context)
+fun SincronizarButton() {
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val escopo = androidx.compose.runtime.rememberCoroutineScope()
+    var enviando by androidx.compose.runtime.remember { mutableStateOf(false) }
     LabeledIconButton(
-        icon = if (online) androidx.compose.material.icons.Icons.Outlined.Cloud else androidx.compose.material.icons.Icons.Outlined.CloudOff,
-        label = "Nuvem",
+        icon = androidx.compose.material.icons.Icons.Outlined.SyncAlt,
+        label = "Sincronizar",
         onClick = {
-            val msg = if (!com.bragro.mobile.data.NetworkStatus.isOnline(context)) com.bragro.mobile.data.NetworkStatus.failureMessage(context) else "Conectado. Dados sincronizados com o servidor."
-            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+            fun avisar(t: String) = android.widget.Toast.makeText(context, com.bragro.mobile.ui.i18n.Idioma.tr(t), android.widget.Toast.LENGTH_SHORT).show()
+            if (!com.bragro.mobile.data.NetworkStatus.isOnline(context)) avisar("Sem internet. O que você lançar fica guardado e vai sozinho depois.")
+            else if (!enviando) {
+                enviando = true
+                escopo.launch {
+                    val repo = com.bragro.mobile.data.repo.RecordRepository(context)
+                    runCatching { repo.syncAll() }
+                    val faltam = runCatching { repo.observePendingCount().first() }.getOrDefault(0)
+                    enviando = false
+                    avisar(if (faltam == 0) "Tudo enviado." else if (faltam == 1) "1 lançamento por enviar." else "$faltam lançamentos por enviar.")
+                }
+            }
         },
     )
 }
@@ -1002,7 +1020,7 @@ fun seloGrupo(domainId: String, rows: List<Map<String, String?>>): Pair<String, 
 
 
 /** v1.6.18 (mockup v122) -- uma O.S. de Safra dentro do bloco da operação. */
-data class OsDaOperacao(val chave: String, val titulo: String, val sub: String, val total: Double, val itens: List<Map<String, String?>>)
+data class OsDaOperacao(val chave: String, val titulo: String, val sub: String, val total: Double, val itens: List<Map<String, String?>>, val dados: List<Pair<String, String>> = emptyList())
 
 private fun dataIsoMillis(v: String?): Long? = v?.takeIf { it.length >= 10 }?.let {
     runCatching { java.time.LocalDate.parse(it.substring(0, 10)).toEpochDay() * 86_400_000L }.getOrNull()
@@ -1034,6 +1052,11 @@ fun agruparPorOs(rows: List<Map<String, String?>>): List<OsDaOperacao> {
                 sub = listOfNotNull(periodo.takeIf { it.isNotBlank() }, dias?.let { "$it ${if (it == 1) "dia" else "dias"}" }, ha.takeIf { it > 0 }?.let { "${nf.format(it)} ha" }).joinToString(" · "),
                 total = itens.sumOf { painelNum(it["realizado"]) },
                 itens = itens,
+                dados = listOfNotNull(
+                    periodo.takeIf { it.isNotBlank() }?.let { "Período" to it },
+                    dias?.let { "Dias" to "$it ${if (it == 1) "dia" else "dias"}" },
+                    ha.takeIf { it > 0 }?.let { "Área" to "${nf.format(it)} ha" },
+                ),
             ) to (ini ?: Long.MAX_VALUE)
         }
         .sortedBy { it.second }
@@ -1050,13 +1073,14 @@ fun itemDaOs(r: Map<String, String?>): String {
 @Composable
 fun CartaoOs(os: OsDaOperacao, onEdit: () -> Unit, onDelete: () -> Unit, onVerItem: (Map<String, String?>) -> Unit) {
     // v580 -- bloco interno: título + lápis/lixeira; período à esquerda e total à direita; itens em linhas.
-    BlocoInterno(espaco = 7.dp) {
-        TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(os.titulo, true), tamanho = 14f) { EditarExcluir(onEditar = onEdit, onExcluir = onDelete, confirmarNaLinha = false) }
-        LinhaValor(os.sub, fmtMoeda(os.total), tamanho = 12.5f)
+    // v586 (mockup aprovado, item 1) -- cada informação e cada item da O.S. no seu bloco.
+    BlocoInterno(espaco = 9.dp) {
+        TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(os.titulo.substringBefore(" · "), true), tamanho = 14f) { EditarExcluir(onEditar = onEdit, onExcluir = onDelete, confirmarNaLinha = false) }
+        GradeValores(os.dados + ("Total" to fmtMoeda(os.total)), cor = { n, _ -> if (n == "Total") corStatus(0) else Color.Unspecified })
         os.itens.forEach { r ->
-            LinhaFina()
             val v = painelNum(r["realizado"])
-            LinhaValor(itemDaOs(r), if (v != 0.0) fmtMoeda(v) else "", modifier = Modifier.clickable { onVerItem(r) }.padding(vertical = 1.dp), tamanho = 12.5f, peso = FontWeight.Medium)
+            val texto = itemDaOs(r)
+            BlocoLinha(texto.substringBeforeLast(" · "), texto.substringAfterLast(" · ", ""), if (v != 0.0) fmtMoeda(v) else "", onClick = { onVerItem(r) })
         }
     }
 }
@@ -1133,19 +1157,18 @@ fun CartaoResumoPedido(res: ResumoPedido, onEdit: (String) -> Unit, onDelete: (L
                     val tom = if (it.status == "ATENDIDO") 0 else if (it.status == "PARCIAL") 1 else 2
                     SituacaoTexto(exibirTexto(it.status), tom, if (tom == 0) Icons.Outlined.CheckCircle else if (tom == 1) Icons.Outlined.Schedule else Icons.Outlined.WarningAmber)
                 }
-                GradeValores(listOf("Pedida" to "${nf.format(it.pedida)} ${it.unidade}".trim(), "Entregue" to nf.format(it.entregue), "Saldo" to nf.format(it.saldo)), colunas = 3)
+                GradeValores(listOf("Pedida" to "${nf.format(it.pedida)} ${it.unidade}".trim(), "Entregue" to nf.format(it.entregue), "Saldo" to nf.format(it.saldo)), colunas = 3, emBlocos = true)
             }
         }
         @Composable
         fun blocoLanc(l: LancPedido, comItens: Boolean) {
-            BlocoInterno(espaco = 5.dp) {
+            BlocoInterno(espaco = 8.dp) {
                 TituloBloco(exibirTexto(l.titulo, true), Modifier.clickable { l.linhas.firstOrNull()?.get("id")?.let(onVer) }, tamanho = 13.5f) {
                     EditarExcluir(onEditar = { l.linhas.firstOrNull()?.get("id")?.let(onEdit) }, onExcluir = { onDelete(l) }, confirmarNaLinha = false)
                 }
                 Text(exibirTexto(l.sub, true), fontSize = 12.sp, color = muted)
                 if (comItens) l.linhas.forEach { r ->
-                    LinhaFina()
-                    LinhaValor(exibirTexto(r["item"].orEmpty(), true), "${nf.format(painelNum(r["qtdEntregue"]))} ${r["unidade"].orEmpty()}".trim(), tamanho = 12.5f, peso = FontWeight.Medium)
+                    BlocoLinha(exibirTexto(r["item"].orEmpty(), true), null, "${nf.format(painelNum(r["qtdEntregue"]))} ${r["unidade"].orEmpty()}".trim())
                 }
             }
         }
@@ -1154,10 +1177,9 @@ fun CartaoResumoPedido(res: ResumoPedido, onEdit: (String) -> Unit, onDelete: (L
         if (res.fases.isNotEmpty()) TituloBloco("Entregas por fase", tamanho = 14f)
         res.fases.forEach { f ->
             val aberta = faseAberta == f.fase
-            BlocoInterno(onClick = { faseAberta = if (aberta) null else f.fase }, espaco = 4.dp) {
+            BlocoInterno(onClick = { faseAberta = if (aberta) null else f.fase }, espaco = 8.dp) {
                 TituloBloco(exibirTexto(f.fase), tamanho = 13.5f)
-                Text("${f.entregas.size} ${if (f.entregas.size == 1) "entrega" else "entregas"}${if (f.periodo.isNotBlank()) " · ${f.periodo}" else ""}", fontSize = 12.sp, color = muted)
-                Text("Total: ${exibirTexto(f.total, true)}", fontSize = 12.sp, color = muted)
+                GradeValores(listOfNotNull("Entregas" to "${f.entregas.size}", f.periodo.takeIf { it.isNotBlank() }?.let { "Período" to it }, "Total" to exibirTexto(f.total, true)))
             }
             if (aberta) f.entregas.forEach { blocoLanc(it, true) }
         }
@@ -1195,7 +1217,7 @@ fun CartaoFasesSafra(dados: FasesDaFazenda, onEdit: (String) -> Unit, onDelete: 
             Column(Modifier.fillMaxWidth().clickable { aberta = if (estaAberta) null else f.fase }.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 TituloBloco(f.titulo, tamanho = 14f) { Text(fmtMoeda(f.total), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                 val oss = if (f.os.size == 1) f.os[0].titulo.substringBefore(" · ") else "${f.os.size} O.S."
-                Text("$oss${if (f.periodo.isNotBlank()) " · ${f.periodo}" else ""}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!estaAberta) Text("$oss${if (f.periodo.isNotBlank()) " · ${f.periodo}" else ""}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (estaAberta) f.os.forEach { os ->
                 CartaoOs(os = os, onEdit = { os.itens.firstOrNull()?.get("id")?.let(onEdit) }, onDelete = { onDelete(os) }, onVerItem = { r -> r["id"]?.let(onVer) })
@@ -1238,12 +1260,15 @@ fun LinhasParcelasFinanceiro(rows: List<Map<String, String?>>, onVer: (String) -
             val pago = r["dataPgto"]?.takeIf { it.isNotBlank() } ?: r["dataReceb"]?.takeIf { it.isNotBlank() }
             val d = (pago ?: r["vcto"])?.take(10)?.let { if (it.length == 10) "${it.substring(8, 10)}/${it.substring(5, 7)}/${it.substring(0, 4)}" else it }
             val v = painelNum(r["liquido"]?.takeIf { it.isNotBlank() } ?: r["bruto"])
-            BlocoInterno(onClick = { r["id"]?.let(onVer) }, espaco = 5.dp) {
+            BlocoInterno(onClick = { r["id"]?.let(onVer) }, espaco = 8.dp) {
                 TituloBloco(exibirTexto(listOfNotNull(r["entidade"]?.takeIf { it.isNotBlank() }, r["subcategoria"]?.takeIf { it.isNotBlank() }?.lowercase()?.replaceFirstChar { it.uppercase() }).joinToString(" · ").ifBlank { "Lançamento" }, true) + parcela, tamanho = 13.5f) {
                     EditarExcluir(onEditar = { r["id"]?.let(onEdit) }, onExcluir = null)
                 }
-                LinhaValor(r["local"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it, true) } ?: "Valor", fmtMoeda(v))
-                if (!d.isNullOrBlank()) Text(if (pago != null) "Pago em $d" else "Vence $d", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                GradeValores(listOfNotNull(
+                    "Valor" to fmtMoeda(v),
+                    if (!d.isNullOrBlank()) (if (pago != null) "Pago em" else "Vencimento") to d else null,
+                    r["local"]?.takeIf { it.isNotBlank() }?.let { "Fazenda" to exibirTexto(it, true) },
+                ))
             }
         }
     }

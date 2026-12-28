@@ -1134,7 +1134,7 @@ fun DomainListScreen(
                             )
                         }
                         // v486 (mockup aprovado, item 1) -- Prioridade saiu daqui: virou ícone ao lado do título.
-                        com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
+                        com.bragro.mobile.ui.domain.SincronizarButton()
                     }
                     // Ícones compactos (36dp, mesma referência do
                     // ModuleIconButton) -- pedido do usuário ("coloque os
@@ -1260,7 +1260,7 @@ fun DomainListScreen(
                                 onInterval = { from, to -> intervalFrom = from; intervalTo = to; if (from.isNotBlank() || to.isNotBlank()) periodo = null },
                             )
                         }
-                        com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
+                        com.bragro.mobile.ui.domain.SincronizarButton()
                     }
                     // Mesmo ajuste de tamanho do bloco genérico acima --
                     // pedido do usuário ("coloque os blocos da linha 2
@@ -1349,7 +1349,7 @@ fun DomainListScreen(
                                 onInterval = { from, to -> intervalFrom = from; intervalTo = to; if (from.isNotBlank() || to.isNotBlank()) periodo = null },
                             )
                         }
-                        com.bragro.mobile.ui.domain.NuvemButton() // label = "Nuvem"
+                        com.bragro.mobile.ui.domain.SincronizarButton()
                     }
                     val arquivosBlockCobrancas = ModuleBlockSpec("Arquivos", vertical = false) {
                         // v215 -- Imprimir/PDF/Excel num só "Exportar" com lista.
@@ -1481,7 +1481,7 @@ fun DomainListScreen(
                             label = "PDF",
                             onClick = { HtmlPrinter.exportPdfDirect(context, cfg, filteredRecords, visibleKeys) },
                         )
-                        com.bragro.mobile.ui.domain.NuvemButton()
+                        com.bragro.mobile.ui.domain.SincronizarButton()
                         // Ícone Compartilhar (txt) removido -- pedido do
                         // usuário ("exclua o ícone de compartilhar em txt...
                         // em todos os outros [módulos]").
@@ -1674,6 +1674,11 @@ fun DomainListScreen(
                             numeros = if (domainId == "colheita") numerosGrupoColheita(doGrupo).let { if (abertoGrupo) it else it.take(3) } else if (domainId == "financeiro") numerosGrupoFinanceiro(doGrupo) else emptyList(),
                             selo = seloGrupo(domainId, doGrupo),
                             qtdOs = null,
+                            dados = if (domainId == "safra") listOf(
+                                "Fases" to "${doGrupo.map { it["operacao"]?.trim()?.uppercase().orEmpty() }.distinct().size}",
+                                "Ordens de serviço" to "${doGrupo.map { "${it["os"]?.trim().orEmpty()}|${it["local"].orEmpty()}" }.distinct().size}",
+                                "Itens" to "${doGrupo.size}",
+                            ) else if (domainId == "pedidos") resumoPedido(chaveGrupo, doGrupo).let { r -> listOf("Itens" to "${r.itens.size}", "Fases" to "${r.fases.size}", "Entregas" to "${r.remessas}") } else null,
                             rotuloQtd = if (domainId == "safra") run {
                                 val nF = doGrupo.map { it["operacao"]?.trim()?.uppercase().orEmpty() }.distinct().size
                                 val nO = doGrupo.map { "${it["os"]?.trim().orEmpty()}|${it["local"].orEmpty()}" }.distinct().size
@@ -1907,15 +1912,9 @@ fun DomainListScreen(
                             val dep = ordem.drop(i + 1).firstOrNull { !it.computed }
                             return (ant ?: dep)?.let { secaoDoCampo(it.key, domainId) } ?: "outros"
                         }
-                        (SECOES_FORM.map { it.id to it.titulo } + ("outros" to "Outros dados")).forEach { (id, titulo) ->
-                            val campos = visiveis.filter { secaoDe(it) == id }
-                            if (campos.isNotEmpty()) {
-                                TituloBloco(titulo, Modifier.padding(top = 4.dp), tamanho = 13.5f)
-                                // v580 -- cada campo é um bloco interno 3D, 2 por linha; texto longo ocupa a linha inteira;
-                                // campo automático em verde com o raio.
-                                CamposVerBlocos(campos, viewedRecord, domainId)
-                            }
-                        }
+                        // v586 (mockup aprovado, item 4) -- sem os títulos Quando, Onde, O quê e quem...: os campos
+                        // seguem na mesma ordem, dois por linha, sem buraco.
+                        if (visiveis.isNotEmpty()) CamposVerBlocos((SECOES_FORM.map { it.id } + "outros").flatMap { id -> visiveis.filter { secaoDe(it) == id } }, viewedRecord, domainId)
                         viewedConfig.columns.filter { it.type == "textarea" && !viewedRecord[it.key].isNullOrBlank() }.forEach { col ->
                             CampoVer(col, viewedRecord, domainId, Modifier.fillMaxWidth())
                         }
@@ -1937,13 +1936,17 @@ fun DomainListScreen(
                                 irmaos.forEach { r ->
                                     val un = r["unidade"].orEmpty()
                                     val qtd = d(if (domainId == "safra") "qtd" else "qtdPedida", r)
-                                    BlocoInterno(espaco = 4.dp) {
+                                    BlocoInterno(espaco = 8.dp) {
                                         if (domainId == "safra") {
                                             TituloBloco(exibirTexto(r["item"] ?: "—", true), tamanho = 13.5f) { d("realizado", r)?.let { Text(moeda.format(it), fontSize = 13.sp, fontWeight = FontWeight.Bold) } }
-                                            Text(listOfNotNull(d("vazaoDose", r)?.takeIf { it > 0 }?.let { "${nf.format(it)} $un/ha" }, qtd?.let { "${nf.format(it)} $un" }, d("unitario", r)?.takeIf { it > 0 }?.let { "${moeda.format(it)} por $un" }).joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            GradeValores(listOfNotNull(
+                                                qtd?.let { "Quantidade" to "${nf.format(it)} $un" },
+                                                d("vazaoDose", r)?.takeIf { it > 0 }?.let { "Dose" to "${nf.format(it)} $un/ha" },
+                                                d("unitario", r)?.takeIf { it > 0 }?.let { "Preço por $un" to moeda.format(it) },
+                                            ))
                                         } else {
                                             TituloBloco(exibirTexto(r["item"] ?: "—", true), tamanho = 13.5f) { Text(qtd?.let { "${nf.format(it)} $un" } ?: "—", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                                            d("qtdEntregue", r)?.let { Text("Entregue ${nf.format(it)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                            d("qtdEntregue", r)?.let { GradeValores(listOf("Entregue" to "${nf.format(it)} $un")) }
                                         }
                                     }
                                 }
@@ -2297,26 +2300,20 @@ private fun FinanceiroNfeGroupCard(
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TituloBloco("Doc/NF ${first["docNf"].takeUnless { it.isNullOrBlank() } ?: "—"}")
-            Text(
-                listOfNotNull(
-                    first["entidade"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it, true) },
-                    first["data"]?.let { displayValueFor("data", it, "date") }?.takeIf { it.isNotBlank() },
-                    first["categoria"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it) },
-                ).joinToString(" · "),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            LinhaValor("${groupRecords.size} fazendas", formatMoneyValue(totalBruto.toString()), tamanho = 14.5f)
+            GradeValores(listOfNotNull(
+                first["entidade"]?.takeIf { it.isNotBlank() }?.let { "Fornecedor / cliente" to exibirTexto(it, true) },
+                first["data"]?.let { displayValueFor("data", it, "date") }?.takeIf { it.isNotBlank() }?.let { "Data" to it },
+                first["categoria"]?.takeIf { it.isNotBlank() }?.let { "Categoria" to exibirTexto(it) },
+                "Fazendas" to "${groupRecords.size}",
+                "Total" to formatMoneyValue(totalBruto.toString()),
+            ), cor = { n, _ -> if (n == "Total") corStatus(0) else androidx.compose.ui.graphics.Color.Unspecified })
             groupRecords.forEach { rec ->
                 val recId = rec["id"]
                 BlocoInterno(espaco = 5.dp) {
                     TituloBloco(rec["local"].takeUnless { it.isNullOrBlank() }?.let { exibirTexto(it, true) } ?: "—", tamanho = 13.5f) {
                         EditarExcluir(onEditar = { if (recId != null) onEditRecord(recId) }, onExcluir = { onDeleteRequest(recId) })
                     }
-                    LinhaValor("Valor", formatMoneyValue(rec["bruto"] ?: "0"))
-                    rec["itensNf"]?.takeIf { it.isNotBlank() }?.let { itens ->
-                        Text(formatItensNf(itens), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
+                    GradeValores(listOfNotNull("Valor" to formatMoneyValue(rec["bruto"] ?: "0"), rec["itensNf"]?.takeIf { it.isNotBlank() }?.let { "Itens" to formatItensNf(it) }))
                 }
             }
         }
@@ -2835,11 +2832,14 @@ private val UNIDADE_NO_NOME = Regex("\\s*\\(([^)]*)\\)$")
 private val UNIDADES = mapOf("kg" to "kg", "ha" to "ha", "%" to "%", "sc" to "sc", "sc/ha" to "sc/ha", "ton" to "t", "t" to "t", "toneladas" to "t", "sacas" to "sc", "km" to "km", "mm" to "mm", "m" to "m", "°c" to "°C", "km/h" to "km/h", "dias" to "dias", "l" to "L", "h" to "h")
 
 /** Nome do campo sem a unidade; a unidade vai para junto do valor (Peso bruto = 61.235 kg). */
+private val LIQUIDOS = mapOf("liquidoKg" to "Líquido (kg)", "liquidoSc" to "Líquido (sacas)", "liquidoTon" to "Líquido (toneladas)")
 private fun nomeEUnidade(col: com.bragro.mobile.data.model.ColumnConfig): Pair<String, String?> {
     val m = UNIDADE_NO_NOME.find(col.label) ?: return col.label to null
     val u = m.groupValues[1].trim().lowercase()
     val nome = col.label.substring(0, m.range.first)
     if (u == "r$") return nome to null
+    // v586 -- "Líquido" existe em kg, sacas e toneladas: o nome diz qual é.
+    LIQUIDOS[col.key]?.let { n -> UNIDADES[u]?.let { un -> return n to un } }
     val un = UNIDADES[u] ?: return col.label to null
     return if (col.type == "number") nome to un else col.label to null
 }
@@ -2950,17 +2950,15 @@ private fun CartaoRegistro(
                 EditarExcluir(onEditar = onEditar, onExcluir = onExcluir)
             }
         }
+        // v586 (mockup aprovado, item 1, regra geral) -- cada dado no seu bloco, também dentro de outro bloco.
         curtos.chunked(2).forEach { par ->
-            // v582 (regra geral, itens 10 e 16) -- cada dado num bloco interno; dentro de outro bloco segue em linha.
-            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(if (interno) 12.dp else 8.dp)) {
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 par.forEach { c ->
-                    if (interno) CampoRegistro(c, record, domainId, Modifier.weight(1f), destaque == c.key)
-                    else Box(Modifier.weight(1f)) { BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth(), destaque == c.key) } }
+                    Box(Modifier.weight(1f)) { BlocoInterno(modifier = Modifier.fillMaxHeight(), recuo = 10.dp) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth(), destaque == c.key) } }
                 }
-                if (par.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        longos.forEach { c -> if (interno) CampoRegistro(c, record, domainId, Modifier.fillMaxWidth()) else BlocoInterno { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth()) } }
+        longos.forEach { c -> BlocoInterno(recuo = 10.dp) { CampoRegistro(c, record, domainId, Modifier.fillMaxWidth()) } }
         val orcamento = if (planejamento && aberto) record["statusOrcamento"]?.takeIf { it.isNotBlank() } else null
         if (barras.isNotEmpty() || orcamento != null) {
             val conteudoBarras: @Composable () -> Unit = {
@@ -2971,7 +2969,7 @@ private fun CartaoRegistro(
                     record["variacaoCusto"]?.takeIf { it.isNotBlank() }?.let { Text(displayValueFor("variacaoCusto", it, null), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = corStatus(if (statusTone(orcamento) == Tone.GOOD) 0 else 2)) }
                 }
             }
-            if (interno) { LinhaFina(); conteudoBarras() } else BlocoInterno { conteudoBarras() }
+            BlocoInterno { conteudoBarras() }
         }
         if (aberto && editado != null) Text(editado, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -3013,7 +3011,6 @@ fun CamposVerBlocos(campos: List<com.bragro.mobile.data.model.ColumnConfig>, rec
         linhas.forEach { par ->
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 par.forEach { col -> CampoVer(col, record, domainId, Modifier.weight(1f).fillMaxHeight()) }
-                if (par.size == 1 && (record[par[0].key]?.length ?: 0) <= 22) Spacer(Modifier.weight(1f))
             }
         }
     }

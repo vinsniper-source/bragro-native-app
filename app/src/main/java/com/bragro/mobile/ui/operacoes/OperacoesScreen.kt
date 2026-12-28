@@ -280,7 +280,7 @@ private fun AreaProgressBar(pct: Int) {
 private val GRUPOS_ATIVIDADE = listOf(
     "Análise de solo", "Preparo do solo", "Dessecação", "Adubação de base", "Tratamento de sementes",
     "Plantio", "Cobertura", "Tratos culturais", "Monitoramento", "Pulverização", "Controle de pragas",
-    "Aplicação foliar", "Ponto de maturação", "Colheita", "Outras",
+    "Aplicação foliar", "Ponto de maturação", "Colheita",
 )
 private val NOME_ATIVIDADE = mapOf(
     "AMOSTRAGEM SOLO" to "Amostragem e análise de solo",
@@ -377,28 +377,27 @@ private fun ItemOperacao(ev: com.bragro.mobile.data.model.OperacaoTimelineItemDa
             if (colheita) com.bragro.mobile.ui.domain.StatusBadge(ev.situacao)
         }
         if (colheita) {
-            Text(
-                "${fmtDataCompleta(ev.data)}${ev.dataFim?.let { if (it.take(10) != ev.data.take(10)) " a ${fmtDataCompleta(it)}" else "" } ?: ""} · ${ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—"}",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            com.bragro.mobile.ui.domain.LinhaValor("Responsável", ev.responsavel ?: "Não lançado", tamanho = 12.5f)
-            com.bragro.mobile.ui.domain.LinhaValor("Máquina", ev.frota ?: "Não lançada", tamanho = 12.5f)
+            com.bragro.mobile.ui.domain.GradeValores(listOf(
+                "Data" to "${fmtDataCompleta(ev.data)}${ev.dataFim?.let { if (it.take(10) != ev.data.take(10)) " a ${fmtDataCompleta(it)}" else "" } ?: ""}",
+                "Área" to (ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—"),
+                "Responsável" to (ev.responsavel ?: "Não lançado"), "Máquina" to (ev.frota ?: "Não lançada"),
+            ))
         }
     }
     if (aberto) {
-        if (colheita) {
-            com.bragro.mobile.ui.domain.LinhaValor("Área colhida", ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—", tamanho = 12.5f)
-            com.bragro.mobile.ui.domain.LinhaValor("% da fazenda", ev.pctFazenda?.let { "${fmtNum1(it)}%" } ?: "—", tamanho = 12.5f)
-            com.bragro.mobile.ui.domain.LinhaValor("Produção", ev.producao?.let { "${fmtNum0(it)} ${ev.unidadeProducao ?: ""}" } ?: "—", tamanho = 12.5f)
-            com.bragro.mobile.ui.domain.LinhaValor("Produtividade", ev.produtividade?.let { "${fmtNum1(it)} ${ev.unidadeProducao ?: ""}/ha" } ?: "—", tamanho = 12.5f)
-        } else {
-            com.bragro.mobile.ui.domain.LinhaValor("Valor", fmtMoney(ev.realizado), tamanho = 12.5f)
-            com.bragro.mobile.ui.domain.LinhaValor("Área utilizada", (ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—") + (ev.pctFazenda?.let { " · ${fmtNum1(it)}%" } ?: ""), tamanho = 12.5f)
-            com.bragro.mobile.ui.domain.LinhaValor("Dose/ha", ev.dosePorHa?.let { "${fmtNum(it)} ${ev.unidade?.lowercase() ?: ""}/ha" } ?: "—", tamanho = 12.5f)
-            com.bragro.mobile.ui.domain.LinhaValor("Custo/ha", ev.custoHa?.let { fmtMoney(it) } ?: "—", tamanho = 12.5f)
-            com.bragro.mobile.ui.domain.LinhaValor("Orçado", fmtMoney(ev.planejado), tamanho = 12.5f)
-            com.bragro.mobile.ui.domain.LinhaValor("Desvio", ev.variacaoPct?.let { if (abs(it) <= ACIMA_LIMITE) "Dentro" else fmtPct(it) } ?: "—", tamanho = 12.5f)
-        }
+        com.bragro.mobile.ui.domain.GradeValores(if (colheita) listOf(
+            "Área colhida" to (ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—"),
+            "% da fazenda" to (ev.pctFazenda?.let { "${fmtNum1(it)}%" } ?: "—"),
+            "Produção" to (ev.producao?.let { "${fmtNum0(it)} ${ev.unidadeProducao ?: ""}" } ?: "—"),
+            "Produtividade" to (ev.produtividade?.let { "${fmtNum1(it)} ${ev.unidadeProducao ?: ""}/ha" } ?: "—"),
+        ) else listOf(
+            "Valor" to (fmtMoney(ev.realizado)),
+            "Área utilizada" to ((ev.hectare?.let { "${fmtNum0(it)} ha" } ?: "—") + (ev.pctFazenda?.let { " · ${fmtNum1(it)}%" } ?: "")),
+            "Dose/ha" to (ev.dosePorHa?.let { "${fmtNum(it)} ${ev.unidade?.lowercase() ?: ""}/ha" } ?: "—"),
+            "Custo/ha" to (ev.custoHa?.let { fmtMoney(it) } ?: "—"),
+            "Orçado" to (fmtMoney(ev.planejado)),
+            "Desvio" to (ev.variacaoPct?.let { if (abs(it) <= ACIMA_LIMITE) "Dentro" else fmtPct(it) } ?: "—"),
+        ))
     }
 }
 
@@ -435,7 +434,7 @@ private fun OperacaoCard(
     var blocoAberto by remember(op.chave) { mutableStateOf(true) }
 
     val atividades = op.timeline.map { it.operacao }.distinct()
-    fun grupoDe(a: String): String = op.timeline.firstOrNull { it.operacao == a }?.grupo ?: "Outras"
+    fun grupoDe(a: String): String = (op.timeline.firstOrNull { it.operacao == a }?.grupo).let { g -> if (g.isNullOrBlank() || g == "Outras") tituloAtividade(a) else g }
     val etapas = (GRUPOS_ATIVIDADE + atividades.map { grupoDe(it) }).distinct().filter { g -> atividades.any { grupoDe(it) == g } }
 
     val cards = atividades
@@ -549,12 +548,6 @@ private fun OperacaoCard(
                                     else -> com.bragro.mobile.ui.domain.SeloIcone("${lista.size - nFin} pendente${if (lista.size - nFin > 1) "s" else ""}", "pend")
                                 }
                             }
-                            Text(
-                                (if (colheita) "${lista.size} colheita(s)" else "$nOS O.S.") +
-                                    " · ${fmtDataCompleta(lista.first().data)} a ${fmtDataCompleta(lista.last().dataFim ?: lista.last().data)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
                             if (!semEquipe) Text(
                                 equipe.filter { it.first != "Não lançado" }.joinToString(" · ") { it.first },
                                 style = MaterialTheme.typography.labelSmall,
@@ -562,12 +555,17 @@ private fun OperacaoCard(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            com.bragro.mobile.ui.domain.LinhaValor(
-                                "${fmtNum0(area)} ha · " + if (colheita) "${fmtNum1(if (area > 0) producao / area else 0.0)} $un/ha" else "${fmtMoney(if (area > 0) custo / area else 0.0)}/ha",
-                                if (colheita) "${fmtNum0(producao)} $un" else fmtMoney(custo),
-                                tamanho = 13.5f,
+                            com.bragro.mobile.ui.domain.GradeValores(
+                                listOfNotNull(
+                                    if (colheita) "Colheitas" to "${lista.size}" else "Ordens de serviço" to "$nOS",
+                                    "Área" to "${fmtNum0(area)} ha",
+                                    "Início" to fmtDataCompleta(lista.first().data), "Fim" to fmtDataCompleta(lista.last().dataFim ?: lista.last().data),
+                                    if (colheita) "Produtividade" to "${fmtNum1(if (area > 0) producao / area else 0.0)} $un/ha" else "Custo/ha" to fmtMoney(if (area > 0) custo / area else 0.0),
+                                    if (colheita) "Produção" to "${fmtNum0(producao)} $un" else "Realizado" to fmtMoney(custo),
+                                    if (!colheita && orcado > 0 && abs(desvio) > ACIMA_LIMITE) "Desvio" to fmtPct(desvio) else null,
+                                ),
+                                cor = { n, _ -> when (n) { "Realizado", "Produção" -> com.bragro.mobile.ui.domain.corStatus(0); "Desvio" -> com.bragro.mobile.ui.domain.corStatus(if (desvio > 0) 2 else 0); else -> androidx.compose.ui.graphics.Color.Unspecified } },
                             )
-                            if (!colheita && orcado > 0 && abs(desvio) > ACIMA_LIMITE) com.bragro.mobile.ui.domain.LinhaValor("Desvio", fmtPct(desvio), cor = if (desvio > 0) com.bragro.mobile.ui.domain.corAtencao() else com.bragro.mobile.ui.domain.corSucesso())
                         }
                         if (aberto) {
                             // cada O.S. (ou colheita) num bloco interno; cada item da O.S. num bloco dentro dele
@@ -595,7 +593,7 @@ private fun OperacaoCard(
 
                 // Financeiro e estoque da fazenda
                 if (op.financeiroTotal > 0) {
-                    Text("Financeiro vinculado: ${fmtMoney(op.financeiroTotal)} · ${op.financeiroDetalhe.size} lanç.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    com.bragro.mobile.ui.domain.GradeValores(listOf("Financeiro vinculado" to fmtMoney(op.financeiroTotal), "Lançamentos" to "${op.financeiroDetalhe.size}"))
                 }
                 if (op.estoqueConsumido.isNotEmpty()) {
                     Text(
@@ -801,7 +799,7 @@ fun OperacoesScreen(onBack: () -> Unit, onEditRecord: (String, String) -> Unit, 
                         },
                         operacoes = {
                             com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", onClick = { viewModel.refresh() })
-                            com.bragro.mobile.ui.domain.NuvemButton()
+                            com.bragro.mobile.ui.domain.SincronizarButton()
                         },
                         arquivos = {
                             com.bragro.mobile.ui.domain.ExportarMenu {

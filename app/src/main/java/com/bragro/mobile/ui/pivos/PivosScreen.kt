@@ -110,7 +110,7 @@ import java.util.Locale
 
 private val STATUS_OPTIONS = listOf("RUNNING_WATER" to "Irrigando", "RUNNING_DRY" to "Girando (sem água)", "STOPPED" to "Parado", "OFFLINE" to "Offline")
 private val SENTIDO_OPTIONS = listOf("CLOCKWISE" to "Horário", "COUNTER_CLOCKWISE" to "Anti-horário")
-private val MARCAS = listOf("Lindsay FieldNET", "Valley 365/AgSense", "Reinke ReinCloud", "Outro")
+private val MARCAS = listOf("Lindsay FieldNET", "Valley 365/AgSense", "Reinke ReinCloud")
 
 // v492 (regra geral, sem azul) -- balanço hídrico em verde, amarelo e laranja.
 private val COR_LAMINA = androidx.compose.ui.graphics.Color(0xFF2F6F4F)
@@ -404,7 +404,7 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
                         operacoes = {
                             com.bragro.mobile.ui.domain.LabeledIconButton(icon = Icons.Outlined.Refresh, label = "Atualizar", loading = loading, onClick = { viewModel.load() })
                             // v488 (mockup aprovado) -- Fabricante subiu para o ⚡ do topo.
-                            com.bragro.mobile.ui.domain.NuvemButton()
+                            com.bragro.mobile.ui.domain.SincronizarButton()
                         },
                         arquivos = {
                             com.bragro.mobile.ui.domain.ExportarMenu {
@@ -619,7 +619,6 @@ private fun PivoCard(
     Card(modifier = Modifier.fillMaxWidth()) {
         // v580 (mockup aprovado, tela 35) -- minimalista: só ícones, o nome aparece ao segurar
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            val negrito = androidx.compose.ui.text.font.FontWeight.SemiBold
             com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(pivo.nome, true)) {
                 val st = statusLabel(pivo.status)
                 com.bragro.mobile.ui.theme.IconeBalao(st) {
@@ -629,7 +628,7 @@ private fun PivoCard(
                     )
                 }
             }
-            Text(com.bragro.mobile.ui.domain.exibirTexto("${farmNome ?: "Sem fazenda"} · ${pivo.marca}", true), fontSize = 12.5.sp, color = cs.onSurfaceVariant)
+            // v586 (mockup aprovado, item 1) -- cada informação no seu bloco; o anel do ângulo fica à esquerda dos dois primeiros.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(54.dp).clickable { onHistorico() }, contentAlignment = Alignment.Center) {
                     androidx.compose.foundation.Canvas(Modifier.size(48.dp)) {
@@ -639,36 +638,21 @@ private fun PivoCard(
                     }
                     Text(pivo.anguloAtual?.let { "${it.toInt()}°" } ?: "—", fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 }
-                @Composable
-                fun dado(img: androidx.compose.ui.graphics.vector.ImageVector, nome: String, valor: String?, mod: Modifier) {
-                    Box(mod) {
-                        com.bragro.mobile.ui.theme.IconeBalao(nome) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                com.bragro.mobile.ui.domain.IconeNegrito(img, contentDescription = nome, tint = cs.onSurfaceVariant, size = 16.dp)
-                                if (valor != null) Text(valor, fontSize = 13.sp, fontWeight = negrito, maxLines = 1)
-                            }
-                        }
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        dado(com.bragro.mobile.ui.domain.IconesVazados.Opacity, "Lâmina", pivo.laminaAtualMm?.let { "%.1f mm".format(Locale("pt", "BR"), it) } ?: "—", Modifier.weight(1f))
-                        dado(Icons.Outlined.Speed, "Pressão", pivo.pressaoPsi?.let { "${it.toInt()} psi" } ?: "—", Modifier.weight(1f))
-                        val sentido = SENTIDO_OPTIONS.firstOrNull { it.first == pivo.sentido }
-                        val anti = pivo.sentido?.let { it.contains("ANTI", true) || it.contains("COUNTER", true) || it.contains("REVERSE", true) || it.contains("CCW", true) } == true
-                        dado(if (anti) Icons.Outlined.RotateLeft else Icons.Outlined.RotateRight, "Sentido: ${sentido?.second ?: "não informado"}", null, Modifier.size(18.dp))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        dado(Icons.Outlined.Straighten, "Raio", pivo.raioM?.let { "${it.toInt()} m" } ?: "—", Modifier.weight(1f))
-                        dado(Icons.Outlined.OpenInFull, "Área", pivo.raioM?.let { "%.1f ha".format(Locale("pt", "BR"), Math.PI * it * it / 10000) } ?: "—", Modifier.weight(1f))
-                        dado(
-                            if (pivo.ultimaSincronizacaoEm != null) Icons.Outlined.CloudDone else Icons.Outlined.PanTool,
-                            pivo.ultimaSincronizacaoEm?.let { "Atualizado pelo fabricante em ${dataHoraBr(it)}" } ?: ("Leitura manual" + (pivo.ultimaLeituraEm?.let { " · ${dataHoraBr(it)}" } ?: " · nenhuma ainda")),
-                            null, Modifier.size(18.dp),
-                        )
-                    }
+                Box(Modifier.weight(1f)) {
+                    com.bragro.mobile.ui.domain.GradeValores(listOf(
+                        "Lâmina" to (pivo.laminaAtualMm?.let { "%.1f mm".format(Locale("pt", "BR"), it) } ?: "—"),
+                        "Pressão" to (pivo.pressaoPsi?.let { "${it.toInt()} psi" } ?: "—"),
+                    ))
                 }
             }
+            com.bragro.mobile.ui.domain.GradeValores(listOfNotNull(
+                "Raio" to (pivo.raioM?.let { "${it.toInt()} m" } ?: "—"),
+                "Área" to (pivo.raioM?.let { "%.1f ha".format(Locale("pt", "BR"), Math.PI * it * it / 10000) } ?: "—"),
+                "Fazenda" to com.bragro.mobile.ui.domain.exibirTexto(farmNome ?: "Sem fazenda", true),
+                "Marca" to com.bragro.mobile.ui.domain.exibirTexto(pivo.marca, true),
+                "Sentido" to (SENTIDO_OPTIONS.firstOrNull { it.first == pivo.sentido }?.second ?: "Não informado"),
+                (pivo.ultimaSincronizacaoEm ?: pivo.ultimaLeituraEm)?.let { (if (pivo.ultimaSincronizacaoEm != null) "Pelo fabricante" else "Leitura manual") to dataHoraBr(it) },
+            ))
             com.bragro.mobile.ui.domain.LinhaFina()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 @Composable
@@ -709,7 +693,7 @@ private fun DesligarDialog(
                     }
                 }
                 OutlinedTextField(
-                    value = lamina, onValueChange = { lamina = it }, label = { Text("Outro valor (mm)") },
+                    value = lamina, onValueChange = { lamina = it }, label = { Text("Digitar o valor (mm)") },
                     keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
                     singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors(),
                 )
@@ -748,7 +732,7 @@ private fun NovoPivoDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = nome, onValueChange = { nome = it }, label = { Text("Nome *") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
-                SearchableDropdownField(value = marca, label = "Marca / fabricante", options = MARCAS.map { it to it }, onSelect = { marca = it }, emptyOptionLabel = null)
+                SearchableDropdownField(value = marca, label = "Marca / fabricante", options = MARCAS.map { it to it }, onSelect = { marca = it }, onCreate = { marca = it }, emptyOptionLabel = null)
                 SearchableDropdownField(
                     value = farmId, label = "Fazenda",
                     options = farms.map { it.id to it.name },
