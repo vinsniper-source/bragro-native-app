@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
 
 import androidx.compose.ui.draw.drawBehind
@@ -60,7 +61,7 @@ import com.bragro.mobile.data.repo.ConfigRepository
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun FarmSelectorButton(showLabel: Boolean = false, asPill: Boolean = false, onChanged: () -> Unit = {}) {
+fun FarmSelectorButton(showLabel: Boolean = false, asPill: Boolean = false, emBloco: Boolean = false, onChanged: () -> Unit = {}) {
     val context = LocalContext.current
     // Reativo (Flow/collectAsState), nao mais LaunchedEffect(Unit) + fetch
     // unico -- BUG real corrigido (pedido do usuario: "as listas suspensas
@@ -87,7 +88,9 @@ fun FarmSelectorButton(showLabel: Boolean = false, asPill: Boolean = false, onCh
     // filtrada selecionada; em "Todas as fazendas" (selected == null) caia
     // pra LocalContentColor (neutro), o que deixava o icone sem cor de
     // destaque na maior parte do tempo (estado padrao, sem filtro).
-    if (asPill) {
+    if (emBloco) {
+        BlocoFiltro(selected?.let { exibirTexto(it, true) } ?: "Fazendas", selected != null) { menuOpen = true }
+    } else if (asPill) {
         Row(
             modifier = Modifier
                 // widthIn(max=...) -- pedido do usuário ("limite a tela, não
@@ -174,5 +177,18 @@ fun FarmSelectorButton(showLabel: Boolean = false, asPill: Boolean = false, onCh
                 onClick = { FarmSelection.choose(context, farm.name); menuOpen = false; onChanged() },
             )
         }
+    }
+}
+
+/** v589 (mockup aprovado) -- filtro do Início num bloco interno, nome no centro; escolhido fica verde. */
+@Composable
+internal fun BlocoFiltro(texto: String, escolhido: Boolean, onClick: () -> Unit) {
+    val forma = RoundedCornerShape(9.dp)
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxWidth().then(com.bragro.mobile.ui.theme.haloBloco(forma)).clip(forma).background(com.bragro.mobile.ui.theme.corDoNivel(1))
+            .clickable { onClick() }.heightIn(min = 44.dp).padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(texto, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (escolhido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
     }
 }

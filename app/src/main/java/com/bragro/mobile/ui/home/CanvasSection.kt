@@ -76,7 +76,7 @@ private fun statusColor(status: String): Color = when (status) {
     "ok" -> MaterialTheme.colorScheme.primary
     "alerta" -> BrYellow
     "risco" -> com.bragro.mobile.ui.theme.BrOrange
-    else -> Color(0xFF9E9E9E) // "semdado"
+    else -> MaterialTheme.colorScheme.onSurface // "semdado" (v589 -- sem cinza)
 }
 
 private fun statusLabel(status: String): String = when (status) {
@@ -237,12 +237,12 @@ fun CanvasCirclesRow(
     // com o restante da pagina").
     // v474 (mockup aprovado) -- sem caixa/sombra própria: o conteúdo fica no tom do bloco de fora.
     CartaoPlano(contentColor = corTextoCanvas) {
-        Column(Modifier.padding(vertical = 8.dp)) {
+        Column {
         if (fazendas.isEmpty()) {
             Text(
                 "Nenhuma fazenda ativa cadastrada ainda.",
                 style = MaterialTheme.typography.bodySmall,
-                color = corTextoCanvas.copy(alpha = 0.7f),
+                color = corTextoCanvas,
                 modifier = Modifier.padding(16.dp),
             )
         } else {
@@ -364,11 +364,11 @@ fun CanvasCirclesRow(
             }
         } else {
         Row(
-            modifier = Modifier
+            // v589 (mockup aprovado) -- até 3 fazendas dividem a linha por igual; mais que isso, rola para o lado.
+            modifier = if (fazendas.size <= 3) Modifier.fillMaxWidth() else Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             fazendas.forEach { f ->
                 val unica = false
@@ -408,7 +408,7 @@ fun CanvasCirclesRow(
                 // um, fazenda, area, safra e cultura"), mesmo redesign já
                 // aplicado no site (canvas-view.tsx). Sem filtro ativo
                 // mostra culturaAtual/safraAtual (sem prefixo "Safra").
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(112.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = if (fazendas.size <= 3) Modifier.weight(1f) else Modifier.width(112.dp)) {
                 Box(contentAlignment = Alignment.TopEnd) {
                     Box(
                         modifier = Modifier
@@ -535,67 +535,43 @@ private fun googleEarthUrl(lat: Double?, lon: Double?, fallbackQuery: String): S
 // exigirem cadastro/cobrança -- ver comentário do osmdroid em
 // build.gradle.kts). delta=0.006 graus (~650m) dá um recorte que mostra a
 // fazenda com contexto ao redor, sem zoom excessivo nem de menos.
-private fun esriSatelliteUrl(lat: Double, lon: Double, delta: Double = 0.006): String {
+internal fun esriSatelliteUrl(lat: Double, lon: Double, delta: Double = 0.006): String {
     // Proxy do site (Mapbox, chave só no servidor) -- sem Esri.
     return "${com.bragro.mobile.BuildConfig.API_BASE_URL}/api/public/satellite?lat=$lat&lng=$lon"
 }
 
-/** Card de detalhe da fazenda selecionada -- Custo médio/ha + barra
- * empilhada de categorias (top 3 + "Outros", ver lib/services/canvas.ts no
- * site pro motivo do agrupamento). */
-@OptIn(ExperimentalLayoutApi::class)
+/** v589 (mockup aprovado) -- conteúdo do bloco Custos: custo por hectare, barra e uma categoria por bloco. */
 @Composable
-fun CanvasDetailCard(fazenda: CanvasFazendaCardData) {
-    // v588 (mockup aprovado) -- dentro do bloco das fazendas, dois blocos separados: Custos e Vendas.
-    val custos = fazenda.breakdown.filter { it.grupo == "custo" }
-    val vendas = fazenda.breakdown.filter { it.grupo != "custo" }
-    CartaoPlano {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            com.bragro.mobile.ui.domain.BlocoInterno(espaco = 11.dp) {
-                TituloIcone(com.bragro.mobile.ui.theme.TracoCampo.Wallet, "Custos")
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(com.bragro.mobile.ui.domain.exibirTexto(fazenda.nome, true), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
-                        val cs = com.bragro.mobile.ui.domain.exibirTexto(listOfNotNull(fazenda.culturaAtual, fazenda.safraAtual).joinToString(" · "))
-                        if (cs.isNotBlank()) Text(cs, fontSize = 12.5.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (fazenda.tendencia != null) Text(
-                            "${tendenciaSeta(fazenda.tendencia) ?: "→"} ${when (fazenda.tendencia) { "melhorando" -> "Aproximando do planejado"; "piorando" -> "Afastando do planejado"; else -> "Estável em relação ao período anterior" }}",
-                            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium,
-                            color = if (fazenda.tendencia == "piorando") com.bragro.mobile.ui.theme.BrOrange else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Custo médio por hectare", fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(fazenda.custoHaMedio?.let { formatMoney(it) } ?: "—", fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    }
-                }
-                if (custos.isNotEmpty()) {
-                    val total = custos.sumOf { it.valor }
-                    Row(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(50)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        custos.forEachIndexed { i, b ->
-                            val pct = if (total > 0) (b.valor / total).toFloat() else 0f
-                            if (pct > 0f) Box(Modifier.weight(pct.coerceAtLeast(0.02f)).height(9.dp).background(BREAKDOWN_COLORS[i % BREAKDOWN_COLORS.size]))
-                        }
-                    }
-                    BlocosCategorias(custos.map { it.categoria to it.valor })
-                } else Text("Sem custos lançados nesse período.", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (vendas.isNotEmpty()) com.bragro.mobile.ui.domain.BlocoInterno(espaco = 11.dp) {
-                TituloIcone(com.bragro.mobile.ui.theme.TracoCampo.Handshake, if (vendas.any { it.grupo == "entrada" }) "Vendas e entradas" else "Vendas")
-                BlocosCategorias(vendas.map { it.categoria.replace(Regex("^venda(s)? (de |da |do )?", RegexOption.IGNORE_CASE), "") to it.valor }, bolinha = false)
-            }
+fun CustosCorpo(fazenda: CanvasFazendaCardData) {
+    val custos = custosDe(fazenda)
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(com.bragro.mobile.ui.domain.exibirTexto(fazenda.nome, true), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+            val cs = com.bragro.mobile.ui.domain.exibirTexto(listOfNotNull(fazenda.culturaAtual, fazenda.safraAtual).joinToString(" · "))
+            if (cs.isNotBlank()) Text(cs, fontSize = 12.5.sp, lineHeight = 16.sp)
+            if (fazenda.tendencia != null) Text(
+                "${tendenciaSeta(fazenda.tendencia) ?: "→"} ${when (fazenda.tendencia) { "melhorando" -> "Aproximando do planejado"; "piorando" -> "Afastando do planejado"; else -> "Estável em relação ao período anterior" }}",
+                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium,
+                color = if (fazenda.tendencia == "piorando") corNumeroInicio() else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text("Custo médio por hectare", fontSize = 12.sp, lineHeight = 16.sp)
+            Text(fazenda.custoHaMedio?.let { formatMoney(it) } ?: "—", fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
+    if (custos.isNotEmpty()) {
+        BarraCores(custos.map { it.valor })
+        BlocosCategorias(custos.map { it.categoria to it.valor })
+    } else Text("Sem custos lançados nesse período.", fontSize = 13.sp)
 }
 
-/** v588 -- ícone e título em negrito de um bloco. */
-@Composable
-private fun TituloIcone(icone: ImageVector, titulo: String) = Row(verticalAlignment = Alignment.CenterVertically) {
-    com.bragro.mobile.ui.domain.IconeNegrito(icone, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 19.dp)
-    Spacer(Modifier.width(8.dp))
-    Text(titulo, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
-}
+internal fun custosDe(f: CanvasFazendaCardData) = f.breakdown.filter { it.grupo == "custo" }
+internal fun vendasDe(f: CanvasFazendaCardData) = f.breakdown.filter { it.grupo != "custo" }
+
+/** "VENDA DE SAFRA" -> "SAFRA" (o bloco já se chama Vendas). */
+internal fun nomeDaVenda(categoria: String) = categoria.replace(Regex("^venda(s)? (de |da |do )?", RegexOption.IGNORE_CASE), "")
 
 private data class Sugestao(val texto: String, val domainId: String?, val label: String, val icon: ImageVector)
 

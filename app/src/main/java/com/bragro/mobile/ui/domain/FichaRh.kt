@@ -125,7 +125,7 @@ fun fichaRhHtml(r: Map<String, String?>, columns: List<ColumnConfig>): String {
       .grade { display: flex; gap: 32px; } .col { flex: 1; min-width: 0; }
       h3 { font-size: 12.5px; margin: 12px 0 4px; } .l { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 2px 0; }
       .l b { font-weight: 600; text-align: right; } .forte, .forte b { font-weight: 700; } .div { border-top: 1px solid #ccc; margin-top: 4px; padding-top: 4px; }
-      .rod { margin-top: 18px; font-size: 10px; color: #777; }
+      .rod { margin-top: 18px; font-size: 10px; color: #1E293B; }
     </style></head><body><h1>${esc(nome)}</h1><div class="sub">${esc(sub)}</div><div class="grade">$corpo</div>
     <div class="rod">BRAgro — gerado em ${java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale("pt", "BR")).format(java.util.Date())}</div></body></html>"""
 }

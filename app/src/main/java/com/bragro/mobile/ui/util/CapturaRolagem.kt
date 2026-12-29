@@ -58,24 +58,28 @@ private class AreaRolavel(val estado: ScrollableState) {
 private val areasPorJanela = WeakHashMap<View, MutableList<AreaRolavel>>()
 
 private fun Modifier.avisaRolagem(estado: ScrollableState): Modifier =
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) this
-    else composed {
+    composed {
         val view = LocalView.current
         val area = remember(estado) { AreaRolavel(estado) }
         DisposableEffect(view, area) {
             val lista = areasPorJanela.getOrPut(view) { mutableListOf() }
             lista.add(area)
-            if (lista.size == 1) CapturaApi31.ligar(view, lista)
+            if (lista.size == 1 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) CapturaApi31.ligar(view, lista)
             onDispose {
                 lista.remove(area)
                 if (lista.isEmpty()) {
-                    CapturaApi31.desligar(view)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) CapturaApi31.desligar(view)
                     areasPorJanela.remove(view)
                 }
             }
         }
         onGloballyPositioned { area.lugar = it }
     }
+
+/** v589 -- a maior área que rola na janela, para o "Salvar tela inteira" (todas as versões do Android). */
+internal fun maiorAreaRolavel(view: View): Pair<ScrollableState, RectAndroid>? =
+    areasPorJanela[view].orEmpty().mapNotNull { a -> a.retangulo()?.let { a.estado to it } }
+        .maxByOrNull { (_, r) -> r.width().toLong() * r.height() }
 
 /** Separado para o Android antigo nunca carregar classes que ele não tem. */
 @RequiresApi(Build.VERSION_CODES.S)

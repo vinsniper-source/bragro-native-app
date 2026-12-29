@@ -174,7 +174,7 @@ private val LightColors = lightColorScheme(
     // v587 (paleta aprovada) -- texto principal e rótulos/ícones.
     onBackground = Color(0xFF1E293B),
     onSurface = Color(0xFF1E293B),
-    onSurfaceVariant = Color(0xFF475569),
+    onSurfaceVariant = Color(0xFF1E293B), // v589 (regra geral) -- sem letra cinza
 )
 
 private val DarkColors = darkColorScheme(
@@ -223,7 +223,7 @@ private val DarkColors = darkColorScheme(
     // v587 (paleta aprovada) -- texto principal e rótulos/ícones.
     onBackground = Color(0xFFF1F5F9),
     onSurface = Color(0xFFF1F5F9),
-    onSurfaceVariant = Color(0xFF94A3B8),
+    onSurfaceVariant = Color(0xFFF1F5F9), // v589 (regra geral) -- sem letra cinza
 )
 
 // Tema Argentina (País = Argentina em Configurações): celeste e branco da
@@ -258,6 +258,8 @@ private val ArLightColors = lightColorScheme(
     surfaceContainerHighest = Color(0xFFFFFFFF),
     surfaceDim = Color(0xFFFFFFFF),
     surfaceBright = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF1C1B1F),
+    onSurfaceVariant = Color(0xFF1C1B1F),
     outline = ArCeleste,
     outlineVariant = Color(0xFFBBD6EE),
 )
@@ -288,6 +290,8 @@ private val ArDarkColors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF223850),
     surfaceDim = Color(0xFF223850),
     surfaceBright = Color(0xFF223850),
+    onSurface = Color(0xFFE6E1E5),
+    onSurfaceVariant = Color(0xFFE6E1E5),
     outline = Color(0xFF5E86AD),
     outlineVariant = Color(0xFF2E4A66),
 )

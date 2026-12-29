@@ -102,8 +102,9 @@ fun haloBloco(shape: Shape, tom: Int = -1): Modifier {
     val dentro = LocalInsideCard.current
     val sombra = if (dark) Color.Black else Color(0xFF0F172A)
     // v588 (mockup aprovado) -- blocos sem verde: borda e base cinza; aviso amarelo/laranja mantém a cor.
-    val fio = if (tom >= 0) paletaTom(tom).borda else if (dark) Color(0xFF262B33) else Color(0xFFE2E8F0)
-    val base = if (tom >= 0) paletaTom(tom).borda else if (dark) Color(0xFF2C333D) else Color(0xFFDCE3EC)
+    val ini = LocalPaletaInicio.current // v589 -- no Início o contorno e a base são verdes
+    val fio = if (tom >= 0) paletaTom(tom).borda else if (ini != null) ini.fio else if (dark) Color(0xFF262B33) else Color(0xFFE2E8F0)
+    val base = if (tom >= 0) paletaTom(tom).borda else if (ini != null) ini.base else if (dark) Color(0xFF2C333D) else Color(0xFFDCE3EC)
     val baseDp = if (dentro) 2.dp else 3.dp
     val passo = if (dark) 0.16f else 0.02f
     return Modifier.drawBehind {
@@ -221,6 +222,7 @@ val LocalNivelBloco = androidx.compose.runtime.compositionLocalOf { 0 }
 /** v588 (mockup aprovado) -- cor do bloco pela profundidade, sem verde: fora, dentro, mais dentro. */
 @Composable
 fun corDoNivel(nivel: Int): Color {
+    LocalPaletaInicio.current?.let { return if (nivel == 0) it.fora else it.verde }
     val bg = MaterialTheme.colorScheme.background
     if (nivel % 2 == 0) return blocoCor()
     return when (bg) { Color(0xFF000000) -> Color(0xFF12151A); Color(0xFFFFFFFF) -> Color(0xFFF8FAFC); else -> blocoCor() }
@@ -543,6 +545,7 @@ fun appDatePickerColors() = androidx.compose.material3.DatePickerDefaults.colors
  *  escuro um tom acima do fundo, como os blocos da plataforma. */
 @Composable
 fun blocoCor(): Color {
+    LocalPaletaInicio.current?.let { return it.fora }
     val bg = MaterialTheme.colorScheme.background
     // v474 (mockup aprovado) -- mesmo tom de bloco da plataforma: escuro #161917, claro = fundo gelo.
     // v491 (plataforma v536, Proposta A) -- no claro os blocos são BRANCOS sobre o fundo
@@ -568,4 +571,21 @@ fun blocoColorido3d(tom: Int, shape: Shape = RoundedCornerShape(9.dp)): Modifier
         }
         .border(1.dp, fio, shape)
         .background(androidx.compose.ui.graphics.lerp(fundo, Color.White, if (dark) 0f else 0.3f), shape)
+}
+
+/** v589 (mockup aprovado) -- cores dos blocos do Início: por fora o fundo da tela e o verde (quase branco no
+ * claro, quase preto no escuro) só nos blocos internos -- ou no próprio bloco, quando ele está fechado. */
+data class PaletaInicio(val fora: Color, val verde: Color, val fio: Color, val base: Color, val numero: Color, val aviso: Color)
+private val INICIO_CLARO = PaletaInicio(Color(0xFFFFFFFF), Color(0xFFF8FDFA), Color(0xFFDDEEE3), Color(0xFFD0E6D8), Color(0xFFA35C00), Color(0xFFFFF1D6))
+private val INICIO_ESCURO = PaletaInicio(Color(0xFF000000), Color(0xFF020C06), Color(0xFF112B1B), Color(0xFF143120), Color(0xFFFFC94D), Color(0xFF3A2408))
+
+/** Preenchida só dentro dos blocos do Início. */
+val LocalPaletaInicio = androidx.compose.runtime.compositionLocalOf<PaletaInicio?> { null }
+
+/** Paleta do Início no tema atual (null no tema da Argentina, que tem as cores dela). */
+@Composable
+fun paletaInicio(): PaletaInicio? = when (MaterialTheme.colorScheme.background) {
+    Color(0xFF000000) -> INICIO_ESCURO
+    Color(0xFFFFFFFF) -> INICIO_CLARO
+    else -> null
 }

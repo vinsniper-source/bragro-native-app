@@ -81,7 +81,7 @@ fun medidaCampo(): MedidaCampo = when {
 @Composable
 fun corRotulo(): Color = MaterialTheme.colorScheme.let { cs ->
     if (LocalTomCampo.current >= 0) cs.onSurfaceVariant
-    else if (cs.background == Color(0xFF000000)) Color(0xFFCBD5E1) else if (cs.background == Color(0xFFFFFFFF)) Color(0xFF1E293B) else cs.onSurfaceVariant
+    else if (cs.background == Color(0xFF000000)) Color(0xFFF1F5F9) else if (cs.background == Color(0xFFFFFFFF)) Color(0xFF1E293B) else cs.onSurfaceVariant
 }
 
 /** v588 (regra geral do usuário) -- todo campo à direita; só texto corrido (observações, diagnóstico,

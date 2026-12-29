@@ -245,7 +245,7 @@ private fun buildDossieHtml(d: DossieResponse, ano: Int): String {
           body { font-family: Arial, Helvetica, sans-serif; padding: 16px; color: #111; }
           h1 { font-size: 20px; margin-bottom: 2px; }
           h2 { font-size: 14px; margin-top: 20px; margin-bottom: 6px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
-          p.subtitulo { font-size: 11px; color: #666; margin-top: 0; margin-bottom: 12px; }
+          p.subtitulo { font-size: 11px; color: #1E293B; margin-top: 0; margin-bottom: 12px; }
           table { border-collapse: collapse; width: 100%; font-size: 11px; margin-bottom: 8px; }
           th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
           th { background: #f2f2f2; }

@@ -89,7 +89,7 @@ fun BlocoCotacao(nome: String, valor: String, variacao: Double?, modifier: Modif
     Box(modifier) {
         com.bragro.mobile.ui.domain.BlocoInterno(modifier = Modifier.fillMaxHeight(), espaco = 2.dp, recuo = 4.dp) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(nome, fontSize = 12.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(nome, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, textAlign = TextAlign.Center)
                 Text(valor, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 if (variacao != null) VariacaoCor(variacao) else Text("estável", fontSize = 11.5.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 extra?.invoke()
@@ -101,7 +101,7 @@ fun BlocoCotacao(nome: String, valor: String, variacao: Double?, modifier: Modif
 @Composable
 fun VariacaoCor(pct: Double, casas: Int = 2, comSeta: Boolean = true) {
     val subiu = pct >= 0
-    val cor = if (subiu) MaterialTheme.colorScheme.primary else corAtencao()
+    val cor = if (subiu) MaterialTheme.colorScheme.primary else corNumeroInicio()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         if (comSeta) IconeNegrito(if (subiu) Icons.Outlined.TrendingUp else Icons.Outlined.TrendingDown, contentDescription = if (subiu) "Subiu" else "Desceu", tint = cor, size = 14.dp)
         Text((if (subiu) "+" else "−") + String.format(java.util.Locale("pt", "BR"), "%.${casas}f", kotlin.math.abs(pct)) + "%", fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = cor, maxLines = 1, softWrap = false)
@@ -141,6 +141,8 @@ fun PainelAjusteBloco(
     altura: Int, // 0 baixa, 1 média (natural), 2 alta, -1 livre
     onFracao: (Float) -> Unit,
     onAltura: (Int) -> Unit,
+    /** false = bloco que abre e fecha: a altura é a do conteúdo. */
+    comAltura: Boolean = true,
     onMover: (String) -> Unit, // sobe, desce, esquerda, direita, comeco, fim
     onEsconder: () -> Unit,
     onFechar: () -> Unit,
@@ -159,8 +161,8 @@ fun PainelAjusteBloco(
                     BotaoEscolha(r, kotlin.math.abs(fracao - f) < 0.02f, Modifier.weight(1f)) { onFracao(f) }
                 }
             }
-            Text("Altura", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            if (comAltura) Text("Altura", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (comAltura) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("Baixa", "Média", "Alta").forEachIndexed { i, r -> BotaoEscolha(r, altura == i, Modifier.weight(1f)) { onAltura(i) } }
             }
             Text("Posição", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

@@ -905,7 +905,7 @@ fun BRAgroBottomBar(
 // RoundedCornerShape) alguns parágrafos abaixo).
 @Composable
 private fun HorizontalNavChip(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
-    val color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+    val color = MaterialTheme.colorScheme.onSurface // v589 -- sem cinza
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

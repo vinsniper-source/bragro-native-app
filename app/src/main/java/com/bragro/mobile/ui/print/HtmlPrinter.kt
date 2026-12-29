@@ -68,7 +68,7 @@ object HtmlPrinter {
               @page { size: landscape; margin: 12mm; }
               body { font-family: Arial, Helvetica, sans-serif; padding: 24px; color: #111; }
               h1 { font-size: 18px; margin-bottom: 2px; }
-              p { font-size: 11px; color: #666; margin-top: 0; margin-bottom: 16px; }
+              p { font-size: 11px; color: #1E293B; margin-top: 0; margin-bottom: 16px; }
               table { border-collapse: collapse; width: 100%; font-size: ${font}px; }
               th, td { border: 1px solid #ccc; padding: $padding; text-align: left; }
             </style></head>
@@ -323,7 +323,7 @@ object HtmlPrinter {
               body { font-family: Arial, Helvetica, sans-serif; padding: 24px; color: #111; }
               h1 { font-size: 18px; margin-bottom: 2px; }
               h2 { font-size: 14px; margin-top: 20px; margin-bottom: 6px; }
-              p { font-size: 11px; color: #666; margin-top: 0; margin-bottom: 16px; }
+              p { font-size: 11px; color: #1E293B; margin-top: 0; margin-bottom: 16px; }
               table { border-collapse: collapse; width: 100%; font-size: 11px; margin-bottom: 12px; }
               th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; word-break: break-word; overflow-wrap: anywhere; }
               svg { overflow: visible; }
@@ -811,7 +811,7 @@ private fun buildListHtml(title: String, cols: List<ColumnConfig>, records: List
           @page { size: landscape; margin: 12mm; }
           body { font-family: Arial, Helvetica, sans-serif; padding: 24px; color: #111; }
           h1 { font-size: 18px; margin-bottom: 2px; }
-          p { font-size: 11px; color: #666; margin-top: 0; margin-bottom: 16px; }
+          p { font-size: 11px; color: #1E293B; margin-top: 0; margin-bottom: 16px; }
           table { border-collapse: collapse; width: 100%; font-size: ${font}px; }
           th, td { border: 1px solid #ccc; padding: $padding; text-align: left; }
         </style></head>

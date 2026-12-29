@@ -65,6 +65,7 @@ fun GlobalFieldSelectorButton(
     // comentário completo lá): pedido do usuário ("substitua os ícones
     // fazenda, safra e cultura por esses filtros da plataforma").
     asPill: Boolean = false,
+    emBloco: Boolean = false,
     onChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -85,7 +86,9 @@ fun GlobalFieldSelectorButton(
     // canvas-filters.tsx). Se um dia entrar um 3º campo global cujo plural
     // não seja "+s", ajustar aqui.
     val labelPlural = "${label}s"
-    if (asPill) {
+    if (emBloco) {
+        BlocoFiltro(selected?.let { exibirTexto(it) } ?: labelPlural.replaceFirstChar { it.uppercase() }, selected != null) { menuOpen = true }
+    } else if (asPill) {
         Row(
             modifier = Modifier
                 // widthIn(max=...) + Ellipsis -- mesmo fix de
@@ -161,9 +164,9 @@ fun GlobalFieldSelectorButton(
 }
 
 @Composable
-fun SafraSelectorButton(showLabel: Boolean = false, asPill: Boolean = false, onChanged: () -> Unit = {}) =
-    GlobalFieldSelectorButton(SafraSelection, Icons.Outlined.Eco, "safra", "safras", showLabel, asPill, onChanged)
+fun SafraSelectorButton(showLabel: Boolean = false, asPill: Boolean = false, emBloco: Boolean = false, onChanged: () -> Unit = {}) =
+    GlobalFieldSelectorButton(SafraSelection, Icons.Outlined.Eco, "safra", "safras", showLabel, asPill, emBloco, onChanged)
 
 @Composable
-fun CulturaSelectorButton(showLabel: Boolean = false, asPill: Boolean = false, onChanged: () -> Unit = {}) =
-    GlobalFieldSelectorButton(CulturaSelection, com.bragro.mobile.ui.domain.IconesVazados.Grass, "cultura", "culturas", showLabel, asPill, onChanged)
+fun CulturaSelectorButton(showLabel: Boolean = false, asPill: Boolean = false, emBloco: Boolean = false, onChanged: () -> Unit = {}) =
+    GlobalFieldSelectorButton(CulturaSelection, com.bragro.mobile.ui.domain.IconesVazados.Grass, "cultura", "culturas", showLabel, asPill, emBloco, onChanged)

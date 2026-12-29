@@ -62,7 +62,7 @@ internal fun BlocosCategorias(itens: List<Pair<String, Double>>, modifier: Modif
                                 if (bolinha) Spacer(Modifier.width(7.dp))
                                 Text(com.bragro.mobile.ui.domain.exibirTexto(item.first), fontSize = 12.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(valorCurto(item.second), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.align(Alignment.End))
+                            Text(formatMoneyCategoryCard(item.second), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.End))
                         }
                     }
                 }
@@ -77,54 +77,33 @@ private val moneyFmt = NumberFormat.getCurrencyInstance(Locale("pt", "BR")).appl
 }
 private fun formatMoneyCategoryCard(v: Double): String = com.bragro.mobile.ui.i18n.MoedaApp.formatar(v)
 
-@OptIn(ExperimentalLayoutApi::class)
+/** v589 (mockup aprovado) -- fechado mostra o total e a barra; tocar abre as categorias. */
 @Composable
-fun CategoryBreakdownCard(titulo: String, data: HomeBreakdownData, modifier: Modifier = Modifier) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(data.valorLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        data.valor?.let { formatMoneyCategoryCard(it) } ?: "—",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
+fun CategoryBreakdownCard(titulo: String, icone: androidx.compose.ui.graphics.vector.ImageVector, data: HomeBreakdownData, aberto: Boolean, onAlternar: () -> Unit) {
+    val total = data.valor?.let { formatMoneyCategoryCard(it) } ?: "—"
+    BlocoInicio(titulo, icone, aberto, onAlternar, resumo = {
+        TextoResumo("${data.valorLabel}: $total")
+        if (data.items.isNotEmpty()) BarraCores(data.items.map { it.valor }, Modifier.padding(top = 3.dp))
+    }) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(data.valorLabel, fontSize = 13.sp)
+            Text(total, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        }
+        if (data.items.isNotEmpty()) {
+            BarraCores(data.items.map { it.valor })
+            BlocosCategorias(data.items.map { it.categoria to it.valor })
+        } else Text("Sem registros nos últimos 30 dias.", fontSize = 13.sp)
+    }
+}
 
-            if (data.items.isNotEmpty()) {
-                val total = data.items.sumOf { it.valor }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(50)),
-                ) {
-                    data.items.forEachIndexed { i, b ->
-                        val pct = if (total > 0) (b.valor / total).toFloat() else 0f
-                        if (pct > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(pct)
-                                    .fillMaxWidth()
-                                    .height(10.dp)
-                                    .background(CATEGORY_BREAKDOWN_COLORS[i % CATEGORY_BREAKDOWN_COLORS.size]),
-                            )
-                        }
-                    }
-                }
-                BlocosCategorias(data.items.map { it.categoria to it.valor }, Modifier.padding(top = 12.dp))
-            } else {
-                Text(
-                    "Sem registros nos últimos 30 dias.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
+/** Barra fina dividida pelas cores das categorias. */
+@Composable
+internal fun BarraCores(valores: List<Double>, modifier: Modifier = Modifier) {
+    val total = valores.sum()
+    Row(modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(50)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        valores.forEachIndexed { i, v ->
+            val pct = if (total > 0) (v / total).toFloat() else 0f
+            if (pct > 0f) Box(Modifier.weight(pct.coerceAtLeast(0.02f)).height(9.dp).background(CORES_CATEGORIA[i % CORES_CATEGORIA.size]))
         }
     }
 }
