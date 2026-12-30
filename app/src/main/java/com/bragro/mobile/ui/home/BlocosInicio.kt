@@ -84,7 +84,7 @@ fun paletaDaCategoria(c: CoresCategoria): PaletaInicio {
     val clima = c.texto == com.bragro.mobile.ui.theme.LetraAmarelo
     return PaletaInicio(
         fora = c.principal,
-        verde = if (clima) c.quadro else if (c.escuro) lerp(c.principal, Color.White, 0.12f) else lerp(c.principal, Color.White, 0.5f),
+        verde = if (clima) c.quadro else if (c.forte == Color(0xFF0D3B20)) (if (c.escuro) Color(0xFF1E5C38) else Color(0xFFF1FAF3)) else if (c.escuro) lerp(c.principal, Color.White, 0.12f) else lerp(c.principal, Color.White, 0.5f),
         fio = Color.Transparent, base = Color.Transparent,
         numero = if (clima) c.texto else if (c.escuro) Color(0xFFFFD978) else Color(0xFF8A3D00),
         aviso = if (c.escuro) Color(0xFF221700) else Color.White.copy(alpha = 0.75f),

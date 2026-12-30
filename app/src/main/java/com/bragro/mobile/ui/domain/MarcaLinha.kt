@@ -20,7 +20,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bragro.mobile.ui.i18n.Text
-import com.bragro.mobile.ui.theme.DicaInfo
 import com.bragro.mobile.ui.theme.LocalRotuloCampo
 import com.bragro.mobile.ui.theme.campo3d
 
@@ -42,11 +41,11 @@ fun MarcaLinha(nome: String, marcado: Boolean, onMudar: (Boolean) -> Unit, modif
             .heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
             CompositionLocalProvider(LocalRotuloCampo provides true) {
-                Text(NOMES_CURTOS[nome] ?: nome, modifier = Modifier.weight(1f, fill = false), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (marcado) cs.primary else cs.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(NOMES_CURTOS[nome] ?: nome, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (marcado) cs.primary else cs.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            if (!dica.isNullOrBlank()) DicaInfo(dica)
+            if (!dica.isNullOrBlank()) com.bragro.mobile.ui.theme.DicaTexto(dica)
         }
         IconeNegrito(
             if (marcado) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,

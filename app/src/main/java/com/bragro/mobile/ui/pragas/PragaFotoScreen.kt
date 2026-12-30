@@ -482,10 +482,10 @@ fun PragaFotoScreen(onBack: () -> Unit, viewModel: PragaFotoViewModel = viewMode
                         // v274 (mockup v329) -- sem ícone ao lado do título.
 
                     Column {
-                        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Diagnóstico", color = MaterialTheme.colorScheme.onSurface) // v284 (mockup v356 item 12)
-                            com.bragro.mobile.ui.theme.DicaInfo("Fotografe e confirme o Alvo.") // v285 (mockup v359 item 10) -- ⓘ ao lado do título
                         }
+com.bragro.mobile.ui.theme.DicaTexto("Fotografe e confirme o Alvo.", linhas = 2) }
                     }
                 
                     }

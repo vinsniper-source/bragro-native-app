@@ -298,10 +298,10 @@ fun DossieScreen(onBack: () -> Unit, viewModel: DossieViewModel = viewModel()) {
                 title = { androidx.compose.material3.ProvideTextStyle(androidx.compose.material3.LocalTextStyle.current.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) {
                     // v21 -- ícone verde do módulo ao lado do título.
                     // v275 (mockup v330) -- frase vai para o ⓘ; imprimir/PDF na linha do título.
-                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text("Dossiê bancário", color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-                        com.bragro.mobile.ui.theme.DicaInfo("DRE, livro caixa, contratos e patrimônio para o banco.")
                     }
+com.bragro.mobile.ui.theme.DicaTexto("DRE, livro caixa, contratos e patrimônio para o banco.", linhas = 2) }
                 } },
                 // Ícone Imprimir/PDF (Task #615/#711, paridade com o botão
                 // Imprimir do dossie-client.tsx no site) -- monta o MESMO

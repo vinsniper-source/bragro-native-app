@@ -1707,7 +1707,7 @@ private fun NdviLista(
                             }
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(n2(a.media), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(n2(a.media), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
                             Text(
                                 CURTO_NDVI[fx],
                                 style = MaterialTheme.typography.labelSmall,
@@ -1716,16 +1716,22 @@ private fun NdviLista(
                             )
                         }
                     }
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         a.faixasPct.forEachIndexed { i, p ->
                             if (p > 0) Box(Modifier.weight(p.toFloat()).fillMaxHeight().background(CORES_NDVI.getOrNull(i)?.first ?: muted))
                         }
                     }
-                    val maior = a.faixasPct.indices.maxByOrNull { a.faixasPct[it] } ?: 0
-                    com.bragro.mobile.ui.domain.GradeValores(
-                        a.faixasPct.mapIndexed { i, p -> CURTO_NDVI.getOrElse(i) { "" }.replaceFirstChar { it.uppercase() } to "$p%" },
-                        cor = { nome, _ -> if (nome.equals(CURTO_NDVI.getOrNull(maior), true)) com.bragro.mobile.ui.domain.corStatus(if (maior >= 3) 0 else if (maior == 2) 1 else 2) else MaterialTheme.colorScheme.onSurface },
-                    )
+                    // v591 (mockup aprovado, item 4) -- legenda com a cor e só as faixas que existem.
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        a.faixasPct.forEachIndexed { i, p ->
+                            if (p > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(CORES_NDVI.getOrNull(i)?.first ?: muted))
+                                Spacer(Modifier.width(5.dp))
+                                Text(CURTO_NDVI.getOrElse(i) { "" }.replaceFirstChar { it.uppercase() } + " $p%", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
                 }
             }
         }

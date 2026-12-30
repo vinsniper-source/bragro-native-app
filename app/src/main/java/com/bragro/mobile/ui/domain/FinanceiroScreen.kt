@@ -436,14 +436,7 @@ fun FinanceiroScreen(
             // com o mesmo espaço (16 dp) dos outros módulos. Antes ficavam presos em cima e a lista vinha colada.
             val cabecalhoLista: @Composable () -> Unit = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (startInGestao) {
-                // v458 (mockup v461 aprovado) -- a lista verde virou as 6 visões soltas, 2 por linha.
-                com.bragro.mobile.ui.domain.OpcoesPadrao(
-                    FINANCEIRO_VIEW_GESTAO.map { com.bragro.mobile.ui.domain.OpcaoPadrao(it.name, it.label, financeiroViewIcon(it)) },
-                    view.name,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { id -> view = FinanceiroView.valueOf(id) }
-            }
+
 
 
             // Bloco 2 desmembrado em 5 categorias -- pedido do usuário
@@ -607,10 +600,13 @@ fun FinanceiroScreen(
                     )
                 }
             }
+            // v591 (mockup aprovado, barra B) -- as visões à mostra, 3 por linha, e embaixo os grupos e o Lançar.
+            com.bragro.mobile.ui.domain.AbasVisao(FinanceiroView.entries.map { it.name to it.label.removePrefix("Contas ").replaceFirstChar { c -> c.uppercase() } }, view.name) { id -> view = FinanceiroView.valueOf(id) }
             BlocoComFaixa("Ações") {
                 FinanceiroCategoryTabs(
                     listOf(dadosBlock, operacoesBlock, arquivosBlock),
                     modifier = Modifier.fillMaxWidth(),
+                    onLancar = onNewRecord,
                 )
             }
             }
@@ -886,8 +882,17 @@ fun FinanceiroScreen(
         val viewedRecord = filtered.firstOrNull { it["id"] == recordBeingViewed }
         AlertDialog(
             onDismissRequest = { recordBeingViewed = null },
-            title = { TituloJanela(if (isQuickView) view.label else "Registros", onFechar = { recordBeingViewed = null }) {
-                } },
+            title = {
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                    val cat = viewedRecord?.get("categoria").orEmpty()
+                    com.bragro.mobile.ui.domain.QuadroIcone(com.bragro.mobile.ui.domain.iconeDoLancamento(cat), 44)
+                    Column(Modifier.weight(1f)) {
+                        Text(com.bragro.mobile.ui.domain.exibirTexto(viewedRecord?.get("entidade")?.takeIf { it.isNotBlank() } ?: cat.ifBlank { "Lançamento" }, true), fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(listOf("Financeiro", com.bragro.mobile.ui.domain.exibirTexto(cat)).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 13.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    com.bragro.mobile.ui.domain.FecharIcone({ recordBeingViewed = null })
+                }
+            },
             text = {
                 if (viewedRecord == null) {
                     Text("Registro não encontrado.")
@@ -897,7 +902,11 @@ fun FinanceiroScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         // v580 -- cada campo num bloco interno, 2 por linha (igual às outras janelas de detalhe).
-                    CamposVerBlocos(effectiveColumns.filter { it.key != "conciliar" && !viewedRecord[it.key].isNullOrBlank() }, viewedRecord, "financeiro")
+                    val camposFin = effectiveColumns.filter { it.key != "conciliar" && !viewedRecord[it.key].isNullOrBlank() }
+                    (SECOES_FORM.map { it.id to it.titulo } + ("outros" to "Mais dados")).forEach { (id, nomeSec) ->
+                        val doGrupo = camposFin.filter { OrdemCampos.secaoDe(effectiveColumns, it, "financeiro") == id }
+                        if (doGrupo.isNotEmpty()) BlocoSecao(nomeSec, "${doGrupo.size} ${if (doGrupo.size == 1) "campo" else "campos"}") { androidx.compose.foundation.layout.Box(Modifier.padding(bottom = 9.dp)) { CamposVerBlocos(doGrupo, viewedRecord, "financeiro") } }
+                    }
                     auditInfo[recordBeingViewed]?.let { entry ->
                             Text(
                                 formatAuditEntry(entry),
@@ -1172,11 +1181,11 @@ private fun FinanceiroCategoryBlock(spec: FinBlockSpec, modifier: Modifier = Mod
 // compartilhado entre os dois arquivos.
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-private fun FinanceiroCategoryTabs(blocks: List<FinBlockSpec>, modifier: Modifier = Modifier) {
+private fun FinanceiroCategoryTabs(blocks: List<FinBlockSpec>, modifier: Modifier = Modifier, onLancar: (() -> Unit)? = null) {
     var selected by remember { mutableStateOf(0) }
     val safeSelected = selected.coerceIn(0, blocks.size - 1)
     // v467 (mockup v496 aprovado) -- um bloco por linha na metade; a lista abre ao lado.
-    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier, avisos = blocks.map { it.badgeCount }, tons = blocks.map { if (it.title == "Operações") 1 else 0 } /* v490 (lote14 #3) -- Operações = pendências (amarelo); Dados = filtros (verde) */) { i -> blocks[i].content() }
+    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier, avisos = blocks.map { it.badgeCount }, tons = blocks.map { if (it.title == "Operações") 1 else 0 } /* v490 (lote14 #3) -- Operações = pendências (amarelo); Dados = filtros (verde) */, onLancar = onLancar) { i -> blocks[i].content() }
 }
 
 // shareFinanceiroResumo (ícone Compartilhar em txt) removido -- pedido do

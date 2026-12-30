@@ -285,10 +285,10 @@ fun PecuariaCadastroScreen(onSair: () -> Unit) {
             Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Column { Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Cadastre seus piquetes e currais", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                com.bragro.mobile.ui.theme.DicaInfo("Os nomes viram a lista de Piquete/Local nos lançamentos da Pecuária.")
             }
+com.bragro.mobile.ui.theme.DicaTexto("Os nomes viram a lista de Piquete/Local nos lançamentos da Pecuária.") }
             aviso?.let { Text(it, color = corAtencao(), style = MaterialTheme.typography.bodySmall) }
             if (carregando) Text("Carregando…", style = MaterialTheme.typography.bodySmall)
             salvos.toList().forEach { p ->

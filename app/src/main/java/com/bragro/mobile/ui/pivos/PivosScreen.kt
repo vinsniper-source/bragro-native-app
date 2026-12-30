@@ -363,10 +363,10 @@ fun PivosScreen(onBack: () -> Unit, viewModel: PivosViewModel = viewModel()) {
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Pivôs de Irrigação", color = MaterialTheme.colorScheme.onSurface)
-                            com.bragro.mobile.ui.theme.DicaInfo("Cadastre e lance manualmente.") // v469 (mockup v498, item 13)
                         }
+com.bragro.mobile.ui.theme.DicaTexto("Cadastre e lance manualmente.", linhas = 2) }
                     }
                 
                     }
@@ -607,64 +607,82 @@ private fun PivoCard(
     onDesligar: () -> Unit,
     busy: Boolean,
 ) {
-    // Mesmo cartão da plataforma (pivos-client.tsx): fazenda · marca, nome,
-    // selo de status, anel com o ângulo, Lâmina / Pressão / Sentido e a
-    // barra Ligar/Desligar · Telemetria · Controle · Editar · Arquivar.
-    val cs = MaterialTheme.colorScheme
+    // v591 (mockup aprovado, item 3, igual à plataforma) -- o pivô desenhado: braço no ângulo da última leitura e a
+    // parte pintada mostrando por onde já passou.
+    val c = com.bragro.mobile.ui.theme.cores()
     val ligado = pivo.status == "RUNNING_WATER" || pivo.status == "RUNNING_DRY"
-    val corStatus = if (ligado) com.bragro.mobile.ui.domain.corSucesso() else if (pivo.status == "STOPPED") cs.onSurfaceVariant else com.bragro.mobile.ui.domain.corAtencao()
     val ang = (pivo.anguloAtual ?: 0.0).coerceIn(0.0, 360.0).toFloat()
-    val verde = com.bragro.mobile.ui.domain.corSucesso()
-    val trilho = cs.onSurface.copy(alpha = 0.10f)
-    Card(modifier = Modifier.fillMaxWidth()) {
-        // v580 (mockup aprovado, tela 35) -- minimalista: só ícones, o nome aparece ao segurar
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            com.bragro.mobile.ui.domain.TituloBloco(com.bragro.mobile.ui.domain.exibirTexto(pivo.nome, true)) {
-                val st = statusLabel(pivo.status)
-                com.bragro.mobile.ui.theme.IconeBalao(st) {
-                    com.bragro.mobile.ui.domain.IconeNegrito(
-                        if (ligado) com.bragro.mobile.ui.domain.IconesVazados.PlayCircle else if (pivo.status == "STOPPED") Icons.Outlined.PauseCircleOutline else Icons.Outlined.WarningAmber,
-                        contentDescription = st, tint = corStatus, size = 18.dp,
-                    )
+    val forma = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    com.bragro.mobile.ui.theme.NoBlocoPrincipal(c) {
+        Column(Modifier.fillMaxWidth().clip(forma).background(c.principal).padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.bragro.mobile.ui.domain.QuadroIcone(com.bragro.mobile.ui.theme.TracoCampo.Droplets, 36)
+                Column(Modifier.weight(1f)) {
+                    Text(com.bragro.mobile.ui.domain.exibirTexto(pivo.nome, true), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+                    Text(listOfNotNull(farmNome?.let { com.bragro.mobile.ui.domain.exibirTexto(it, true) }, pivo.marca).joinToString(" · "), fontSize = 12.5.sp, lineHeight = 16.sp)
                 }
             }
-            // v586 (mockup aprovado, item 1) -- cada informação no seu bloco; o anel do ângulo fica à esquerda dos dois primeiros.
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(54.dp).clickable { onHistorico() }, contentAlignment = Alignment.Center) {
-                    androidx.compose.foundation.Canvas(Modifier.size(48.dp)) {
-                        val st = androidx.compose.ui.graphics.drawscope.Stroke(width = 6.dp.toPx())
-                        drawArc(trilho, 0f, 360f, false, style = st)
-                        drawArc(verde, -90f, ang, false, style = st)
+            Row {
+                when (pivo.status) {
+                    "RUNNING_WATER" -> com.bragro.mobile.ui.domain.Etiqueta("Irrigando", 0)
+                    "RUNNING_DRY" -> com.bragro.mobile.ui.domain.Etiqueta("Andando sem água", 1)
+                    "STOPPED" -> com.bragro.mobile.ui.domain.Etiqueta("Parado", 3)
+                    else -> com.bragro.mobile.ui.domain.Etiqueta("Sem sinal", 3)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                androidx.compose.foundation.Canvas(Modifier.size(112.dp)) {
+                    val centro = center
+                    val r = size.minDimension / 2f
+                    drawCircle(c.quadro, r)
+                    val dentro = r * 0.89f
+                    drawCircle(c.apoio, dentro)
+                    val topo = androidx.compose.ui.geometry.Offset(centro.x - dentro, centro.y - dentro)
+                    val tam = androidx.compose.ui.geometry.Size(dentro * 2, dentro * 2)
+                    if (pivo.anguloAtual != null) drawArc(androidx.compose.ui.graphics.Color(0xFF2A8FD0).copy(alpha = 0.5f), -90f, ang, true, topLeft = topo, size = tam)
+                    listOf(0.33f, 0.66f).forEach { k -> drawCircle(c.quadro, dentro * k, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx())) }
+                    if (pivo.anguloAtual != null) {
+                        val a = Math.toRadians((ang - 90f).toDouble())
+                        fun ponto(k: Float) = androidx.compose.ui.geometry.Offset(centro.x + (dentro * k * Math.cos(a)).toFloat(), centro.y + (dentro * k * Math.sin(a)).toFloat())
+                        drawLine(c.texto, centro, ponto(1f), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+                        listOf(0.33f, 0.66f, 1f).forEach { k -> drawCircle(c.texto, 2.8.dp.toPx(), ponto(k)) }
                     }
-                    Text(pivo.anguloAtual?.let { "${it.toInt()}°" } ?: "—", fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    drawCircle(c.texto, 5.dp.toPx())
                 }
-                Box(Modifier.weight(1f)) {
-                    com.bragro.mobile.ui.domain.GradeValores(listOf(
-                        "Lâmina" to (pivo.laminaAtualMm?.let { "%.1f mm".format(Locale("pt", "BR"), it) } ?: "—"),
-                        "Pressão" to (pivo.pressaoPsi?.let { "${it.toInt()} psi" } ?: "—"),
-                    ))
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(pivo.anguloAtual?.let { "${it.toInt()}°" } ?: "—", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+                    SENTIDO_OPTIONS.firstOrNull { it.first == pivo.sentido }?.second?.let { Text(it.lowercase(), fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
+                    pivo.raioM?.let {
+                        Text("raio ${it.toInt()} m", fontSize = 13.sp)
+                        Text("cobre " + "%.1f ha".format(Locale("pt", "BR"), Math.PI * it * it / 10000), fontSize = 13.sp)
+                    }
                 }
             }
-            com.bragro.mobile.ui.domain.GradeValores(listOfNotNull(
-                "Raio" to (pivo.raioM?.let { "${it.toInt()} m" } ?: "—"),
-                "Área" to (pivo.raioM?.let { "%.1f ha".format(Locale("pt", "BR"), Math.PI * it * it / 10000) } ?: "—"),
-                "Fazenda" to com.bragro.mobile.ui.domain.exibirTexto(farmNome ?: "Sem fazenda", true),
-                "Marca" to com.bragro.mobile.ui.domain.exibirTexto(pivo.marca, true),
-                "Sentido" to (SENTIDO_OPTIONS.firstOrNull { it.first == pivo.sentido }?.second ?: "Não informado"),
-                (pivo.ultimaSincronizacaoEm ?: pivo.ultimaLeituraEm)?.let { (if (pivo.ultimaSincronizacaoEm != null) "Pelo fabricante" else "Leitura manual") to dataHoraBr(it) },
-            ))
-            com.bragro.mobile.ui.domain.LinhaFina()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                @Composable
-                fun botao(img: androidx.compose.ui.graphics.vector.ImageVector, nome: String, cor: androidx.compose.ui.graphics.Color, tam: Int = 21, acao: () -> Unit) {
-                    IconButton(onClick = acao, enabled = !busy, modifier = Modifier.size(34.dp)) { com.bragro.mobile.ui.domain.IconeNegrito(img, contentDescription = nome, tint = cor, size = tam.dp) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "Lâmina" to (pivo.laminaAtualMm?.let { "%.1f mm".format(Locale("pt", "BR"), it) } ?: "—"),
+                    "Pressão" to (pivo.pressaoPsi?.let { "${it.toInt()} psi" } ?: "—"),
+                ).forEach { (n, v) ->
+                    val letra = if (c.escuro) androidx.compose.ui.graphics.Color.White else c.texto
+                    Column(Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(c.apoio).padding(horizontal = 11.dp, vertical = 7.dp)) {
+                        Text(n, fontSize = 12.sp, color = letra)
+                        Text(v, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = letra)
+                    }
                 }
-                if (ligado) botao(com.bragro.mobile.ui.domain.IconesVazados.StopCircle, "Desligar", cs.onSurface, acao = onDesligar)
-                else botao(com.bragro.mobile.ui.domain.IconesVazados.PlayCircle, "Ligar", cs.primary, acao = onLigar)
-                botao(Icons.Outlined.AddCircleOutline, "Leitura", cs.onSurface, acao = onTelemetria)
-                botao(Icons.Outlined.History, "Histórico", cs.onSurface, acao = onHistorico)
-                botao(Icons.Outlined.Edit, "Editar", cs.onSurface, 19, onEdit)
-                botao(Icons.Outlined.Archive, "Arquivar", com.bragro.mobile.ui.domain.corAtencao(), 19, onArchive)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.bragro.mobile.ui.login.BotaoGrande(if (ligado) "Desligar" else "Ligar", if (ligado) com.bragro.mobile.ui.domain.IconesVazados.StopCircle else com.bragro.mobile.ui.domain.IconesVazados.PlayCircle, Modifier.weight(1f), principal = true) { if (!busy) { if (ligado) onDesligar() else onLigar() } }
+                com.bragro.mobile.ui.login.BotaoGrande("Lançar lâmina", Icons.Outlined.AddCircleOutline, Modifier.weight(1f), fundo = c.quadro, cor = c.texto) { if (!busy) onTelemetria() }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text((pivo.ultimaSincronizacaoEm ?: pivo.ultimaLeituraEm)?.let { (if (pivo.ultimaSincronizacaoEm != null) "Lido em " else "Lançado em ") + dataHoraBr(it) } ?: "Sem leitura", fontSize = 12.5.sp, lineHeight = 16.sp, modifier = Modifier.weight(1f))
+                @Composable
+                fun botao(img: androidx.compose.ui.graphics.vector.ImageVector, nome: String, acao: () -> Unit) {
+                    IconButton(onClick = acao, enabled = !busy, modifier = Modifier.size(40.dp)) { com.bragro.mobile.ui.domain.IconeNegrito(img, contentDescription = nome, tint = c.texto, size = 20.dp) }
+                }
+                botao(Icons.Outlined.History, "Histórico", onHistorico)
+                botao(Icons.Outlined.Edit, "Editar", onEdit)
+                botao(Icons.Outlined.Archive, "Arquivar", onArchive)
             }
         }
     }

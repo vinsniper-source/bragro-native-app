@@ -312,10 +312,10 @@ fun PassaporteScreen() {
             TopoBarra(
                 navigationIcon = { BackNavButton() },
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Column { Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Passaporte da carga", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                        com.bragro.mobile.ui.theme.DicaInfo("CAR e comprovante da área são cadastrados uma vez por fazenda e valem para todas as cargas dela.")
                     }
+com.bragro.mobile.ui.theme.DicaTexto("CAR e comprovante da área valem para todas as cargas da fazenda.", linhas = 2) }
                 },
             )
         },

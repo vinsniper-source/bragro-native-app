@@ -257,10 +257,10 @@ fun DroneScreen(onBack: () -> Unit, viewModel: DroneViewModel = viewModel()) {
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
                     Column {
-                        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Drone", color = MaterialTheme.colorScheme.onSurface)
-                            com.bragro.mobile.ui.theme.DicaInfo("Voos e capturas, até 50 MB.") // v275 (mockup v330)
                         }
+com.bragro.mobile.ui.theme.DicaTexto("Voos e capturas, até 50 MB.", linhas = 2) }
                     }
                 
                     }

@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.foundation.layout.heightIn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.Info
@@ -562,19 +564,19 @@ fun PainelMonitoramento(
     val c = com.bragro.mobile.ui.theme.cores()
     val barra = painel.barras.take(1)
     val apoio: List<Any> = painel.kpis.drop(1).take(4 - barra.size) + barra
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.principal)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(c.principal)
                 .let { if (onKpi != null) it.clickable { onKpi(p) } else it }
-                .padding(horizontal = 16.dp, vertical = 15.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(exibirTexto(semRs(p.label)), fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = c.texto)
-            ValorUmaLinha(fmtKpi(p), c.texto, maxSp = 42f, minSp = 20f)
-            Text(painel.subtitulo.ifBlank { p.sub }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.texto)
+            Text(exibirTexto(semRs(p.label)), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = c.texto)
+            ValorUmaLinha(fmtKpi(p), c.texto, maxSp = 28f, minSp = 18f)
+            Text(painel.subtitulo.ifBlank { p.sub }, fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = c.texto)
         }
         apoio.chunked(2).forEach { par ->
-            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 par.forEach { x ->
                     val m = Modifier.weight(1f).fillMaxHeight()
                     when (x) {
@@ -594,16 +596,16 @@ fun ColunasPorMes(titulo: String, meses: List<Pair<String, Double>>) {
     val c = com.bragro.mobile.ui.theme.cores()
     val max = meses.maxOf { it.second }.coerceAtLeast(0.0)
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.fundo).padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(c.fundo).padding(horizontal = 13.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(titulo, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = c.texto)
+        Text(titulo, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.texto)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
             meses.forEachIndexed { i, (rotulo, v) ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(curto(v), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = c.texto, maxLines = 1, softWrap = false)
                     val alt = if (max > 0) (v / max).coerceIn(0.06, 1.0) else 0.06
-                    Box(Modifier.fillMaxWidth().height((92 * alt).dp).clip(RoundedCornerShape(8.dp)).background(
+                    Box(Modifier.fillMaxWidth().height((58 * alt).dp).clip(RoundedCornerShape(8.dp)).background(
                         if (i == meses.lastIndex) com.bragro.mobile.ui.theme.AmareloAtencao else if (c.escuro) androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.Color.White, c.forte, 0.78f) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.62f)))
                     Text(rotulo, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = c.texto, maxLines = 1, softWrap = false)
                 }
@@ -616,9 +618,9 @@ fun ColunasPorMes(titulo: String, meses: List<Pair<String, Double>>) {
 @Composable
 fun BarraTile(b: PainelBarra, modifier: Modifier = Modifier) {
     val c = com.bragro.mobile.ui.theme.cores()
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(c.apoio).padding(horizontal = 13.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(c.apoio).padding(horizontal = 11.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(exibirTexto(b.label), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-        ValorUmaLinha(fmtPct(b.pct), MaterialTheme.colorScheme.onSurface, maxSp = 25f)
+        ValorUmaLinha(fmtPct(b.pct), MaterialTheme.colorScheme.onSurface, maxSp = 18f)
         Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(5.dp)).background(if (c.escuro) c.poco else androidx.compose.ui.graphics.Color.White)) {
             Box(Modifier.fillMaxWidth((b.pct / 100.0).coerceIn(0.02, 1.0).toFloat()).height(8.dp).clip(RoundedCornerShape(5.dp)).background(if (c.escuro) androidx.compose.ui.graphics.Color(0xFF8CF5AC) else androidx.compose.ui.graphics.Color(0xFF2F9A52)))
@@ -633,16 +635,16 @@ fun KpiTile(k: PainelKpi, ativo: Boolean = false, onClick: (() -> Unit)? = null,
     val c = com.bragro.mobile.ui.theme.cores()
     val cor = if (aviso) com.bragro.mobile.ui.theme.LetraAmarelo else MaterialTheme.colorScheme.onSurface
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(if (aviso) com.bragro.mobile.ui.theme.AmareloAtencao else c.apoio)
-            .then(if (ativo) Modifier.border(3.dp, com.bragro.mobile.ui.theme.AmareloAtencao, RoundedCornerShape(18.dp)) else Modifier)
+        modifier.clip(RoundedCornerShape(14.dp)).background(if (aviso) com.bragro.mobile.ui.theme.AmareloAtencao else c.apoio)
+            .then(if (ativo) Modifier.border(3.dp, com.bragro.mobile.ui.theme.AmareloAtencao, RoundedCornerShape(14.dp)) else Modifier)
             .let { if (onClick != null) it.clickable { onClick() } else it }
-            .padding(horizontal = 13.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(horizontal = 11.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        Text(exibirTexto(semRs(k.label)), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = cor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(exibirTexto(semRs(k.label)), fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, color = cor, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f))
-        ValorUmaLinha(fmtKpi(k), cor, maxSp = if (k.formato == "moeda") 19f else 26f, minSp = 12f)
-        Text(k.sub, fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, color = cor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        ValorUmaLinha(fmtKpi(k), cor, maxSp = if (k.formato == "moeda") 16f else 18f, minSp = 11f)
+        Text(k.sub, fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = cor, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -794,48 +796,100 @@ fun CartaoGrupo(
     /** v586 -- informações do bloco, uma em cada bloco interno (Atividades, Pedidos). */
     dados: List<Pair<String, String>>? = null,
 ) {
+    // v591 (mockup aprovado, item 5) -- desenho num quadrado, nome, valor grande, barra em partes (uma por
+    // lançamento) e a situação em etiqueta; aberto, cada lançamento é um bloco embaixo.
+    val c = com.bragro.mobile.ui.theme.cores()
     val primary = MaterialTheme.colorScheme.primary
-    // v580 (mockup aprovado) -- UM contorno por bloco; tudo o que abre vem em blocos internos 3D aqui dentro.
-    com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().clickable { onToggle() }.padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TituloBloco(titulo) {
-                if (pendentes > 0 && onPendentes != null) {
-                    // situação em etiqueta: tocar filtra só os pendentes.
-                    Etiqueta(if (titulo.length < 22) "$pendentes pendente${if (pendentes > 1) "s" else ""}" else "$pendentes", if (soPendentes) 2 else 1, Modifier.clip(RoundedCornerShape(8.dp)).clickable { onPendentes() })
-                } else if (selo != null) {
-                    if (selo.first.startsWith("Melhor")) Text(exibirTexto(selo.first, true), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = primary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
-                    else {
-                        // v582 (regra geral, item 10) -- situação com ícone E palavra na cor dela, quando cabe.
-                        val palavra = exibirTexto(selo.first)
-                        val tomSelo = when (selo.second) { "ok" -> 0; "lemb" -> 1; "pend" -> 2; else -> 3 }
-                        if (titulo.length + palavra.length < 32) Etiqueta(palavra, tomSelo) else SeloIcone(selo.first, selo.second)
+    val partes = contagemTexto?.second?.let { Regex("^(\\d+) de (\\d+)$").find(it) }?.destructured?.let { (a, b) -> a.toInt() to b.toInt() }
+    val contagem = rotuloQtd ?: if (qtdOs != null) "$qtdOs O.S. · $qtd ${if (qtd == 1) "item" else "itens"}" else "$qtd ${if (qtd == 1) "lançamento" else "lançamentos"}"
+    val sub = listOfNotNull(onde?.takeIf { it.isNotBlank() && !it.equals(titulo, ignoreCase = true) }, contagem.takeIf { dados == null }).joinToString(" · ")
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(c.apoio)) {
+        com.bragro.mobile.ui.theme.NoBlocoPrincipal(c) {
+            Column(Modifier.fillMaxWidth().background(c.principal).clickable { onToggle() }.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    QuadroIcone(iconeDoLancamento(titulo), 34)
+                    Column(Modifier.weight(1f)) {
+                        Text(titulo, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = c.texto)
+                        if (sub.isNotBlank()) Text(sub, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium, color = c.texto)
                     }
                 }
+                if (total != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f)) { ValorUmaLinha(kgCurtoApp(total), c.texto, maxSp = 21f, minSp = 14f) }
+                    val rot = totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "")
+                    if (rot.isNotBlank() && !rot.equals("total", true)) Text(rot, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, color = c.texto)
+                }
+                if (partes != null && partes.second > 0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    val (feito, todo) = partes
+                    val n = if (todo <= 14) todo else 14
+                    val cheias = if (todo <= 14) feito else feito * 14 / todo
+                    repeat(n) { k -> Box(Modifier.weight(1f).height(7.dp).clip(RoundedCornerShape(4.dp)).background(if (k < cheias) (if (c.escuro) androidx.compose.ui.graphics.Color(0xFF8CF5AC) else androidx.compose.ui.graphics.Color(0xFF1B7F3F)) else c.quadro)) }
+                }
+                val temPe = partes != null || (pendentes > 0 && onPendentes != null) || selo != null
+                if (temPe) Row(Modifier.fillMaxWidth().heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (partes != null) "${partes.first} de ${partes.second} ${contagemTexto!!.first.lowercase()}" else "", fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, color = c.texto, modifier = Modifier.weight(1f))
+                    if (pendentes > 0 && onPendentes != null) Etiqueta("$pendentes pendente${if (pendentes > 1) "s" else ""}", if (soPendentes) 2 else 1, Modifier.clip(RoundedCornerShape(8.dp)).clickable { onPendentes() })
+                    else if (selo != null) Etiqueta(exibirTexto(selo.first, selo.first.startsWith("Melhor")), when (selo.second) { "ok" -> 0; "lemb", "pend" -> 1; else -> 3 })
+                }
+                if (dados != null) Text(dados.joinToString(" · ") { "${it.first}: ${it.second}" }, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = c.texto)
             }
-            val contagem = rotuloQtd ?: if (qtdOs != null) "$qtdOs O.S. · $qtd ${if (qtd == 1) "item" else "itens"}" else "$qtd ${if (qtd == 1) "lançamento" else "lançamentos"}"
-            // v585 -- sem texto, sem o vão em branco (Folha, Clima).
-            val subtitulo = listOfNotNull(onde?.takeIf { it.isNotBlank() && !it.equals(titulo, ignoreCase = true) }, contagem.takeIf { dados == null && (rotuloQtd != null || qtdOs != null) }).joinToString(" · ")
-            if (subtitulo.isNotBlank()) Text(
-                subtitulo,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            // v582 -- informações em blocos internos; o total desceu para a faixa.
-            @Suppress("UNUSED_VARIABLE") val rotTotal = totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }
-            if (dados != null) GradeValores(dados)
-            else if (rotuloQtd == null && qtdOs == null) Text((contagemTexto ?: ("Lançamentos" to "$qtd")).let { "${it.first}: ${it.second}" }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         }
-        // v590 (mockup aprovado) -- o valor numa faixa cheia embaixo; amarela quando falta alguma coisa.
-        if (total != null) FaixaValor(totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }, kgCurtoApp(total), atencao = pendentes > 0 || selo?.second == "pend", onClick = onToggle)
-        if (aberto) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (aberto) Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (numeros.isNotEmpty()) GradeValores(numeros.map { (n, v) -> n to kgCurtoApp(v) }, colunas = 3, emBlocos = true)
             if (soPendentes) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Só os $pendentes pendente${if (pendentes > 1) "s" else ""}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = corAtencao())
-                Text("Ver todos", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = primary, modifier = Modifier.clickable { onPendentes?.invoke() })
+                Text("Só os $pendentes pendente${if (pendentes > 1) "s" else ""}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = corAtencao())
+                Text("Ver todos", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = primary, modifier = Modifier.clickable { onPendentes?.invoke() })
             }
             conteudo?.invoke()
+        }
+    }
+}
+
+/** v591 -- desenho num quadrado arredondado, na cor da categoria. */
+@Composable
+fun QuadroIcone(icone: androidx.compose.ui.graphics.vector.ImageVector, lado: Int = 40) {
+    val c = com.bragro.mobile.ui.theme.cores()
+    Box(Modifier.size(lado.dp).clip(RoundedCornerShape((lado * 0.32f).dp)).background(c.quadro), contentAlignment = Alignment.Center) {
+        IconeNegrito(icone, contentDescription = null, tint = c.texto, size = (lado * 0.54f).dp)
+    }
+}
+
+/** Desenho de um grupo de lançamentos, pelo nome dele. */
+fun iconeDoLancamento(nome: String): androidx.compose.ui.graphics.vector.ImageVector = com.bragro.mobile.ui.home.iconeDaCategoria(nome)
+
+/** v591 (mockup aprovado, item 8) -- quadrado com o dia e o mês ("01 abr"). */
+@Composable
+fun QuadroData(iso: String?) {
+    val c = com.bragro.mobile.ui.theme.cores()
+    val meses = listOf("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+    val mes = iso?.takeIf { it.length >= 10 }?.substring(5, 7)?.toIntOrNull()?.let { meses.getOrNull(it - 1) }
+    if (mes == null) { QuadroIcone(com.bragro.mobile.ui.theme.TracoCampo.Receipt, 38); return }
+    Column(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(c.quadro), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text(iso.substring(8, 10), fontSize = 14.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, color = c.texto)
+        Text(mes, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, color = c.texto)
+    }
+}
+
+/** Uma linha de lançamento: data, nome, onde, valor e situação; tocar abre a janela com Editar, Duplicar e Excluir. */
+@Composable
+fun BlocoLancamento(dataIso: String?, nome: String, detalhe: String?, valor: String?, ok: Boolean?, situacao: String, onClick: () -> Unit) {
+    val c = com.bragro.mobile.ui.theme.cores()
+    val letra = MaterialTheme.colorScheme.onSurface
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(c.poco).clickable(onClickLabel = "Abrir") { onClick() }.padding(start = 7.dp, end = 11.dp, top = 7.dp, bottom = 7.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        QuadroData(dataIso)
+        Column(Modifier.weight(1f)) {
+            Text(nome, fontSize = 13.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = letra)
+            if (!detalhe.isNullOrBlank()) Text(detalhe, fontSize = 12.sp, lineHeight = 15.sp, color = letra)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            if (valor != null) Text(valor, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold, color = letra, maxLines = 1, softWrap = false)
+            if (ok != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val cor = if (ok) (if (c.escuro) androidx.compose.ui.graphics.Color(0xFF8CF5AC) else androidx.compose.ui.graphics.Color(0xFF14602A)) else (if (c.escuro) androidx.compose.ui.graphics.Color(0xFFFFD978) else androidx.compose.ui.graphics.Color(0xFF8F3F05))
+                com.bragro.mobile.ui.theme.IconeForte(if (ok) androidx.compose.material.icons.Icons.Outlined.CheckCircle else androidx.compose.material.icons.Icons.Outlined.Schedule, contentDescription = null, tint = cor, modifier = Modifier.size(13.dp))
+                Text(situacao, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = cor)
+            }
         }
     }
 }
@@ -1298,25 +1352,49 @@ fun numerosGrupoFinanceiro(rows: List<Map<String, String?>>): List<Pair<String, 
     )
 }
 
-/** v1.6.27 (mockup v131b) -- linhas do bloco do Financeiro: uma por parcela,
- *  com o valor DELA (líquido), o vencimento e o lápis de editar. */
+/** v591 (mockup aprovado, item 8) -- cada lançamento num bloco; as parcelas da mesma compra ficam juntas, em
+ *  quadrinhos. Com muitos, aparecem os 4 primeiros e um botão para ver todos. */
 @Composable
-fun LinhasParcelasFinanceiro(rows: List<Map<String, String?>>, onVer: (String) -> Unit, onEdit: (String) -> Unit) {
-    // v580 (mockup aprovado, tela 1) -- cada parcela é um bloco interno.
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        rows.sortedWith(compareBy({ it["vcto"].orEmpty() }, { it["data"].orEmpty() })).forEach { r ->
-            val parcela = r["parcelaS"]?.takeIf { it.isNotBlank() && it != "1/1" }?.let { " · parcela $it" } ?: ""
-            val pago = r["dataPgto"]?.takeIf { it.isNotBlank() } ?: r["dataReceb"]?.takeIf { it.isNotBlank() }
-            val d = (pago ?: r["vcto"])?.take(10)?.let { if (it.length == 10) "${it.substring(8, 10)}/${it.substring(5, 7)}/${it.substring(0, 4)}" else it }
-            val v = painelNum(r["liquido"]?.takeIf { it.isNotBlank() } ?: r["bruto"])
-            BlocoInterno(onClick = { r["id"]?.let(onVer) }, espaco = 8.dp) {
-                TituloBloco(exibirTexto(listOfNotNull(r["entidade"]?.takeIf { it.isNotBlank() }, r["subcategoria"]?.takeIf { it.isNotBlank() }?.lowercase()?.replaceFirstChar { it.uppercase() }).joinToString(" · ").ifBlank { "Lançamento" }, true) + parcela, tamanho = 13.5f)
-                GradeValores(listOfNotNull(
-                    "Valor" to fmtMoeda(v),
-                    if (!d.isNullOrBlank()) (if (pago != null) "Pago em" else "Vencimento") to d else null,
-                    r["local"]?.takeIf { it.isNotBlank() }?.let { "Fazenda" to exibirTexto(it, true) },
-                ))
+fun LinhasParcelasFinanceiro(rows: List<Map<String, String?>>, onVer: (String) -> Unit, @Suppress("UNUSED_PARAMETER") onEdit: (String) -> Unit) {
+    val c = com.bragro.mobile.ui.theme.cores()
+    val ordenadas = rows.sortedWith(compareBy({ it["vcto"].orEmpty() }, { it["data"].orEmpty() }))
+    fun parcelaDe(r: Map<String, String?>) = Regex("^(\\d+)\\s*/\\s*(\\d+)$").find(r["parcelaS"]?.trim().orEmpty())?.destructured?.let { (a, b) -> a.toInt() to b.toInt() }?.takeIf { it.second > 1 }
+    fun pagoEm(r: Map<String, String?>) = r["dataPgto"]?.takeIf { it.isNotBlank() } ?: r["dataReceb"]?.takeIf { it.isNotBlank() }
+    fun valorDe(r: Map<String, String?>) = painelNum(r["liquido"]?.takeIf { it.isNotBlank() } ?: r["bruto"])
+    fun nomeDe(r: Map<String, String?>) = exibirTexto(listOfNotNull(r["entidade"]?.takeIf { it.isNotBlank() }, r["subcategoria"]?.takeIf { it.isNotBlank() }?.lowercase()?.replaceFirstChar { it.uppercase() }).joinToString(" · ").ifBlank { "Lançamento" }, true)
+    val grupos = ordenadas.groupBy { r -> parcelaDe(r)?.let { "${nomeDe(r)}|${r["local"].orEmpty()}|${r["docNf"].orEmpty()}|${it.second}" } ?: "u${r["id"]}" }.values.toList()
+    var todos by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val vistos = if (todos || grupos.size <= 5) grupos else grupos.take(4)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        vistos.forEach { g ->
+            val r = g.first()
+            val local = r["local"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it, true) }
+            if (g.size == 1) BlocoLancamento(pagoEm(r) ?: r["vcto"], nomeDe(r) + (parcelaDe(r)?.let { " · parcela ${it.first}/${it.second}" } ?: ""), local, fmtMoeda(valorDe(r)), pagoEm(r) != null, if (pagoEm(r) != null) "pago" else "pendente") { r["id"]?.let(onVer) }
+            else Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(c.poco).padding(8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                val letra = MaterialTheme.colorScheme.onSurface
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    QuadroIcone(com.bragro.mobile.ui.theme.TracoCampo.Layers, 38)
+                    Column(Modifier.weight(1f)) {
+                        Text(nomeDe(r), fontSize = 13.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = letra)
+                        Text(listOfNotNull(local, "${g.size} parcelas").joinToString(" · "), fontSize = 12.sp, lineHeight = 15.sp, color = letra)
+                    }
+                    Text(fmtMoeda(g.sumOf { valorDe(it) }), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = letra, maxLines = 1, softWrap = false)
+                }
+                g.chunked(3).forEach { linha -> Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    linha.forEach { p ->
+                        val pg = pagoEm(p)
+                        val dt = (pg ?: p["vcto"])?.take(10)?.takeIf { it.length == 10 }?.let { "${it.substring(8, 10)}/${it.substring(5, 7)}/${it.substring(2, 4)}" }
+                        Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(c.apoio).clickable(onClickLabel = "Abrir a parcela") { p["id"]?.let(onVer) }.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                            Text("Parcela ${parcelaDe(p)?.first ?: ""}", fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = letra)
+                            Text(dt ?: "a vencer", fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = letra)
+                            Text(if (pg != null) "pago" else "pendente", fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = if (pg != null) MaterialTheme.colorScheme.primary else corAtencao())
+                        }
+                    }
+                    repeat(3 - linha.size) { Spacer(Modifier.weight(1f)) }
+                } }
             }
         }
+        if (vistos.size < grupos.size) com.bragro.mobile.ui.login.BotaoGrande("Ver todos os ${rows.size} lançamentos", androidx.compose.material.icons.Icons.Outlined.Visibility, Modifier.fillMaxWidth(), fundo = c.principal, cor = c.texto) { todos = true }
     }
 }
+

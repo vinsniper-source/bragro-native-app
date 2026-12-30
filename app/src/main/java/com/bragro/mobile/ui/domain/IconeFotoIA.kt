@@ -47,15 +47,17 @@ val IconeFotoIA: ImageVector by lazy {
 @androidx.compose.runtime.Composable
 fun AvisoComIcones(texto: String?, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, icones: @androidx.compose.runtime.Composable () -> Unit) {
     // v1.6.59/v310 -- o aviso vira a bolinha ⓘ; tocar abre o balão (cor de fundo).
+    androidx.compose.foundation.layout.Column {
+    if (!texto.isNullOrBlank()) com.bragro.mobile.ui.theme.DicaTexto(texto)
     androidx.compose.foundation.layout.Row(
         modifier = modifier.then(androidx.compose.ui.Modifier.fillMaxWidth()),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        if (!texto.isNullOrBlank()) com.bragro.mobile.ui.theme.DicaInfo(texto)
         androidx.compose.foundation.layout.Row(
             modifier = androidx.compose.ui.Modifier.weight(1f),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) { icones() }
+    }
     }
 }

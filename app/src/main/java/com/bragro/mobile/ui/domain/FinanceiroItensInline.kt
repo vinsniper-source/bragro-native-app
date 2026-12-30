@@ -449,11 +449,8 @@ fun FinanceiroItensInlineSection(
             .padding(16.dp), // v468 (mockup v497, item 12) -- mais recuo dentro do bloco
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Column { Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text("Itens, pagamento e fazendas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            com.bragro.mobile.ui.theme.DicaInfo(
-                "Itens entram no Estoque (cada um na sua fazenda); o total vai para o Financeiro à vista ou um lançamento por parcela, com juros/desconto e o rateio entre as fazendas.",
-            )
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             val n = viewModel.linhasValidas().size
             com.bragro.mobile.ui.domain.SalvarIcone(
@@ -463,6 +460,7 @@ fun FinanceiroItensInlineSection(
                 descricao = if (n > 0) "Lançar $n item(ns)" else "Lançar itens",
             )
         }
+com.bragro.mobile.ui.theme.DicaTexto("Itens entram no Estoque (cada um na sua fazenda); o total vai para o Financeiro à vista ou um lançamento por parcela, com juros/desconto e o rateio entre as fazendas.") }
         if (errorMessage != null) {
             Text(errorMessage ?: "", color = com.bragro.mobile.ui.domain.corAtencao(), style = MaterialTheme.typography.bodySmall)
         }

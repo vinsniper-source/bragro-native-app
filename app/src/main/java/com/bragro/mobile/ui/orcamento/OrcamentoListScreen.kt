@@ -453,10 +453,10 @@ fun OrcamentoListScreen(onBack: () -> Unit, onNovo: () -> Unit, viewModel: Orcam
                         // v274 (mockup v329) -- sem ícone ao lado do título.
 
                     Column {
-                        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Orçamentos", maxLines = 1, overflow = TextOverflow.Clip, color = MaterialTheme.colorScheme.onSurface)
-                            com.bragro.mobile.ui.theme.DicaInfo("Pendente NF aguarda a nota mãe para conciliação.") // v275 (mockup v330)
                         }
+com.bragro.mobile.ui.theme.DicaTexto("Pendente NF aguarda a nota mãe para conciliação.", linhas = 2) }
                     }
                 
                     }

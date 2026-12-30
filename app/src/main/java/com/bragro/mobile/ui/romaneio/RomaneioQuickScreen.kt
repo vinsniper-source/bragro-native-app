@@ -465,10 +465,10 @@ fun RomaneioQuickScreen(onBack: () -> Unit, viewModel: RomaneioQuickViewModel = 
 
                     Column {
                         // v285 (mockup v359 item 11) -- a frase virou ⓘ ao lado do título.
-                        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Romaneio rápido", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp)) // v470 (mockup v499, item 3) -- numa linha só
-                            com.bragro.mobile.ui.theme.DicaInfo("Data e cálculos saem sozinhos.")
                         }
+com.bragro.mobile.ui.theme.DicaTexto("Data e cálculos saem sozinhos.", linhas = 2) }
                     }
                 
                     }

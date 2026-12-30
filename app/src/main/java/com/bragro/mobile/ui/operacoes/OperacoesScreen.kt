@@ -553,13 +553,13 @@ private fun OperacaoCard(
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.fillMaxWidth().clickable { cardsFechados[a] = aberto }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             com.bragro.mobile.ui.domain.TituloBloco("$ordem · ${tituloAtividade(a)}") {
-                                if (semEquipe) com.bragro.mobile.ui.theme.DicaInfo("Equipe ainda não lançada nas O.S.")
                                 when {
                                     nFin == lista.size -> com.bragro.mobile.ui.domain.SeloIcone("Finalizado", "ok")
                                     lista.all { it.situacao == "PROGRAMADO" } -> com.bragro.mobile.ui.theme.IconeBalao("Programado") { com.bragro.mobile.ui.domain.IconeStatus(1, descricao = "Programado") }
                                     else -> com.bragro.mobile.ui.domain.SeloIcone("${lista.size - nFin} pendente${if (lista.size - nFin > 1) "s" else ""}", "pend")
                                 }
                             }
+                            if (semEquipe) com.bragro.mobile.ui.theme.DicaTexto("Equipe ainda não lançada nas O.S.")
                             if (!semEquipe) Text(
                                 equipe.filter { it.first != "Não lançado" }.joinToString(" · ") { it.first },
                                 style = MaterialTheme.typography.labelSmall,

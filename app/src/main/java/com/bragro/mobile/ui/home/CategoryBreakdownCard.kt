@@ -129,7 +129,7 @@ internal fun Cascata(itens: List<Pair<String, Double>>) {
     }
 }
 
-private fun iconeDaCategoria(nome: String): androidx.compose.ui.graphics.vector.ImageVector {
+internal fun iconeDaCategoria(nome: String): androidx.compose.ui.graphics.vector.ImageVector {
     val t = com.bragro.mobile.ui.theme.TracoCampo
     val n = nome.lowercase(Locale("pt", "BR"))
     fun tem(r: String) = Regex(r).containsMatchIn(n)
@@ -143,7 +143,8 @@ private fun iconeDaCategoria(nome: String): androidx.compose.ui.graphics.vector.
         tem("manuten|peça|oficina|reparo") -> t.Wrench
         tem("pecuár|gado|animal|ração") -> t.Beef
         tem("safra|grão|colheita") -> t.Wheat
-        tem("frete|transporte|veícul") -> t.Truck
+        tem("venda|cobran") -> t.Handshake
+        tem("frete|transporte|veícul|frota|trator|caminh") -> t.Truck
         tem("impost|tribut|taxa") -> t.Landmark
         tem("arrend|terra") -> t.LandPlot
         else -> t.Tag

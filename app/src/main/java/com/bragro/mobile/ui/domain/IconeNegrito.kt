@@ -121,8 +121,8 @@ fun TituloDuplo(texto: String, modifier: Modifier = Modifier, maxSp: Float = 17f
         androidx.compose.foundation.layout.Column(Modifier.weight(1f, fill = false)) {
             androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 androidx.compose.foundation.layout.Box(Modifier.weight(1f, fill = false)) { TituloAjustado(p.titulo, cor.onSurface, maxSp) }
-                if (!dica.isNullOrBlank()) com.bragro.mobile.ui.theme.DicaInfo(dica)
             }
+            if (!dica.isNullOrBlank()) com.bragro.mobile.ui.theme.DicaTexto(dica)
             if (p.sub != null) androidx.compose.material3.Text(
                 p.sub, fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                 color = cor.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -150,8 +150,7 @@ fun TituloJanela(titulo: String, onFechar: (() -> Unit)? = null, fecharEnabled: 
     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Row(modifier = Modifier.weight(1f), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             // v580 (mockup aprovado) -- só o ícone (novo/lápis), sem a palavra; "Módulo · Tipo" vira título + subtítulo.
-            TituloDuplo(titulo, modifier = Modifier.weight(1f, fill = false))
-            if (!dica.isNullOrBlank()) com.bragro.mobile.ui.theme.DicaInfo(dica)
+            TituloDuplo(titulo, modifier = Modifier.weight(1f, fill = false), dica = dica)
         }
         androidx.compose.runtime.CompositionLocalProvider(LocalIconeNegrito provides true) {
             acoes()

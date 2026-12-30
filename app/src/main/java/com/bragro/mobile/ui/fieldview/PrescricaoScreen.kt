@@ -282,10 +282,10 @@ fun PrescricaoScreen(onBack: () -> Unit, onNovo: () -> Unit = {}, viewModel: Pre
                     // v21 -- ícone verde do módulo ao lado do título.
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
 
-                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Column { androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Prescrição / Taxa Variável", maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 16.5.sp, color = MaterialTheme.colorScheme.onSurface)
-                        com.bragro.mobile.ui.theme.DicaInfo("Quanto aplicar em cada parte do talhão. Toque no ícone de baixar, no bloco, para levar o mapa à máquina.")
                     }
+com.bragro.mobile.ui.theme.DicaTexto("Quanto aplicar em cada parte do talhão. O ícone de baixar leva o mapa à máquina.", linhas = 2) }
                 
                     }
                 } },

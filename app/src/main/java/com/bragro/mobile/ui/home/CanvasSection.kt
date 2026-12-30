@@ -269,6 +269,53 @@ fun VendasCorpo(itens: List<Pair<String, Double>>) {
 }
 
 @Composable
+private fun PecaValor(icone: ImageVector, nome: String, direita: String?, valor: String, tamanho: Float, modifier: Modifier = Modifier, rodape: String? = null, barra: (@Composable () -> Unit)? = null) {
+    val c = com.bragro.mobile.ui.theme.cores()
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.principal).padding(horizontal = 12.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            com.bragro.mobile.ui.domain.QuadroIcone(icone, 34)
+            Text(nome, fontSize = 14.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (direita != null) Text(direita, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+        NumeroInicio(valor, tamanho)
+        if (rodape != null) Text(rodape, fontSize = 13.sp, lineHeight = 17.sp)
+        barra?.invoke()
+    }
+}
+
+private fun pctTexto(p: Double) = if (p in 0.0001..0.99) "<1%" else "${Math.round(p)}%"
+
+/** v591 (mockup aprovado, item 12) -- Custos aberto: total, cada categoria e o custo por hectare, cada um no seu bloco. */
+@Composable
+fun CustosAbertos(fazenda: CanvasFazendaCardData, onFechar: () -> Unit) = NoBlocoInicio("custos") {
+    val custos = custosDe(fazenda).sortedByDescending { it.valor }
+    val total = custos.sumOf { it.valor }
+    val base = total.takeIf { it > 0 } ?: 1.0
+    val deOnde = com.bragro.mobile.ui.domain.exibirTexto(listOfNotNull(fazenda.nome, fazenda.culturaAtual, fazenda.safraAtual).joinToString(" · "))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PecaValor(com.bragro.mobile.ui.theme.TracoCampo.Wallet, "Custos", null, formatMoney(total), 28f, Modifier.clip(RoundedCornerShape(18.dp)).clickable(onClickLabel = "Fechar") { onFechar() }, rodape = if (custos.isEmpty()) "Sem custos lançados nesse período." else "Total lançado no Financeiro · $deOnde")
+        var antes = 0.0
+        custos.forEach { b ->
+            val ini = antes / base
+            antes += b.valor
+            PecaValor(iconeDaCategoria(b.categoria), com.bragro.mobile.ui.domain.exibirTexto(b.categoria), pctTexto(b.valor / base * 100), formatMoney(b.valor), 21f) { BarraParte((b.valor / base).toFloat(), inicio = ini.toFloat()) }
+        }
+        PecaValor(com.bragro.mobile.ui.theme.TracoCampo.Ruler, "Custo médio por hectare nas operações de safra", null, fazenda.custoHaMedio?.let { formatMoney(it) } ?: "—", 21f,
+            rodape = when (fazenda.tendencia) { "melhorando" -> "Aproximando do planejado"; "piorando" -> "Afastando do planejado"; "estavel" -> "Estável em relação ao período anterior"; else -> null })
+    }
+}
+
+/** v591 -- Vendas aberto: um bloco para cada venda. */
+@Composable
+fun VendasAbertas(itens: List<Pair<String, Double>>, onFechar: () -> Unit) = NoBlocoInicio("vendas") {
+    val base = itens.sumOf { it.second }.takeIf { it > 0 } ?: 1.0
+    val cor = corBarraVendas()
+    Column(Modifier.fillMaxWidth().clickable(interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClickLabel = "Fechar") { onFechar() }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        itens.forEach { (n, v) -> PecaValor(iconeDaCategoria(n), com.bragro.mobile.ui.domain.exibirTexto(n), if (itens.size > 1) pctTexto(v / base * 100) + " do total" else null, formatMoney(v), 26f) { BarraParte((v / base).toFloat(), cor = cor) } }
+    }
+}
+
+@Composable
 internal fun corBarraVendas(): Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color(0xFF14602A)
 
 /**
@@ -308,7 +355,29 @@ fun FazendasCorpo(
     }
     if (lista.isEmpty()) Text("Nenhuma fazenda ativa cadastrada ainda.", fontSize = 14.sp)
     val fundo = if (c.escuro) c.apoio else Color.White.copy(alpha = 0.62f)
-    lista.forEach { f ->
+    // v591 (mockup aprovado, item 11) -- quanto mais fazendas, menores os quadros: até 4 com foto grande, de 5 a 8
+    // dois por linha, mais que isso três por linha.
+    if (escolhida == null && lista.size > 4) {
+        val porLinha = if (lista.size > 8) 3 else 2
+        lista.chunked(porLinha).forEach { linha ->
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                linha.forEach { f ->
+                    val foto = if (f.latitude != null && f.longitude != null) esriSatelliteUrl(f.latitude, f.longitude) else null
+                    val alt = if (porLinha == 3) 42.dp else 64.dp
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(fundo).clickable(onClickLabel = "Ver só esta fazenda") { onEscolher(f.nome) }) {
+                        if (foto != null) AsyncImage(model = foto, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(alt).background(c.quadro))
+                        else Box(Modifier.fillMaxWidth().height(alt).background(c.quadro), contentAlignment = Alignment.Center) { com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.theme.TracoCampo.MapIcon, contentDescription = null, tint = c.texto, size = 20.dp) }
+                        Column(Modifier.padding(horizontal = 8.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(com.bragro.mobile.ui.domain.exibirTexto(f.nome, true), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
+                            NumeroInicio(ha(areaDe(f)) + " ha", if (porLinha == 3) 15f else 18f)
+                            Text("${Math.round(areaDe(f) / todas * 100)}% da área", fontSize = 12.sp, lineHeight = 15.sp)
+                        }
+                    }
+                }
+                repeat(porLinha - linha.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    } else lista.forEach { f ->
         val foto = if (f.latitude != null && f.longitude != null) esriSatelliteUrl(f.latitude, f.longitude) else null
         val pct = areaDe(f) / todas
         val pilula: @Composable () -> Unit = {

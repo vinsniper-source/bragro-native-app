@@ -1,11 +1,9 @@
 package com.bragro.mobile.ui.theme
 
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.luminance
@@ -45,13 +43,13 @@ fun MenuSuspenso(
     val cs = MaterialTheme.colorScheme
     // v587 (mockup aprovado, item 15) -- toda lista na cor do bloco (branca no claro, azul bem escuro no escuro).
     val cor = blocoCor()
-    MaterialTheme(colorScheme = cs.copy(surfaceContainer = cor), shapes = MaterialTheme.shapes.copy(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(16.dp))) {
+    MaterialTheme(colorScheme = cs.copy(surfaceContainer = cor), shapes = MaterialTheme.shapes.copy(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))) {
         androidx.compose.material3.DropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismissRequest,
             // v197 -- a cor vai direto no fundo da lista (o container do
             // DropdownMenu continuava cinza em alguns aparelhos).
-            modifier = modifier.background(cor).border(1.dp, cs.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+            modifier = modifier.background(cor).border(2.dp, cores().quadro, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)),
             offset = offset,
             properties = properties,
             content = content,
@@ -80,21 +78,29 @@ fun DropdownMenuItem(
     selecionado: Boolean = false,
     contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
 ) {
-    var comLinha by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // v591 (mockup aprovado, item 6) -- linha alta, desenho num quadrado e a escolhida cheia de amarelo com ✓.
     val cs = MaterialTheme.colorScheme
+    val c = cores()
+    val letra = if (selecionado) LetraAmarelo else cs.onSurface
     androidx.compose.material3.DropdownMenuItem(
         text = {
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides if (selecionado) cs.primary else androidx.compose.material3.LocalContentColor.current) {
-                androidx.compose.material3.ProvideTextStyle(androidx.compose.material3.LocalTextStyle.current.copy(fontWeight = if (selecionado) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium)) { text() }
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides letra) {
+                androidx.compose.material3.ProvideTextStyle(androidx.compose.material3.LocalTextStyle.current.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = letra)) { text() }
             }
         },
         onClick = onClick,
         modifier = modifier
-            .onPlaced { comLinha = (it.positionInParent().y) > 1f }
-            .drawBehind { if (comLinha) drawLine(cs.outlineVariant, androidx.compose.ui.geometry.Offset(12.dp.toPx(), 0f), androidx.compose.ui.geometry.Offset(size.width - 12.dp.toPx(), 0f), 1.dp.toPx()) },
-        leadingIcon = leadingIcon,
-        trailingIcon = if (selecionado) ({ com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Escolhida", tint = cs.primary, size = 17.dp) }) else trailingIcon,
+            .padding(horizontal = 6.dp, vertical = 1.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(13.dp))
+            .then(if (selecionado) Modifier.background(AmareloAtencao) else Modifier),
+        leadingIcon = leadingIcon?.let { ic -> {
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(34.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(11.dp)).background(if (selecionado) LetraAmarelo.copy(alpha = 0.13f) else c.quadro),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides if (selecionado) LetraAmarelo else c.texto) { ic() } }
+        } },
+        trailingIcon = if (selecionado) ({ com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Escolhida", tint = LetraAmarelo, size = 20.dp) }) else trailingIcon,
         enabled = enabled,
-        contentPadding = contentPadding,
+        contentPadding = if (leadingIcon != null) androidx.compose.foundation.layout.PaddingValues(start = 7.dp, end = 10.dp) else contentPadding,
     )
 }

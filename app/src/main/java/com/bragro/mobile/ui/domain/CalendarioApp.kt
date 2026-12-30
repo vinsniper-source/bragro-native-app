@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +45,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 private val MESES_CAL = listOf("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro")
-private val DIAS_CAL = listOf("D", "S", "T", "Q", "Q", "S", "S")
+private val DIAS_CAL = listOf("dom", "seg", "ter", "qua", "qui", "sex", "sáb")
 
 /** "dd/mm/aaaa" (ou só os 8 números) -> data; inválida = null. */
 fun lerDataBr(texto: String): LocalDate? {
@@ -84,18 +84,23 @@ fun CalendarioApp(valor: String, onFechar: () -> Unit, onEscolher: ((String) -> 
     JanelaApp(
         onDismissRequest = onFechar,
         title = {
+            val corT = com.bragro.mobile.ui.theme.cores().texto
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (onEscolher == null) dataBr(dia) else nome, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, maxLines = 1, modifier = Modifier.weight(1f))
-                IconeAcao(TracoCampo.CalendarCheck, "Hoje", cs.primary) { digitando = false; ir(hoje) }
-                IconeAcao(Icons.Outlined.Edit, "Digitar a data", if (digitando) cs.primary else cs.onSurface) { texto = ""; digitando = !digitando }
-                if (onEscolher != null) IconeAcao(Icons.Outlined.CheckCircle, "Usar esta data", cs.primary) { usar() }
-                DivisoriaCurta()
-                IconeAcao(Icons.Outlined.Close, "Fechar", cs.onSurface, onFechar)
+                // v591 (mockup aprovado, item 14) -- o dia bem grande na faixa.
+                Text("%02d".format(dia.dayOfMonth), fontSize = 38.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp)
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    val semana = listOf("segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo")[dia.dayOfWeek.value - 1]
+                    Text(if (onEscolher == null) semana else nome, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                    Text("${MESES_CAL[dia.monthValue - 1].lowercase()} de ${dia.year}", fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+                }
+                IconeAcao(TracoCampo.CalendarCheck, "Hoje", corT) { digitando = false; ir(hoje) }
+                IconeAcao(Icons.Outlined.Edit, "Digitar a data", if (digitando) com.bragro.mobile.ui.theme.AmareloAtencao else corT) { texto = ""; digitando = !digitando }
+                if (onEscolher != null) IconeAcao(Icons.Outlined.CheckCircle, "Usar esta data", corT) { usar() }
+                IconeAcao(Icons.Outlined.Close, "Fechar", corT, onFechar)
             }
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                HorizontalDivider(color = cs.outlineVariant)
                 if (digitando) {
                     val errada = texto.count { it.isDigit() } == 8 && lerDataBr(texto) == null
                     LinhaTextField(
@@ -120,7 +125,7 @@ fun CalendarioApp(valor: String, onFechar: () -> Unit, onEscolher: ((String) -> 
                     IconeAcao(TracoCampo.ArrowRight, "Próximo mês", cs.onSurface) { mes = mes.plusMonths(1) }
                 }
                 Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
-                    DIAS_CAL.forEach { d -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { androidx.compose.material3.Text(d, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.primary) } }
+                    DIAS_CAL.forEach { d -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { androidx.compose.material3.Text(d, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.onSurface) } }
                 }
                 // Domingo primeiro: DayOfWeek vai de 1 (segunda) a 7 (domingo).
                 val vazios = mes.atDay(1).dayOfWeek.value % 7
@@ -133,17 +138,16 @@ fun CalendarioApp(valor: String, onFechar: () -> Unit, onEscolher: ((String) -> 
                                 val d = mes.atDay(n)
                                 val escolhido = d == dia
                                 val ehHoje = d == hoje
+                                val cc = com.bragro.mobile.ui.theme.cores()
+                                val forma = androidx.compose.foundation.shape.RoundedCornerShape(11.dp)
                                 Box(
-                                    Modifier.size(36.dp).clip(CircleShape)
-                                        .then(if (escolhido) Modifier.border(2.dp, cs.primary, CircleShape) else Modifier)
+                                    Modifier.fillMaxWidth().height(37.dp).padding(horizontal = 2.dp).clip(forma)
+                                        .background(if (escolhido) com.bragro.mobile.ui.theme.AmareloAtencao else cc.apoio)
+                                        .then(if (ehHoje && !escolhido) Modifier.border(2.dp, com.bragro.mobile.ui.theme.AmareloAtencao, forma) else Modifier)
                                         .clickable(onClickLabel = dataBr(d)) { dia = d; digitando = false },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    androidx.compose.material3.Text(
-                                        "$n", fontSize = 14.sp, maxLines = 1,
-                                        fontWeight = if (escolhido || ehHoje) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (escolhido || ehHoje) cs.primary else cs.onSurface,
-                                    )
+                                    androidx.compose.material3.Text("$n", fontSize = 14.sp, maxLines = 1, fontWeight = FontWeight.Bold, color = if (escolhido) com.bragro.mobile.ui.theme.LetraAmarelo else cs.onSurface)
                                 }
                             }
                         }

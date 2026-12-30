@@ -285,10 +285,10 @@ fun NomeAoLado(nome: String, obrigatorio: Boolean = false, acoes: (@Composable (
                 nome + if (obrigatorio) " *" else "",
                 fontSize = med.rotulo.sp, lineHeight = (med.rotulo * 1.25f).sp, fontWeight = FontWeight.Medium, color = corRotulo(),
             ) }
-            if (!dica.isNullOrBlank()) DicaInfo(dica)
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             if (acoes != null) Row(Modifier.height(28.dp), verticalAlignment = Alignment.CenterVertically) { acoes() }
         }
+        if (!dica.isNullOrBlank()) DicaTexto(dica, Modifier.padding(bottom = 4.dp))
         CompositionLocalProvider(LocalNomeAoLado provides true, LocalNomeCampo provides nome) {
             Column(Modifier.fillMaxWidth()) { content() }
         }
@@ -458,48 +458,13 @@ fun LinhaTextFieldClassico(
     }
 }
 
-/** v310 (mockup v310 aprovado) -- texto de ajuda do campo vira uma bolinha ⓘ
- * ao lado do nome; tocar abre um balão com a cor de fundo da tela. */
+/** v591 (mockup aprovado, REGRA GERAL) -- o texto de ajuda fica sempre à mostra, embaixo do título, alinhado à esquerda. */
 @Composable
-fun DicaInfo(texto: String, nivel: Int = 0) {
-    // v280 (mockup v339 item 15) -- aviso importante: ⓘ laranja (nivel 2, atenção)
-    // ou amarelo (nivel 1, lembrete); aviso comum segue cinza.
-    var aberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val cs = MaterialTheme.colorScheme
-    val corI = when (nivel) {
-        2 -> com.bragro.mobile.ui.domain.corAtencao()
-        1 -> androidx.compose.ui.graphics.Color(0xFFCA8A04)
-        else -> cs.onSurfaceVariant
-    }
-    Box {
-        // v284 (mockup v356 itens 3/4) -- ⓘ em negrito, como o resto do topo.
-        com.bragro.mobile.ui.domain.IconeNegrito(
-            androidx.compose.material.icons.Icons.Outlined.Info,
-            contentDescription = texto,
-            tint = corI,
-            size = 15.dp,
-            modifier = Modifier
-                .padding(start = 5.dp)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { aberto = !aberto },
-        )
-        if (aberto) {
-            androidx.compose.ui.window.Popup(
-                alignment = Alignment.TopStart,
-                offset = androidx.compose.ui.unit.IntOffset(0, 48),
-                onDismissRequest = { aberto = false },
-                properties = androidx.compose.ui.window.PopupProperties(focusable = true),
-            ) {
-                androidx.compose.material3.Surface(
-                    color = balaoCores().first,
-                    contentColor = corI, // v582 -- a letra segue a cor da bolinha
-                    shape = RoundedCornerShape(7.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, corI),
-                    shadowElevation = 6.dp,
-                    modifier = Modifier.widthIn(max = 260.dp),
-                ) {
-                    Text(texto, fontSize = 13.sp, color = corI, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
-                }
-            }
-        }
+fun DicaTexto(texto: String, modifier: Modifier = Modifier, linhas: Int = Int.MAX_VALUE) {
+    if (texto.isBlank()) return
+    val cor = androidx.compose.material3.LocalContentColor.current
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Info, contentDescription = null, tint = cor, size = 15.dp, modifier = Modifier.padding(top = 1.dp))
+        com.bragro.mobile.ui.i18n.Text(texto, fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = cor, maxLines = linhas, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
     }
 }

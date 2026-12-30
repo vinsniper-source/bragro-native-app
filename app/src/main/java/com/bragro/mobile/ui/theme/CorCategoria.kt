@@ -33,18 +33,10 @@ data class CoresCategoria(
 )
 
 private class Base(val forte: Long, val claro: Long, val quadroEscuro: Long, val quadroClaro: Long)
+/** v591 (pedido dele) -- um padrão só: o verde da Safra em todos os setores. Só Custos continua em grafite. */
 private val BASES = mapOf(
-    "financeiro" to Base(0xFF0E5468, 0xFFBFE2EC, 0xFF0E5468, 0xFFA5D3E0),
     "campo" to Base(0xFF0D3B20, 0xFFBFE5C8, 0xFF1B7F3F, 0xFFA8E0B6),
-    "pecuaria" to Base(0xFF8C6A1E, 0xFFF0DDAA, 0xFF8C6A1E, 0xFFE6CC85),
-    "estoque" to Base(0xFF6B4527, 0xFFEBD3B8, 0xFF7A4F2C, 0xFFDDBF9E),
-    "frota" to Base(0xFF24503A, 0xFFCFE6D8, 0xFF2F6B4D, 0xFFB6D8C3),
-    "pessoas" to Base(0xFF2A66A8, 0xFFC6DCF7, 0xFF2A66A8, 0xFFAFCDF0),
-    "sistema" to Base(0xFF3F4E6B, 0xFFD3DAE8, 0xFF4A5A78, 0xFFBCC7DB),
-    // Só no Início:
     "custos" to Base(0xFF2B3038, 0xFFDCE2EA, 0xFF4A525E, 0xFFB7C0CC),
-    "vendas" to Base(0xFF1B7F3F, 0xFFA8E0B6, 0xFF156B34, 0xFF95D6A6),
-    "cambio" to Base(0xFF1F3F6B, 0xFFCDDBF3, 0xFF2F5486, 0xFFB4C8EA),
 )
 private val LETRA = Color(0xFF13271B)
 val AmareloAtencao = Color(0xFFFFC94D)
@@ -53,15 +45,13 @@ val LaranjaExcluir = Color(0xFFE9781C)
 val LetraLaranja = Color(0xFF1E0E00)
 
 fun coresDaCategoria(id: String, escuro: Boolean): CoresCategoria {
-    if (id == "clima") return if (escuro) CoresCategoria(AmareloAtencao, LetraAmarelo, Color(0xFFF0B52E), Color(0xFFF0B52E), Color(0xFFF0B52E), Color(0xFFF0B52E), LetraAmarelo.copy(alpha = 0.14f), Color(0xFFC79424), AmareloAtencao, true)
-    else CoresCategoria(Color(0xFFFFD465), LetraAmarelo, Color(0xFFFFE6A3), Color(0xFFFFE6A3), Color(0xFFFFE6A3), Color(0xFFFFE6A3), Color.White.copy(alpha = 0.5f), Color(0xFFC79424), AmareloAtencao, false)
     val b = BASES[id] ?: BASES.getValue("campo")
     val f = Color(b.forte)
     return if (escuro) CoresCategoria(
         principal = f, texto = Color.White, quadro = Color(b.quadroEscuro), apoio = lerp(Color.Black, f, 0.32f), poco = lerp(Color.Black, f, 0.62f),
         fundo = lerp(Color.Black, f, 0.62f), botao = Color.Black.copy(alpha = 0.24f), linha = lerp(Color.White, f, 0.72f), forte = f, escuro = true,
     ) else CoresCategoria(
-        principal = Color(b.claro), texto = LETRA, quadro = Color(b.quadroClaro), apoio = lerp(Color.White, f, 0.15f), poco = Color.White,
+        principal = Color(b.claro), texto = LETRA, quadro = Color(b.quadroClaro), apoio = lerp(Color.White, Color(b.claro), 0.45f), poco = Color.White,
         fundo = lerp(Color(b.claro), f, 0.14f), botao = Color.White.copy(alpha = 0.6f), linha = lerp(Color.White, f, 0.26f), forte = f, escuro = false,
     )
 }

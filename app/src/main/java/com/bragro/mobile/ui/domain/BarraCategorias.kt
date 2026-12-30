@@ -1,5 +1,7 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,7 +68,7 @@ fun corTomAviso(tom: Int): androidx.compose.ui.graphics.Color = when (tom) {
 }
 
 private val ALTURA_BLOCO = 48.dp // v491 (plataforma v540) -- mesma altura do bloco de ícones // v469 (mockup v498, item 4) -- blocos mais baixos
-private val ESPACO_BLOCO = 10.dp // v481 (mockup aprovado) -- 12 dp entre os blocos de categorias
+@Suppress("unused") private val ESPACO_BLOCO = 10.dp // v481 (mockup aprovado) -- 12 dp entre os blocos de categorias
 
 private fun iconeCategoria(titulo: String): ImageVector = when (titulo.lowercase()) {
     "dados" -> Icons.Outlined.Storage
@@ -87,71 +89,67 @@ fun BarraCategoriasLista(
     avisoLaranja: Boolean = false,
     /** v488 (mockup aprovado, item 3) -- tom por categoria (0 verde, 1 amarelo, 2 laranja); null = padrão. */
     tons: List<Int?> = emptyList(),
+    /** v591 -- botão amarelo "Lançar" no fim da linha. */
+    onLancar: (() -> Unit)? = null,
     conteudo: @Composable (Int) -> Unit,
 ) {
     var aberta by remember { mutableStateOf<Int?>(null) }
-    val verde = MaterialTheme.colorScheme.primary
-    val texto = MaterialTheme.colorScheme.onSurface
-    // v474 (mockup aprovado) -- sem borda cinza; bloco no tom da plataforma com sombra suave no claro.
-    val borda = androidx.compose.ui.graphics.Color.Transparent
-    val fundo = com.bragro.mobile.ui.theme.blocoCor()
-    val forma = RoundedCornerShape(8.dp)
-    // v470 (mockup v500 aprovado) -- os blocos numa linha só, com a mesma largura; a lista abre
-    // logo abaixo do bloco tocado, com a largura dele. Com aviso, só a borda e o número mudam de cor.
+    // v591 (mockup aprovado, barra B) -- cada grupo é um quadrado com o desenho (segurar mostra o nome) e o Lançar
+    // em amarelo; a lista abre embaixo, na largura toda.
+    val c = com.bragro.mobile.ui.theme.cores()
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ESPACO_BLOCO)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             titulos.forEachIndexed { i, t ->
                 val on = aberta == i
                 val n = avisos.getOrNull(i) ?: 0
-                // v488 (mockup aprovado, item 3) -- todas as categorias com aviso no mesmo formato
-                // (borda, ícone, nome e contador); só a cor muda conforme o aviso.
-                val tomI = tons.getOrNull(i) ?: if (avisoLaranja) 2 else 0
-                val corAviso = if (n > 0) corTomAviso(tomI) else null
+                val cor = if (on) com.bragro.mobile.ui.theme.LetraAmarelo else c.texto
                 Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(ALTURA_BLOCO)
-                        .then(com.bragro.mobile.ui.theme.haloBloco(forma, if (on) 0 else if (n > 0) tomI else -1)) // v580 -- aviso muda a cor do próprio contorno (um só) // v492 -- relevo 3D (verde na aberta)
-                        .clip(forma)
-                        .background(if (on) com.bragro.mobile.ui.theme.corEscolhido().second else fundo) // v491 -- aberta em verde apagado
-                        .clickable { aberta = if (on) null else i }
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = (if (onLancar != null) Modifier.width(if (n > 0) 66.dp else 48.dp) else Modifier.weight(1f)).height(ALTURA_BLOCO).clip(RoundedCornerShape(15.dp))
+                        .background(if (on) com.bragro.mobile.ui.theme.AmareloAtencao else c.principal)
+                        .clickable(onClickLabel = t) { aberta = if (on) null else i }.padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // v478 (mockup 6) -- com aviso laranja, ícone, nome e contador ficam laranja.
-                    val corTexto = corAviso ?: if (on) com.bragro.mobile.ui.theme.corEscolhido().first else texto
-                    Icon(iconeCategoria(t), contentDescription = null, tint = corTexto, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(t, color = corTexto, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    // contador ao lado do nome, só o número (sem bolinha), na cor do aviso
-                    if (n > 0) Text(" $n", color = corAviso ?: verde, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold)
+                    Icon(iconeCategoria(t), contentDescription = t, tint = cor, modifier = Modifier.size(20.dp))
+                    if (onLancar == null) { Spacer(Modifier.width(6.dp)); Text(t, color = cor, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    if (n > 0) Text(" $n", color = if (on) cor else if (c.escuro) androidx.compose.ui.graphics.Color(0xFFFFD978) else androidx.compose.ui.graphics.Color(0xFF8F3F05), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold)
                 }
+            }
+            if (onLancar != null) Row(
+                Modifier.weight(1f).height(ALTURA_BLOCO).clip(RoundedCornerShape(15.dp)).background(com.bragro.mobile.ui.theme.AmareloAtencao).clickable { onLancar() },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(androidx.compose.material.icons.Icons.Outlined.AddCircleOutline, contentDescription = null, tint = com.bragro.mobile.ui.theme.LetraAmarelo, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                com.bragro.mobile.ui.i18n.Text("Lançar", color = com.bragro.mobile.ui.theme.LetraAmarelo, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold)
             }
         }
         val i = aberta
         if (i != null && i in titulos.indices) {
             Spacer(Modifier.height(6.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ESPACO_BLOCO)) {
-                titulos.indices.forEach { j ->
-                    Box(Modifier.weight(1f)) {
-                        if (j == i) Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(com.bragro.mobile.ui.theme.haloBloco(RoundedCornerShape(10.dp))) // v478 (mockup 13) -- lista suspensa com o mesmo halo discreto
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(fundo)
-                                .border(1.dp, borda, RoundedCornerShape(10.dp))
-                                .padding(2.dp),
-                        ) {
-                            val temAviso = (avisos.getOrNull(i) ?: 0) > 0
-                            val tomAberta = if (temAviso) (tons.getOrNull(i) ?: if (avisoLaranja) 2 else 0) else null
-                            CompositionLocalProvider(LocalModoLista provides true, LocalFecharLista provides { aberta = null }, LocalListaLaranja provides (tomAberta == 2), LocalListaTom provides tomAberta) {
-                                conteudo(i)
-                            }
-                        }
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.apoio).border(2.dp, c.principal, RoundedCornerShape(18.dp)).padding(7.dp)) {
+                val temAviso = (avisos.getOrNull(i) ?: 0) > 0
+                val tomAberta = if (temAviso) (tons.getOrNull(i) ?: if (avisoLaranja) 2 else 0) else null
+                Text(titulos[i], style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 6.dp, top = 2.dp, bottom = 4.dp))
+                CompositionLocalProvider(LocalModoLista provides true, LocalFecharLista provides { aberta = null }, LocalListaLaranja provides (tomAberta == 2), LocalListaTom provides tomAberta) { conteudo(i) }
+            }
+        }
+    }
+}
+
+/** v591 -- visões à mostra, 3 por linha; a escolhida cheia. */
+@Composable
+fun AbasVisao(itens: List<Pair<String, String>>, escolhida: String, onEscolher: (String) -> Unit) {
+    val c = com.bragro.mobile.ui.theme.cores()
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.apoio).padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        itens.chunked(3).forEach { linha ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                linha.forEach { (id, nome) ->
+                    val on = id == escolhida
+                    Box(Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(12.dp)).then(if (on) Modifier.background(c.principal) else Modifier).clickable { onEscolher(id) }.padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
+                        com.bragro.mobile.ui.i18n.Text(nome, color = if (on) c.texto else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
                     }
                 }
+                repeat(3 - linha.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -172,14 +170,15 @@ fun ItemLista(icon: ImageVector, label: String, badge: Int = 0, active: Boolean 
     val corTom = tom?.let { corTomAviso(it) }
     val corLigado = corTom ?: MaterialTheme.colorScheme.primary
     val cor = when {
+        ligado -> com.bragro.mobile.ui.theme.LetraAmarelo
         badge > 0 && corTom != null -> corTom
-        ligado -> corLigado
         else -> MaterialTheme.colorScheme.onSurface
     }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(13.dp))
+            .then(if (ligado) Modifier.background(com.bragro.mobile.ui.theme.AmareloAtencao) else Modifier)
             .clickable {
                 fechar()
                 when {
@@ -189,13 +188,18 @@ fun ItemLista(icon: ImageVector, label: String, badge: Int = 0, active: Boolean 
                     else -> { marcado = true; onClick() }
                 }
             }
-            .heightIn(min = 34.dp) // v471 (mockup v502, c) -- ícone e nome na mesma altura
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .heightIn(min = 46.dp)
+            .padding(horizontal = 6.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(9.dp)) // v580 -- mais respiro entre o ícone e o nome
-        Text(label, color = cor, style = MaterialTheme.typography.bodySmall.copy(lineHeight = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)), fontWeight = if (ligado) FontWeight.SemiBold else null, maxLines = 2, modifier = Modifier.weight(1f))
-        if (badge > 0) Text("$badge", color = corLigado, fontWeight = FontWeight.ExtraBold)
+        // v591 (mockup aprovado, item 6) -- desenho num quadrado, nome maior e a escolhida em amarelo com ✓.
+        val cc = com.bragro.mobile.ui.theme.cores()
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(if (ligado) com.bragro.mobile.ui.theme.LetraAmarelo.copy(alpha = 0.13f) else cc.quadro), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = if (ligado) com.bragro.mobile.ui.theme.LetraAmarelo else cc.texto, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(label, color = cor, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = androidx.compose.ui.unit.TextUnit(18f, androidx.compose.ui.unit.TextUnitType.Sp), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)), fontWeight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.weight(1f))
+        if (badge > 0) Text("$badge", color = if (ligado) cor else corLigado, fontWeight = FontWeight.ExtraBold)
+        if (ligado) { Spacer(Modifier.width(6.dp)); Icon(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Ligado", tint = cor, modifier = Modifier.size(20.dp)) }
     }
 }

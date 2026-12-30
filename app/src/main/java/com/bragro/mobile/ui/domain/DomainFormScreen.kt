@@ -2354,10 +2354,10 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
     }
     @Composable
     fun rotulo(t: String, dica: String) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Column { Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) // v482 -- títulos no mesmo tamanho (14)
-            com.bragro.mobile.ui.theme.DicaInfo(dica)
         }
+com.bragro.mobile.ui.theme.DicaTexto(dica) }
     }
     // Dentro do bloco "Itens e parcelas": sem caixa própria, uma linha fina separando.
     // v469 (mockup v498, itens 2/7) -- sem a borda fina; mais espaço entre o total e os títulos.
@@ -2371,13 +2371,8 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
     val anel = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)).padding(12.dp)
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.Start) {
         Column(anel, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Column { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Pagamento", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                com.bragro.mobile.ui.theme.DicaInfo(
-                    (if (n > 1) "Parcelas ($n): o Período escolhido divide a operação em $n parcelas. " else "À vista = pagamento numa parcela só. Para parcelar, escolha o Período (ex.: Mensal 3x). ") +
-                        "+ Juros soma e − Desconto abate: digite só o valor." +
-                        (if (n > 1) " Igual, Pelo prazo ou Do contrato espalham esse valor pelas parcelas; depois dá para mudar o de qualquer parcela." else ""),
-                )
                 Spacer(Modifier.weight(1f))
                 val v0 = linhas.firstOrNull()
                 Text(
@@ -2385,6 +2380,9 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+com.bragro.mobile.ui.theme.DicaTexto((if (n > 1) "Parcelas ($n): o Período escolhido divide a operação em $n parcelas. " else "À vista = pagamento numa parcela só. Para parcelar, escolha o Período (ex.: Mensal 3x). ") +
+                        "+ Juros soma e − Desconto abate: digite só o valor." +
+                        (if (n > 1) " Igual, Pelo prazo ou Do contrato espalham esse valor pelas parcelas; depois dá para mudar o de qualquer parcela." else "")) }
             if (!contrato) {
                 com.bragro.mobile.ui.domain.OpcoesPadrao(
                     listOf(com.bragro.mobile.ui.domain.OpcaoPadrao("s", "Sem ajuste"), com.bragro.mobile.ui.domain.OpcaoPadrao("j", "+ Juros"), com.bragro.mobile.ui.domain.OpcaoPadrao("d", "− Desc.")),
@@ -2429,12 +2427,12 @@ private fun PlanoParcelasSecao(viewModel: DomainFormViewModel, locais: List<Stri
         }
         if (varias) {
             Column(Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Column { Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Fazendas do rateio", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    com.bragro.mobile.ui.theme.DicaInfo("Já vêm todas as fazendas ativas; tire as que não entram. O % é calculado sozinho pela área (ha) do cadastro.")
                     Spacer(Modifier.weight(1f))
                     Text("pela área (ha)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+com.bragro.mobile.ui.theme.DicaTexto("Já vêm todas as fazendas ativas; tire as que não entram. O % é calculado sozinho pela área (ha) do cadastro.") }
                 if (farmsArea.isEmpty()) Text("Nenhuma fazenda com área cadastrada no módulo Fazendas.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 // v484 (mockup aprovado) -- o rateio soma o juros (ou abate o desconto) de cada fazenda pela
                 // mesma área; a última fecha o arredondamento (igual ao servidor).
@@ -2619,13 +2617,13 @@ private fun JurosParcelaEdicao(viewModel: DomainFormViewModel) {
         viewModel.fields["ajuste"] = if (v == 0.0) "" else String.format(java.util.Locale.US, "%.2f", v)
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Column { Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Esta parcela", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-            com.bragro.mobile.ui.theme.DicaInfo("+ Juros soma e − Desconto abate no valor desta parcela. Parcela já paga fica travada para não mudar o que já saiu do caixa.")
             Spacer(Modifier.weight(1f))
             val salvo = if (inicial == 0.0) "sem juros" else "salvo: ${if (inicial > 0) "+" else "−"}${fmt2.format(kotlin.math.abs(inicial))}"
             Text(if (pago) "$salvo · pago" else salvo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+com.bragro.mobile.ui.theme.DicaTexto("+ Juros soma e − Desconto abate no valor desta parcela. Parcela já paga fica travada para não mudar o que já saiu do caixa.") }
         if (pago) {
             val (cor, _) = if (inicial == 0.0) MaterialTheme.colorScheme.onSurfaceVariant to com.bragro.mobile.ui.theme.fundoCampo(false) else com.bragro.mobile.ui.theme.corTomCampo(if (inicial > 0) 2 else 0)
             Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).then(com.bragro.mobile.ui.theme.campo3d(tomPedido = if (inicial == 0.0) -1 else if (inicial > 0) 2 else 0)).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2656,10 +2654,10 @@ private fun BaixaValorPagoApp(viewModel: DomainFormViewModel, campoData: String,
     val dias = if (vcto != null && pago != null) ParcelasCalc.diasDoPagamento(vcto, pago) else null
     val ajuste = if (txt.isNotBlank()) ParcelasCalc.ajusteDaBaixa(valorParcela, numeroBr(txt)) else null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Column { Row(verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalRotuloCampo provides true) { Text("Valor pago", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold) }
-            com.bragro.mobile.ui.theme.DicaInfo("Digite o valor realmente pago. Se passou do vencimento e pagou a mais, a diferença é o excedente (juros/multa); se pagou antes e a menos, é desconto. Vai sozinha para o Juros / desconto desta parcela.")
         }
+com.bragro.mobile.ui.theme.DicaTexto("Digite o valor realmente pago. Se passou do vencimento e pagou a mais, a diferença é o excedente (juros/multa); se pagou antes e a menos, é desconto. Vai sozinha para o Juros / desconto desta parcela.") }
         // v486 (mockup aprovado, item 15) -- campo inteiro, igual aos outros (antes era curto ao lado do rótulo).
         CampoReais(txt, { novo ->
             txt = novo

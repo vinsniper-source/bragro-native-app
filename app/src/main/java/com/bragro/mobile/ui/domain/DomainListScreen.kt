@@ -392,6 +392,20 @@ fun DomainListScreen(
         subsDoModulo.firstOrNull()?.let { Submodulos.atual[domainId] = it.id }
         onNewRecord()
     }) else null
+    // v591 -- a mesma ação do ＋ de cima e do botão "Lançar" da barra.
+    val lancarNovo: () -> Unit = {
+        val sub = subAtual
+        when {
+            sub?.escolher != null -> escolhendoSub = true
+            sub?.preset != null -> {
+                val hoje = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                val dataKey = configBase?.columns?.firstOrNull { it.type == "date" }?.key
+                CopiaParaNovo.guardar(domainId, sub.preset + (if (dataKey != null) mapOf(dataKey to hoje) else emptyMap()))
+                onNewRecord()
+            }
+            else -> onNewRecord()
+        }
+    }
     if (escolhendoSub && escolhaSub != null) EscolherRegistroSub(escolhaSub, records, onFechar = { escolhendoSub = false }, onNovo = novoNaEscolha) { id ->
         escolhendoSub = false
         onEditRecord(id)
@@ -779,19 +793,7 @@ fun DomainListScreen(
                                 // escolhe o colaborador e preenche os dados dele nesta aba.
                                 com.bragro.mobile.ui.domain.NovoModuloIconeConteudo(domainId, subAtual?.icone)
                             } else
-                            com.bragro.mobile.ui.domain.NovoModuloIcone(domainId, icone = subAtual?.icone, onClick = {
-                                val sub = subAtual
-                                when {
-                                    sub?.escolher != null -> escolhendoSub = true
-                                    sub?.preset != null -> {
-                                        val hoje = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-                                        val dataKey = configBase?.columns?.firstOrNull { it.type == "date" }?.key
-                                        CopiaParaNovo.guardar(domainId, sub.preset + (if (dataKey != null) mapOf(dataKey to hoje) else emptyMap()))
-                                        onNewRecord()
-                                    }
-                                    else -> onNewRecord()
-                                }
-                            })
+                            com.bragro.mobile.ui.domain.NovoModuloIcone(domainId, icone = subAtual?.icone, onClick = lancarNovo)
                         }
                     }
                     Column {
@@ -1170,7 +1172,7 @@ fun DomainListScreen(
                     // usuário ("use esse padrão com essa barra oval
                     // alternando entre as categorias, mostre apenas os
                     // ícones de cada categoria").
-                    ModuleCategoryTabs(listOf(dadosBlock, operacoesBlock, arquivosBlock), modifier = Modifier.fillMaxWidth())
+                    ModuleCategoryTabs(listOf(dadosBlock, operacoesBlock, arquivosBlock), modifier = Modifier.fillMaxWidth(), onLancar = lancarNovo)
                 } else if (useCustomBlocks) {
                     // Dados: igual pros 5 módulos -- gráfico, filtro, coluna,
                     // expandir/recolher (mesmo bloco Dados do padrão genérico).
@@ -1290,7 +1292,7 @@ fun DomainListScreen(
                     // saíram daqui -- pedido do usuário. Dados/Operações/
                     // Arquivos viraram a mesma barra oval alternando
                     // categorias usada no grupo de blocos genérico acima.
-                    ModuleCategoryTabs(listOf(dadosBlock, operacoesBlock, arquivosBlock), modifier = Modifier.fillMaxWidth())
+                    ModuleCategoryTabs(listOf(dadosBlock, operacoesBlock, arquivosBlock), modifier = Modifier.fillMaxWidth(), onLancar = lancarNovo)
                 } else if (linkedDomains != null && (domainId == "cobrancas" || domainId == "nfse")) {
                     // Cobranças/NFS-e: linha 2 do módulo em blocos Dados/
                     // Operações/Arquivos (Faturamento+Nuvem+Imprimir já
@@ -1369,7 +1371,7 @@ fun DomainListScreen(
                     }
                     // Mesma barra oval alternando categorias -- pedido do
                     // usuário.
-                    ModuleCategoryTabs(listOf(dadosBlockCobrancas, operacoesBlockCobrancas, arquivosBlockCobrancas), modifier = Modifier.fillMaxWidth())
+                    ModuleCategoryTabs(listOf(dadosBlockCobrancas, operacoesBlockCobrancas, arquivosBlockCobrancas), modifier = Modifier.fillMaxWidth(), onLancar = lancarNovo)
                     // Certificado digital da organização (mesmo do NF-e/Livro
                     // Caixa) -- Task #405, só na aba NFS-e.
                     // v438 (mockup aprovado) -- NFS-e: bloco do certificado saiu; virou ícone em Operações.
@@ -1840,7 +1842,14 @@ fun DomainListScreen(
             onDismissRequest = { recordBeingViewed = null },
             // v580 (mockup aprovado, telas 10 e 53) -- só os ícones, alinhados e do mesmo tamanho; contador = número verde sem fundo.
             title = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (viewedRecord != null) Text(tituloDoRegistro(domainId, viewedRecord).first, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold)
+                // v591 (mockup aprovado, item 1) -- desenho num quadrado, título grande e o módulo embaixo.
+                if (viewedRecord != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                    QuadroIcone(iconeDoLancamento(viewedConfig?.label ?: domainId), 44)
+                    Column(Modifier.weight(1f)) {
+                        Text(tituloDoRegistro(domainId, viewedRecord).first, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(listOfNotNull(viewedConfig?.label, viewedRecord["operacao"]?.takeIf { it.isNotBlank() }?.let { exibirTexto(it) }).joinToString(" · "), fontSize = 13.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     val corIc = MaterialTheme.colorScheme.onSurface
                     @Composable
@@ -1904,9 +1913,13 @@ fun DomainListScreen(
                             val dep = ordem.drop(i + 1).firstOrNull { !it.computed }
                             return (ant ?: dep)?.let { secaoDoCampo(it.key, domainId) } ?: "outros"
                         }
-                        // v586 (mockup aprovado, item 4) -- sem os títulos Quando, Onde, O quê e quem...: os campos
-                        // seguem na mesma ordem, dois por linha, sem buraco.
-                        if (visiveis.isNotEmpty()) CamposVerBlocos((SECOES_FORM.map { it.id } + "outros").flatMap { id -> visiveis.filter { secaoDe(it) == id } }, viewedRecord, domainId)
+                        // v586 (mockup aprovado, item 4) -- dois por linha.
+                        // v591 (mockup aprovado, item 1) -- campos em seções com faixa e o botão "Mostrar mais".
+                        (SECOES_FORM.map { it.id to it.titulo } + ("outros" to "Mais dados")).forEach { (id, nomeSec) ->
+                            val doGrupo = visiveis.filter { secaoDe(it) == id }
+                            if (doGrupo.isNotEmpty()) BlocoSecao(nomeSec, "${doGrupo.size} ${if (doGrupo.size == 1) "campo" else "campos"}") { Box(Modifier.padding(bottom = 9.dp)) { CamposVerBlocos(doGrupo, viewedRecord, domainId) } }
+                        }
+                        if (ocultosView > 0) com.bragro.mobile.ui.login.BotaoGrande(if (verTudoView) "Mostrar menos" else "Mostrar mais $ocultosView ${if (ocultosView == 1) "campo" else "campos"}", Icons.Outlined.Visibility, Modifier.fillMaxWidth(), fundo = com.bragro.mobile.ui.theme.cores().principal, cor = com.bragro.mobile.ui.theme.cores().texto) { verTudoView = !verTudoView }
                         viewedConfig.columns.filter { it.type == "textarea" && !viewedRecord[it.key].isNullOrBlank() }.forEach { col ->
                             CampoVer(col, viewedRecord, domainId, Modifier.fillMaxWidth())
                         }
@@ -2144,14 +2157,14 @@ private fun ModuleCategoryBlock(spec: ModuleBlockSpec, modifier: Modifier = Modi
 // Sem `private` pelo mesmo motivo de ModuleBlockSpec acima.
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun ModuleCategoryTabs(blocks: List<ModuleBlockSpec>, modifier: Modifier = Modifier) {
+fun ModuleCategoryTabs(blocks: List<ModuleBlockSpec>, modifier: Modifier = Modifier, onLancar: (() -> Unit)? = null) {
     var selected by remember { mutableStateOf(0) }
     // Trava o índice dentro dos limites -- essa mesma instância do
     // Composable é reaproveitada ao trocar de módulo (ex.: Cobranças <->
     // NFS-e), então o número de blocos pode variar entre recomposições.
     val safeSelected = selected.coerceIn(0, blocks.size - 1)
     // v467 (mockup v496 aprovado) -- um bloco por linha na metade; a lista abre ao lado.
-    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier, avisos = blocks.map { it.badgeCount }, tons = blocks.map { if (it.title == "Operações") 1 else 0 } /* v490 (lote14 #3) -- Operações = pendências (amarelo); Dados = filtros (verde) */) { i -> blocks[i].content(); blocks[i].footer?.invoke() }
+    com.bragro.mobile.ui.domain.BarraCategoriasLista(blocks.map { it.title }, modifier, avisos = blocks.map { it.badgeCount }, tons = blocks.map { if (it.title == "Operações") 1 else 0 } /* v490 (lote14 #3) -- Operações = pendências (amarelo); Dados = filtros (verde) */, onLancar = onLancar) { i -> blocks[i].content(); blocks[i].footer?.invoke() }
 }
 
 // "Editado por" + data/hora (pedido do usuário) -- sem `private` porque

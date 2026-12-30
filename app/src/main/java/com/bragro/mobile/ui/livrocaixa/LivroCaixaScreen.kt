@@ -498,9 +498,8 @@ private fun ProdutorRuralCard(
                 OutlinedTextField(value = ie, onValueChange = { ie = it }, label = { Text("Inscrição Estadual") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
             }
             com.bragro.mobile.ui.domain.BlocoInterno(espaco = 14.dp) {
-                com.bragro.mobile.ui.domain.TituloBloco("Certificado digital", tamanho = 14f) {
-                    com.bragro.mobile.ui.theme.DicaInfo("Dados do LCDPR (e-CAC). Confira com o contador. A validade só controla o vencimento.")
-                }
+                com.bragro.mobile.ui.domain.TituloBloco("Certificado digital", tamanho = 14f)
+                com.bragro.mobile.ui.theme.DicaTexto("Dados do LCDPR (e-CAC). Confira com o contador. A validade só controla o vencimento.")
                 CertificadoTipoDropdown(tipo = certTipo, onSelect = { certTipo = it })
                 OutlinedTextField(value = certEmissor, onValueChange = { certEmissor = it }, label = { Text("Emissor") }, placeholder = { Text("Ex.: Serasa, Certisign") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors())
                 var escolherData by remember { mutableStateOf(false) }

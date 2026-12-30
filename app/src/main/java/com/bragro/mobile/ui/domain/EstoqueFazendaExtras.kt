@@ -258,9 +258,8 @@ fun TransferenciasFazendaCard(viewModel: EstoqueFazendaViewModel = viewModel(), 
                     // em telas estreitas o 3º botão (Ajuste) podia ficar
                     // cortado na borda; com scroll, os 3 continuam sempre na
                     // mesma linha, sem nunca sumir.
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Column { Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Saldo por fazenda", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        com.bragro.mobile.ui.theme.DicaInfo("Transferências, devoluções, ajustes e saldo por fazenda.")
                         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                         androidx.compose.material3.IconButton(onClick = { transferOpen = true }) {
                             com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.CompareArrows, contentDescription = "Transferir", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp)
@@ -269,6 +268,7 @@ fun TransferenciasFazendaCard(viewModel: EstoqueFazendaViewModel = viewModel(), 
                             com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.AssignmentTurnedIn /* v486 (item 11) -- inventário no lugar do lápis */, contentDescription = "Inventário (ajuste do saldo contado)", tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp)
                         }
                     }
+com.bragro.mobile.ui.theme.DicaTexto("Transferências, devoluções, ajustes e saldo por fazenda.") }
                     if (saldos.isEmpty()) {
                         Text("Nenhuma transferência lançada ainda.", style = MaterialTheme.typography.bodySmall)
                     } else {

@@ -380,11 +380,11 @@ private fun ConteudoJanelaIntegracao(
                 IconeNegrito(IconesVazados.OfflineBolt, contentDescription = null, tint = cor, size = 18.dp)
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (janela.titulo != null) "Prestadora de serviço" else tituloCard, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
-                    if (janela.titulo == null) com.bragro.mobile.ui.theme.DicaInfo(dica)
                 }
                 if (janela.titulo == null) acoes()
                 com.bragro.mobile.ui.theme.IconeBalao(rotulo) { IconeNegrito(if (conectado) Icons.Outlined.Cloud else Icons.Outlined.CloudOff, contentDescription = rotulo, tint = cor, size = 18.dp) }
             }
+            if (janela.titulo == null) com.bragro.mobile.ui.theme.DicaTexto(dica)
             Text(rotulo, style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = cor)
         }
         SearchableDropdownField(

@@ -361,11 +361,8 @@ private fun parseChartSpec(obj: JsonObject): ChartSpec? {
 @androidx.compose.runtime.Composable
 fun TituloGraficoComDica(titulo: String, descricao: String, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
     fun norm(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("[\\u0300-\\u036f]"), "").replace(Regex("[^a-z0-9]+"), " ").trim()
-    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = modifier) {
-        if (titulo.isNotBlank()) com.bragro.mobile.ui.i18n.Text(titulo, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-        if (descricao.isNotBlank() && norm(descricao) != norm(titulo)) {
-            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.width(6.dp))
-            com.bragro.mobile.ui.theme.DicaInfo(descricao)
-        }
+    androidx.compose.foundation.layout.Column(modifier) {
+        if (titulo.isNotBlank()) com.bragro.mobile.ui.i18n.Text(titulo, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+        if (descricao.isNotBlank() && norm(descricao) != norm(titulo)) com.bragro.mobile.ui.theme.DicaTexto(descricao)
     }
 }

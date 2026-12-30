@@ -865,8 +865,9 @@ fun HomeScreen(
             Column { // v580 -- barra do Android escondida: nada reservado para ela
                 // v273 (mockup v328) -- cabeçalho uma linha mais baixo.
                 androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp)) // v580 -- logo e ícones sobem
-                // v287 (mockup v365) -- sem a linha do topo.
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                // v591 (mockup aprovado, item 9) -- logo e ícones dentro de um bloco na cor da marca.
+                val cCab = com.bragro.mobile.ui.theme.cores("campo")
+                com.bragro.mobile.ui.theme.NoBlocoPrincipal(cCab) { BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(20.dp)).background(cCab.principal).padding(vertical = 3.dp)) {
                     // Item (c) do usuário ("suba uma linha se colapsar a logo e
                     // os ícones do cabeçalho"): setores/papéis com mais ícones
                     // no cabeçalho (dono: Backup+Notificações+Tema+Conta+logo
@@ -1533,7 +1534,7 @@ fun HomeScreen(
                         }
                         Spacer(Modifier.height((4f + (espAcima["logo.abaixo"] ?: 0f)).coerceAtLeast(0f).dp))
                     }
-                } // fecha BoxWithConstraints. Nota histórica: este fechamento
+                } } // fecha BoxWithConstraints. Nota histórica: este fechamento
                 // (que antes fechava a "Row externa" logo + cluster num único
                 // Row) ficou faltando desde a v1.2.60 (bug real, nunca pego
                 // por build nenhum até agora) -- só a Row interna de rolagem
@@ -1843,7 +1844,7 @@ fun HomeScreen(
                 val area = fz.sumOf { it.areaFiltroHa ?: it.areaHa }
                 fun filtrar() = viewModel.onFiltroGlobalChanged(logoScreenContext)
                 BlocoInicio(
-                    "Fazendas · Safras · Culturas", com.bragro.mobile.ui.theme.TracoCampo.MapIcon, abertoFz, { alternar("canvas") }, "campo",
+                    "Fazendas", com.bragro.mobile.ui.theme.TracoCampo.MapIcon, abertoFz, { alternar("canvas") }, "campo",
                     foto = fz.firstNotNullOfOrNull { f -> if (f.latitude != null && f.longitude != null) esriSatelliteUrl(f.latitude, f.longitude) else null },
                     tituloFechado = "Fazendas",
                     resumo = {
@@ -1865,13 +1866,6 @@ fun HomeScreen(
                             filtrar()
                         },
                     )
-                    // Safra e Cultura só aparecem quando há mais de uma para escolher.
-                    val temSafra = data.safrasDisponiveis.size > 1
-                    val temCultura = data.culturasDisponiveis.size > 1
-                    if (data.hasWidget("inicio.filtros") && (temSafra || temCultura)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        if (temSafra) Box(Modifier.weight(1f)) { SafraSelectorButton(emBloco = true, onChanged = { filtrar() }) }
-                        if (temCultura) Box(Modifier.weight(1f)) { CulturaSelectorButton(emBloco = true, onChanged = { filtrar() }) }
-                    }
                 }
             }
             val fazendaSelecionada = canvas?.fazendas.orEmpty().find { it.id == selecionadaFazendaId }
@@ -1902,7 +1896,9 @@ fun HomeScreen(
             if (resumoCusto != null) {
                 bloco("custos") {
                     val custos = custosDe(resumoCusto).map { it.categoria to it.valor }
-                    BlocoInicio("Custos", com.bragro.mobile.ui.theme.TracoCampo.Wallet, estaAberto("custos"), { alternar("custos") }, "custos", resumo = {
+                    // v591 (mockup aprovado, item 12) -- aberto: cada informação no seu próprio bloco.
+                    if (estaAberto("custos")) CustosAbertos(resumoCusto) { alternar("custos") }
+                    else BlocoInicio("Custos", com.bragro.mobile.ui.theme.TracoCampo.Wallet, estaAberto("custos"), { alternar("custos") }, "custos", resumo = {
                         NumeroInicio(formatMoneyBrl(custos.sumOf { it.second }), 21f)
                         if (custos.isEmpty()) TextoResumo("Nada lançado") else MaiorParte(custos)
                     }) { CustosCorpo(resumoCusto) }
@@ -1910,7 +1906,8 @@ fun HomeScreen(
                 val vendas = vendasDe(resumoCusto)
                 if (vendas.isNotEmpty()) bloco("vendas") {
                     val itens = vendas.map { nomeDaVenda(it.categoria) to it.valor }
-                    BlocoInicio(if (vendas.any { it.grupo == "entrada" }) "Vendas e entradas" else "Vendas", com.bragro.mobile.ui.theme.TracoCampo.Handshake, estaAberto("vendas"), { alternar("vendas") }, "vendas", resumo = {
+                    if (estaAberto("vendas")) VendasAbertas(vendas.map { it.categoria to it.valor }) { alternar("vendas") }
+                    else BlocoInicio(if (vendas.any { it.grupo == "entrada" }) "Vendas e entradas" else "Vendas", com.bragro.mobile.ui.theme.TracoCampo.Handshake, estaAberto("vendas"), { alternar("vendas") }, "vendas", resumo = {
                         NumeroInicio(formatMoneyBrl(itens.sumOf { it.second }), 21f)
                         MaiorParte(itens, ligacao = "·", cor = corBarraVendas())
                     }) { VendasCorpo(itens) }
@@ -2897,7 +2894,7 @@ private fun AlertsCard(alerts: List<AlertData>, onOpenDomain: (String) -> Unit, 
                 IconeJanela(Icons.Outlined.WarningAmber, corAviso("alerta").second) // v436 (mockup aprovado)
                 Spacer(Modifier.width(8.dp))
                 Box(modifier = Modifier.weight(1f)) {
-                    CollapsibleHeader("Central de Alertas (${alerts.size})", expanded, naJanela = onFechar != null) { expanded = !expanded }
+                    CollapsibleHeader("${alerts.size} ${if (alerts.size == 1) "aviso" else "avisos"} · Central de Alertas", expanded, naJanela = onFechar != null) { expanded = !expanded }
                 }
                 if (onFechar != null) { Spacer(Modifier.width(10.dp)); FecharJanelaCompacto(onFechar) } // v439
             }
@@ -2907,16 +2904,42 @@ private fun AlertsCard(alerts: List<AlertData>, onOpenDomain: (String) -> Unit, 
                 if (alerts.isEmpty()) {
                     Text("Nenhum alerta no momento. Tudo em dia.", style = MaterialTheme.typography.bodySmall)
                 } else {
-                    alerts.forEach { a ->
-                        val domainId = a.href.removePrefix("/m/")
-                        // v582 -- caixa da cor do aviso, igual à plataforma: grave em laranja, lembrete em amarelo.
-                        CaixaAviso(
-                            if (a.severidade == "alta") "alerta" else "notif",
-                            Icons.Outlined.WarningAmber,
-                            com.bragro.mobile.ui.domain.exibirTexto(a.titulo),
-                            com.bragro.mobile.ui.domain.exibirTexto(a.descricao),
-                            onClick = if (domainId.isNotBlank()) ({ onOpenDomain(alvoComRegistro(domainId, idDoAlerta(a.id))) }) else null,
-                        )
+                    // v591 (mockup aprovado, item 15) -- botões para ver uma área só e os avisos em blocos por assunto.
+                    var area by remember { mutableStateOf<String?>(null) }
+                    fun areaDe(a: AlertData) = when (a.tipo) { "rh" -> "Pessoas"; "estoque" -> "Estoque"; "frota" -> "Frota"; else -> "Financeiro" }
+                    fun diasDe(a: AlertData) = Regex("vence em (-?\\d+) dia").find(a.descricao)?.groupValues?.get(1)?.toIntOrNull()
+                    fun grupoDe(a: AlertData) = when { a.titulo.contains("em atraso", true) -> "Em atraso"; diasDe(a) != null -> "Vencendo"; a.tipo == "rh" -> "Pendências de RH"; a.tipo == "inventario" -> "Seguros"; else -> a.titulo }
+                    val areas = listOf("Financeiro", "Pessoas", "Estoque", "Frota").filter { n -> alerts.any { areaDe(it) == n } }
+                    if (areas.size > 1) (listOf<String?>(null) + areas).chunked(3).forEach { linha ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            linha.forEach { n -> com.bragro.mobile.ui.login.BotaoEscolha(n ?: "Todos", area == n, Modifier.weight(1f)) { area = n } }
+                            repeat(3 - linha.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    val ordemGr = listOf("Em atraso", "Vencendo", "Pendências de RH")
+                    val cc = com.bragro.mobile.ui.theme.cores()
+                    alerts.filter { area == null || areaDe(it) == area }.groupBy(::grupoDe).entries.sortedBy { e -> ordemGr.indexOf(e.key).let { if (it < 0) 9 else it } }.forEach { (nome, itens) ->
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cc.principal).padding(9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(nome, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = cc.texto, modifier = Modifier.padding(start = 4.dp, bottom = 1.dp))
+                            itens.forEach { a ->
+                                val domainId = a.href.removePrefix("/m/").substringBefore("?")
+                                val partes = a.descricao.split(" — ").map { it.trim() }.filter { it.isNotBlank() && !it.startsWith("vence em") }
+                                val d = diasDe(a)
+                                val quando = if (d != null) (if (d <= 0) "vence hoje" else if (d == 1) "amanhã" else "em $d dias") else if (nome == "Em atraso") "em atraso" else null
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(cc.poco)
+                                        .then(if (domainId.isNotBlank()) Modifier.clickable { onOpenDomain(alvoComRegistro(domainId, idDoAlerta(a.id))) } else Modifier).padding(horizontal = 9.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                ) {
+                                    com.bragro.mobile.ui.domain.QuadroIcone(if (a.tipo == "rh") com.bragro.mobile.ui.theme.TracoCampo.Users else if (a.tipo == "estoque") com.bragro.mobile.ui.theme.TracoCampo.Package else if (a.tipo == "frota") com.bragro.mobile.ui.theme.TracoCampo.Truck else iconeDaCategoria(a.descricao), 34)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(com.bragro.mobile.ui.domain.exibirTexto(partes.firstOrNull() ?: a.titulo, a.tipo == "rh"), fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                        if (partes.size > 1) Text(com.bragro.mobile.ui.domain.exibirTexto(partes.drop(1).joinToString(" · ")), fontSize = 12.5.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                                    }
+                                    if (quando != null) Text(quando, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = corNumeroInicio())
+                                }
+                            }
+                        }
                     }
                 }
             }

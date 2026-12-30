@@ -366,7 +366,7 @@ fun BaseDeDadosScreen(
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Base de dados", color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                             val faltamTopo = data?.get("missingCount")?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0
-                            if (faltamTopo > 0 && !modoFazendas) com.bragro.mobile.ui.theme.DicaInfo("$faltamTopo item(ns) padrão para importar.")
+                            if (faltamTopo > 0 && !modoFazendas) Text("  $faltamTopo para importar", fontSize = androidx.compose.ui.unit.TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp), color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                 
@@ -463,11 +463,11 @@ fun BaseDeDadosScreen(
             // v275 -- importar/recusar/CSV foram para a linha do título.
             // v321/v326 -- Fazendas saiu da Base de Dados: só na tela Fazendas.
             if (modoFazendas) item(key = "farms_titulo") {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
+                androidx.compose.foundation.layout.Column { Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
                     Text("Cadastre suas fazendas", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     Spacer(Modifier.width(6.dp))
-                    com.bragro.mobile.ui.theme.DicaInfo("Área e localização de cada cultura alimentam o rateio, o clima e os mapas.")
                 }
+com.bragro.mobile.ui.theme.DicaTexto("Área e localização de cada cultura alimentam o rateio, o clima e os mapas.") }
             }
             if (modoFazendas && mapaFazendas) item(key = "farms_mapa") {
                 // Desenhar/importar o contorno: a fazenda é obrigatória e a área sai sozinha.
