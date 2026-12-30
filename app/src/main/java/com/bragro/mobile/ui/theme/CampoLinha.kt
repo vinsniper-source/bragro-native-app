@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.sp
 /** Cor da linha embaixo do campo (mesma da plataforma, --linha-campo). */
 @Composable
 fun linhaCampoColor(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF2A3340) else Color(0xFFE2E8F0)
+    Color.Transparent
 
 /** v588 (mockup aprovado) -- tamanho dos campos: tela de formulário no tamanho da imagem; dentro de
  * bloco ou janela, um pouco menor para caber. */
@@ -72,17 +72,14 @@ val LocalEscalaCampo = compositionLocalOf { ESCALA_BLOCO }
 data class MedidaCampo(val rotulo: Float, val valor: Float, val altura: androidx.compose.ui.unit.Dp, val canto: androidx.compose.ui.unit.Dp, val margem: androidx.compose.ui.unit.Dp, val espaco: androidx.compose.ui.unit.Dp)
 @Composable
 fun medidaCampo(): MedidaCampo = when {
-    LocalCampoCompacto.current -> MedidaCampo(11.5f, 13f, 38.dp, 7.dp, 8.dp, 3.dp)
-    LocalEscalaCampo.current >= 1f -> MedidaCampo(18.5f, 20f, 58.dp, 11.dp, 16.dp, 9.dp)
-    else -> MedidaCampo(14f, 16f, 46.dp, 9.dp, 12.dp, 6.dp)
+    LocalCampoCompacto.current -> MedidaCampo(11.5f, 13f, 40.dp, 11.dp, 8.dp, 3.dp)
+    LocalEscalaCampo.current >= 1f -> MedidaCampo(15f, 17.5f, 54.dp, 15.dp, 16.dp, 9.dp)
+    else -> MedidaCampo(13.5f, 16f, 48.dp, 13.dp, 12.dp, 6.dp)
 }
 
 /** v588 -- cor do nome do campo (dentro de grupo colorido segue a cor do grupo). */
 @Composable
-fun corRotulo(): Color = MaterialTheme.colorScheme.let { cs ->
-    if (LocalTomCampo.current >= 0) cs.onSurfaceVariant
-    else if (cs.background == Color(0xFF000000)) Color(0xFFF1F5F9) else if (cs.background == Color(0xFFFFFFFF)) Color(0xFF1E293B) else cs.onSurfaceVariant
-}
+fun corRotulo(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 
 /** v588 (regra geral do usuário) -- todo campo à direita; só texto corrido (observações, diagnóstico,
  * informações, descrição...) à esquerda. */
@@ -165,10 +162,10 @@ fun LinhaTextField(
         // v588 (regra geral) -- campo sempre à direita; só observações e textos corridos à esquerda.
         val esquerda = LocalValorEsquerda.current || textoCorrido(LocalNomeCampo.current) || (!singleLine && minLines > 1)
         CompositionLocalProvider(LocalValorEsquerda provides esquerda) {
-        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = medidaCampo().valor.sp, textAlign = if (esquerda) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
+        val st = textStyle.merge(TextStyle(color = if (interactionSource.collectIsFocusedAsState().value) LetraAmarelo else MaterialTheme.colorScheme.onSurface, fontSize = medidaCampo().valor.sp, textAlign = if (esquerda) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
         BasicTextField(
             value = value, onValueChange = onValueChange, modifier = modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
-            textStyle = st, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), visualTransformation = visualTransformation,
+            textStyle = st, cursorBrush = SolidColor(LetraAmarelo), visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, singleLine = singleLine, maxLines = maxLines, minLines = minLines,
             interactionSource = interactionSource,
             decorationBox = { inner ->
@@ -243,10 +240,10 @@ fun LinhaTextField(
         // v588 (regra geral) -- campo sempre à direita; só observações e textos corridos à esquerda.
         val esquerda = LocalValorEsquerda.current || textoCorrido(LocalNomeCampo.current) || (!singleLine && minLines > 1)
         CompositionLocalProvider(LocalValorEsquerda provides esquerda) {
-        val st = textStyle.merge(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = medidaCampo().valor.sp, textAlign = if (esquerda) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
+        val st = textStyle.merge(TextStyle(color = if (interactionSource.collectIsFocusedAsState().value) LetraAmarelo else MaterialTheme.colorScheme.onSurface, fontSize = medidaCampo().valor.sp, textAlign = if (esquerda) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)) // v273 (mockup v328) -- valor à direita; Configurações (contas/login) à esquerda
         BasicTextField(
             value = value, onValueChange = onValueChange, modifier = modifier.fillMaxWidth(), enabled = enabled, readOnly = readOnly,
-            textStyle = st, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), visualTransformation = visualTransformation,
+            textStyle = st, cursorBrush = SolidColor(LetraAmarelo), visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, singleLine = singleLine, maxLines = maxLines, minLines = minLines,
             interactionSource = interactionSource,
             decorationBox = { inner ->
@@ -330,14 +327,10 @@ fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
             // (✓ verde automático, relógio amarelo, triângulo laranja).
             Text(
                 if (valor.isBlank() || valor == "—") "" else valor,
-                fontSize = med.valor.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, color = texto,
+                fontSize = med.valor.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = if (tom <= 0) corAutomatico().first else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 textAlign = if (textoCorrido(nome)) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f),
             )
-            if (tom <= 0) { // v588 -- visto só no automático certo; amarelo e laranja já têm o ícone no nome
-                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-                com.bragro.mobile.ui.domain.IconeStatus(0, size = (med.valor + 2).dp)
-            }
         }
     }
 }
@@ -346,7 +339,7 @@ fun CampoAutoLinha(nome: String, valor: String, tom: Int = 0) {
  * 0 verde apagado, 1 amarelo, 2 laranja (claro e escuro). */
 @Composable
 fun corTomCampo(tom: Int): Pair<Color, Color> {
-    return paletaTom(tom.coerceIn(0, 3)).let { it.texto to it.fundo } // v587 -- paleta aprovada
+    return paletaTom(tom.coerceIn(0, 3)).let { it.texto to it.fundo } // v590
 }
 
 /** v478 (mockup aprovado) -- fundo do campo preenchido (igual ao --campo da plataforma):
@@ -354,7 +347,7 @@ fun corTomCampo(tom: Int): Pair<Color, Color> {
 @Composable
 fun fundoCampo(foco: Boolean): Color {
     val neutro = paletaTom(-1).fundo
-    return if (foco) androidx.compose.ui.graphics.lerp(neutro, paletaTom(0).fundo, 0.6f) else neutro
+    return if (foco) AmareloAtencao else neutro
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)

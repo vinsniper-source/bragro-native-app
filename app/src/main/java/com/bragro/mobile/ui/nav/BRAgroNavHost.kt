@@ -255,7 +255,10 @@ fun BRAgroNavHost() {
             }
         },
     ) { outerPadding ->
-        NavHost(
+        // v590 (mockup aprovado) -- cada tela com a cor da sua categoria.
+        val rotaBase = currentRoute.orEmpty()
+        val categoria = com.bragro.mobile.ui.theme.categoriaDoModulo(if (rotaBase.startsWith("domain/")) navBackStackEntry?.arguments?.getString("domainId").orEmpty() else rotaBase)
+        com.bragro.mobile.ui.theme.TemaCategoria(categoria) { NavHost(
             navController = navController,
             startDestination = start,
             modifier = Modifier.padding(outerPadding),
@@ -617,6 +620,6 @@ fun BRAgroNavHost() {
                 role = session?.role,
             )
         }
-        }
+        } }
     }
 }

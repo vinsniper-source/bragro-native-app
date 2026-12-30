@@ -731,7 +731,7 @@ fun BRAgroBottomBar(
                                 selected = selected,
                                 onClick = rt.onClick,
                                 icon = { com.bragro.mobile.ui.domain.IconeNegrito(rt.icon, contentDescription = rt.label, tint = androidx.compose.material3.LocalContentColor.current, size = 22.dp) } /* v281 -- negrito */,
-                                label = null, // v275 (mockup v330) -- só ícone
+                                label = { Text(com.bragro.mobile.ui.domain.exibirTexto(rt.label), fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, // v590 (mockup aprovado) -- nome embaixo do ícone
                                 colors = BottomNavColors,
                             )
                         }
@@ -768,7 +768,7 @@ fun BRAgroBottomBar(
                             // com o tamanho padrão -- pedido do usuário ("realoque
                             // os espaços pra escrever a palavra Financeiro completa
                             // em uma linha").
-                            label = null, // v275 (mockup v330) -- só ícone
+                            label = { Text(com.bragro.mobile.ui.domain.exibirTexto(tab.label), fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, // v590 (mockup aprovado) -- nome embaixo do ícone
                             colors = BottomNavColors,
                         )
                         // Fundo do menu suspenso = MESMO verde forte da barra
@@ -856,7 +856,7 @@ fun BRAgroBottomBar(
                 selected = false,
                 onClick = { openTabId = if (openTabId == "sistema") null else "sistema" },
                 icon = { Icon(Icons.Outlined.GridView, contentDescription = "Módulos", modifier = Modifier.size(22.dp)) },
-                label = null, // v275 (mockup v330) -- só ícone
+                label = { Text("Módulos", fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, // v590 (mockup aprovado) -- nome embaixo do ícone
                 colors = BottomNavColors,
             )
             // Mesmo critério do dropdown de setor acima: sobrescreve `surface`

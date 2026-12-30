@@ -658,7 +658,7 @@ fun HomeScreen(
     // v288 (mockup v372) -- reorganizar os blocos da Início; ordem salva no aparelho.
     val prefsOrdem = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("bragro_inicio", android.content.Context.MODE_PRIVATE)
     var reorganizando by remember { mutableStateOf(false) }
-    var ordemInicio by remember { mutableStateOf(prefsOrdem.getString("ordem", "").orEmpty().split(",").filter { it.isNotBlank() }) }
+    var ordemInicio by remember { mutableStateOf(prefsOrdem.getString("ordem590", "").orEmpty().split(",").filter { it.isNotBlank() }) }
     // v290 (mockup v379) -- seleção (toque longo), largura (meia/inteira) e altura de cada bloco.
     var selecionados by remember { mutableStateOf(setOf<String>()) }
     // v293 (mockup v388) -- Início livre: largura (inteira, ½, ⅓, ¼, ⅔), altura, espaço acima e
@@ -682,7 +682,7 @@ fun HomeScreen(
     fun lerMapaF(chave: String): Map<String, Float> =
         prefsOrdem.getString(chave, "").orEmpty().split(";").mapNotNull { p -> p.split(":").takeIf { it.size == 2 }?.let { a -> a[1].toFloatOrNull()?.let { v -> a[0] to v } } }.toMap()
     fun salvarMapaF(chave: String, m: Map<String, Float>) = prefsOrdem.edit().putString(chave, m.entries.joinToString(";") { "${it.key}:${it.value}" }).apply()
-    var largF by remember { mutableStateOf(lerMapaF("largF")) }
+    var largF by remember { mutableStateOf(lerMapaF("largF590")) }
     var altDp by remember { mutableStateOf(lerMapaF("altDp")) }
     var espAcima by remember { mutableStateOf(lerMapaF("espAcima")) }
     var desloc by remember { mutableStateOf(lerMapaF("desloc")) }
@@ -693,13 +693,13 @@ fun HomeScreen(
     val escopoLayout = androidx.compose.runtime.rememberCoroutineScope()
     var confirmarRestaurar by remember { mutableStateOf(false) }
     fun recarregarDasPrefs() {
-        ordemInicio = prefsOrdem.getString("ordem", "").orEmpty().split(",").filter { it.isNotBlank() }
+        ordemInicio = prefsOrdem.getString("ordem590", "").orEmpty().split(",").filter { it.isNotBlank() }
         larguras = lerMapa("larguras").ifEmpty { prefsOrdem.getString("meia", "").orEmpty().split(",").filter { it.isNotBlank() }.associateWith { 1 } }
         alturas = lerMapa("alturas"); espacos = lerMapa("espacos")
         ocultos = prefsOrdem.getString("ocultos", "").orEmpty().split(",").filter { it.isNotBlank() }.toSet()
         logoPos = prefsOrdem.getInt("logoPos", 0); logoAlt = prefsOrdem.getFloat("logoAlt", 40f)
         ordemIcones = prefsOrdem.getString("icones", "").orEmpty().split(",").filter { it.isNotBlank() }
-        largF = lerMapaF("largF"); altDp = lerMapaF("altDp"); espAcima = lerMapaF("espAcima"); desloc = lerMapaF("desloc"); icEsc = lerMapaF("icEsc")
+        largF = lerMapaF("largF590"); altDp = lerMapaF("altDp"); espAcima = lerMapaF("espAcima"); desloc = lerMapaF("desloc"); icEsc = lerMapaF("icEsc")
     }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         val daConta = layoutConta.baixar()
@@ -732,8 +732,8 @@ fun HomeScreen(
     val ordemNaTela = remember { arrayOf<List<String>>(emptyList()) }
     val linhasNaTela = remember { arrayOf<List<List<String>>>(emptyList()) }
     val nomesNaTela = remember { HashMap<String, String>() }
-    fun fracAtual(k: String): Float = largF[k] ?: listOf(1f, 0.5f, 1f / 3f, 0.25f, 2f / 3f)[(larguras[k] ?: if (k.startsWith("inicio.kpi.")) 1 else 0).coerceIn(0, 4)]
-    fun gravarNaTela(nova: List<String>) { ordemInicio = nova; prefsOrdem.edit().putString("ordem", nova.joinToString(",")).apply() }
+    fun fracAtual(k: String): Float = largF[k] ?: FRACAO_MOSAICO[k] ?: 1f
+    fun gravarNaTela(nova: List<String>) { ordemInicio = nova; prefsOrdem.edit().putString("ordem590", nova.joinToString(",")).apply() }
     val home by viewModel.home
     val weather by viewModel.weather
     // v1.6.13 (mockup v114) -- guarda a cotação do dia para "Exibir valores em" (U$D/ARS).
@@ -816,7 +816,7 @@ fun HomeScreen(
                     },
                     fracao = fracAtual(k),
                     altura = when (altDp[k]) { null -> if ((alturas[k] ?: 0) == 0) 1 else -1; hBaixa -> 0; hAlta -> 2; else -> -1 },
-                    onFracao = { f -> largF = largF + (k to f); salvarMapaF("largF", largF) },
+                    onFracao = { f -> largF = largF + (k to f); salvarMapaF("largF590", largF) },
                     onAltura = { a ->
                         alturas = alturas - k
                         prefsOrdem.edit().putString("alturas", alturas.entries.joinToString(";") { "${it.key}:${it.value}" }).apply()
@@ -1433,8 +1433,8 @@ fun HomeScreen(
                                             ordemInicio = emptyList(); larguras = emptyMap(); alturas = emptyMap(); espacos = emptyMap(); ocultos = emptySet(); selecionados = emptySet()
                                             ordemIcones = emptyList(); logoPos = 0; logoAlt = 40f
                                             largF = emptyMap(); altDp = emptyMap(); espAcima = emptyMap(); desloc = emptyMap(); icEsc = emptyMap()
-                                            prefsOrdem.edit().remove("ordem").remove("meia").remove("larguras").remove("alturas").remove("espacos").remove("ocultos").remove("icones").remove("logoPos").remove("logoAlt")
-                                                .remove("largF").remove("altDp").remove("espAcima").remove("desloc").remove("icEsc").apply()
+                                            prefsOrdem.edit().remove("ordem").remove("ordem590").remove("meia").remove("larguras").remove("alturas").remove("espacos").remove("ocultos").remove("icones").remove("logoPos").remove("logoAlt")
+                                                .remove("largF590").remove("altDp").remove("espAcima").remove("desloc").remove("icEsc").apply()
                                             android.widget.Toast.makeText(logoScreenContext, "Início restaurado", android.widget.Toast.LENGTH_SHORT).show()
                                             escopoLayout.launch { layoutConta.enviar(null) } // v423 -- volta ao padrão na conta também
                                         }
@@ -1502,7 +1502,7 @@ fun HomeScreen(
                                         else Modifier,
                                     ),
                             ) {
-                                com.bragro.mobile.ui.login.MarcaBRAgro(modifier = Modifier.padding(6.dp).height(logoAlt.dp).widthIn(max = (logoAlt * 3.4f).dp))
+                                com.bragro.mobile.ui.login.MarcaBRAgro(modifier = Modifier.padding(6.dp).height((logoAlt * 0.85f).dp))
                                 if (selLogo) AlcasAjuste(
                                     onDelta = { dw, dh -> logoAlt = (logoAlt + (dh + dw / 3.4f) / densidade).coerceIn(20f, 96f) },
                                     onFim = { prefsOrdem.edit().putFloat("logoAlt", logoAlt).apply() },
@@ -1525,22 +1525,13 @@ fun HomeScreen(
                                         Triple(Icons.Outlined.KeyboardArrowDown, "Descer", { somar("logo", 2f, -4f) }),
                                         Triple(Icons.Outlined.ChevronLeft, "Para a esquerda", { desloc = desloc + ("logo.x" to (desloc["logo.x"] ?: 0f) - 2f); salvarMapaF("desloc", desloc) }),
                                         Triple(Icons.Outlined.ChevronRight, "Para a direita", { desloc = desloc + ("logo.x" to (desloc["logo.x"] ?: 0f) + 2f); salvarMapaF("desloc", desloc) }),
-                                        Triple(Icons.Outlined.VerticalAlignTop, "Menos espaço até o slogan", { somar("logo.abaixo", -2f, -12f) }),
-                                        Triple(Icons.Outlined.VerticalAlignBottom, "Mais espaço até o slogan", { somar("logo.abaixo", 2f, -12f) }),
+                                        Triple(Icons.Outlined.VerticalAlignTop, "Menos espaço abaixo", { somar("logo.abaixo", -2f, -12f) }),
+                                        Triple(Icons.Outlined.VerticalAlignBottom, "Mais espaço abaixo", { somar("logo.abaixo", 2f, -12f) }),
                                     ),
                                 )
                             }
                         }
                         Spacer(Modifier.height((4f + (espAcima["logo.abaixo"] ?: 0f)).coerceAtLeast(0f).dp))
-                        // v455 (mockup v458) -- slogan inteiro abaixo da logo e dos ícones, na cor do texto (sem verde).
-                        Text(
-                            "Conectando a força da nossa terra, carregando o Brasil no coração.",
-                            fontSize = 14.sp,
-                            lineHeight = 18.sp,
-                            fontStyle = FontStyle.Italic,
-                            color = MaterialTheme.colorScheme.onSurface, // v589 (mockup aprovado) -- na cor do texto
-                            modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, bottom = 4.dp),
-                        )
                     }
                 } // fecha BoxWithConstraints. Nota histórica: este fechamento
                 // (que antes fechava a "Row externa" logo + cluster num único
@@ -1658,16 +1649,6 @@ fun HomeScreen(
                     // v396b (mockup aprovado) -- data+slogan, botões do setor e Alertas/Monitor/Avisos viraram
                     // blocos móveis (ver bloco("saudacao") etc. abaixo). Aqui ficam só os avisos de sincronização,
                     // e o ⠿ quando a data foi tirada do Início.
-                    if (data == null) {
-                    Text(
-                        "BRAgro — Conectando a força da nossa terra, carregando o Brasil no coração.",
-                        style = MaterialTheme.typography.titleSmall, // v274 (mockup v329) -- fonte menor
-                        fontStyle = FontStyle.Italic,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                    )
-                    }
                     // v453 (mockup v454 aprovado) -- faixa dos dados de exemplo.
                     if (home?.exemploAtivo == true) {
                         val ctxExemplo = androidx.compose.ui.platform.LocalContext.current
@@ -1739,13 +1720,13 @@ fun HomeScreen(
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Outlined.CloudSync, contentDescription = null, tint = BrOrange, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.CloudSync, contentDescription = null, tint = com.bragro.mobile.ui.domain.corAtencao(), modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 "$pending registro(s) aguardando conexão. Toque para ver.",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
-                                color = BrOrange,
+                                color = com.bragro.mobile.ui.domain.corAtencao(),
                             )
                         }
                         // Task #124 (conflito de sync) -- item(ns) da fila
@@ -1858,35 +1839,39 @@ fun HomeScreen(
             val canvas = if (data.hasWidget("inicio.canvas")) data.canvas else null
             if (data.hasWidget("inicio.filtros") || canvas != null) bloco("canvas") {
                 val fz = canvas?.fazendas.orEmpty()
+                val abertoFz = estaAberto("canvas")
+                val area = fz.sumOf { it.areaFiltroHa ?: it.areaHa }
+                fun filtrar() = viewModel.onFiltroGlobalChanged(logoScreenContext)
                 BlocoInicio(
-                    "Fazendas · Safras · Culturas", com.bragro.mobile.ui.theme.TracoCampo.MapPin, estaAberto("canvas"), { alternar("canvas") },
-                    fotos = fz.mapNotNull { f -> if (f.latitude != null && f.longitude != null) esriSatelliteUrl(f.latitude, f.longitude) else null },
-                    // v428 (mockup aprovado) -- aviso dos filtros no ⓘ.
-                    direita = { if (estaAberto("canvas") && data.hasWidget("inicio.filtros")) com.bragro.mobile.ui.theme.DicaInfo("Escolha Fazenda, Safra e Cultura para ver o detalhe de uma fazenda. Sem isso, a barra mostra o total do que está filtrado.") },
-                    resumo = { TextoResumo(resumoFazendas(fz)) },
+                    "Fazendas · Safras · Culturas", com.bragro.mobile.ui.theme.TracoCampo.MapIcon, abertoFz, { alternar("canvas") }, "campo",
+                    foto = fz.firstNotNullOfOrNull { f -> if (f.latitude != null && f.longitude != null) esriSatelliteUrl(f.latitude, f.longitude) else null },
+                    tituloFechado = "Fazendas",
+                    resumo = {
+                        NumeroInicio(java.text.NumberFormat.getNumberInstance(java.util.Locale("pt", "BR")).apply { maximumFractionDigits = 1 }.format(area) + " ha", 25f)
+                        val nomeFz = FarmSelection.selected.value
+                        TextoResumo(if (nomeFz != null) com.bragro.mobile.ui.domain.exibirTexto(nomeFz, true) else if (fz.size == 1) "1 fazenda" else "${fz.size} fazendas")
+                    },
                 ) {
-                    if (data.hasWidget("inicio.filtros")) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Box(Modifier.weight(1f)) { FarmSelectorButton(emBloco = true, onChanged = { viewModel.onFiltroGlobalChanged(logoScreenContext) }) }
-                        Box(Modifier.weight(1f)) { SafraSelectorButton(emBloco = true, onChanged = { viewModel.onFiltroGlobalChanged(logoScreenContext) }) }
-                        Box(Modifier.weight(1f)) { CulturaSelectorButton(emBloco = true, onChanged = { viewModel.onFiltroGlobalChanged(logoScreenContext) }) }
-                    }
-                    if (canvas != null) CanvasCirclesRow(
-                        fazendas = fz,
-                        selectedId = selecionadaFazendaId,
-                        onSelect = { id ->
-                            selecionadaFazendaId = id
-                            // v427 (mockup aprovado) -- tocar no círculo escolhe a fazenda no filtro.
-                            fz.find { it.id == id }?.let { f ->
-                                if (FarmSelection.selected.value != f.nome) {
-                                    FarmSelection.choose(logoScreenContext, f.nome)
-                                    viewModel.onFiltroGlobalChanged(logoScreenContext)
-                                }
-                            }
+                    FazendasCorpo(
+                        fz, FarmSelection.selected.value, data.areaTotalHa, maxOf(data.numeroFazendas, fz.size), SafraSelection.selected.value, CulturaSelection.selected.value,
+                        onEscolher = { nome ->
+                            FarmSelection.choose(logoScreenContext, nome)
+                            fz.find { it.nome == nome }?.let { selecionadaFazendaId = it.id }
+                            filtrar()
                         },
-                        safra = SafraSelection.selected.value,
-                        cultura = CulturaSelection.selected.value,
-                        onAbrirMapa = {}, // v292 (mockup v385) -- sem mapa dos talhões no Início (fica no cadastro de fazendas)
+                        onCultura = { cu, sa ->
+                            CulturaSelection.choose(logoScreenContext, cu)
+                            SafraSelection.choose(logoScreenContext, sa)
+                            filtrar()
+                        },
                     )
+                    // Safra e Cultura só aparecem quando há mais de uma para escolher.
+                    val temSafra = data.safrasDisponiveis.size > 1
+                    val temCultura = data.culturasDisponiveis.size > 1
+                    if (data.hasWidget("inicio.filtros") && (temSafra || temCultura)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        if (temSafra) Box(Modifier.weight(1f)) { SafraSelectorButton(emBloco = true, onChanged = { filtrar() }) }
+                        if (temCultura) Box(Modifier.weight(1f)) { CulturaSelectorButton(emBloco = true, onChanged = { filtrar() }) }
+                    }
                 }
             }
             val fazendaSelecionada = canvas?.fazendas.orEmpty().find { it.id == selecionadaFazendaId }
@@ -1916,16 +1901,19 @@ fun HomeScreen(
             }
             if (resumoCusto != null) {
                 bloco("custos") {
-                    BlocoInicio("Custos", com.bragro.mobile.ui.theme.TracoCampo.Wallet, estaAberto("custos"), { alternar("custos") }, resumo = {
-                        TextoResumo("Custo médio por hectare: " + (resumoCusto.custoHaMedio?.let { formatMoneyBrl(it) + "/ha" } ?: "—"))
-                        custosDe(resumoCusto).takeIf { it.isNotEmpty() }?.let { l -> BarraCores(l.map { it.valor }, Modifier.padding(top = 3.dp)) }
+                    val custos = custosDe(resumoCusto).map { it.categoria to it.valor }
+                    BlocoInicio("Custos", com.bragro.mobile.ui.theme.TracoCampo.Wallet, estaAberto("custos"), { alternar("custos") }, "custos", resumo = {
+                        NumeroInicio(formatMoneyBrl(custos.sumOf { it.second }), 21f)
+                        if (custos.isEmpty()) TextoResumo("Nada lançado") else MaiorParte(custos)
                     }) { CustosCorpo(resumoCusto) }
                 }
                 val vendas = vendasDe(resumoCusto)
                 if (vendas.isNotEmpty()) bloco("vendas") {
-                    BlocoInicio(if (vendas.any { it.grupo == "entrada" }) "Vendas e entradas" else "Vendas", com.bragro.mobile.ui.theme.TracoCampo.Handshake, estaAberto("vendas"), { alternar("vendas") }, resumo = {
-                        TextoResumo(vendas.joinToString(" · ") { com.bragro.mobile.ui.domain.exibirTexto(nomeDaVenda(it.categoria)) + " R$ " + valorCurto(it.valor) })
-                    }) { BlocosCategorias(vendas.map { nomeDaVenda(it.categoria) to it.valor }, bolinha = false) }
+                    val itens = vendas.map { nomeDaVenda(it.categoria) to it.valor }
+                    BlocoInicio(if (vendas.any { it.grupo == "entrada" }) "Vendas e entradas" else "Vendas", com.bragro.mobile.ui.theme.TracoCampo.Handshake, estaAberto("vendas"), { alternar("vendas") }, "vendas", resumo = {
+                        NumeroInicio(formatMoneyBrl(itens.sumOf { it.second }), 21f)
+                        MaiorParte(itens, ligacao = "·", cor = corBarraVendas())
+                    }) { VendasCorpo(itens) }
                 }
             }
             // Bloco "Estagio da safra + Sugestao" REMOVIDO da Início --
@@ -1961,23 +1949,23 @@ fun HomeScreen(
                 val visiveis = kpisLista.filter { it.first !in ocultos }
                 if (visiveis.isNotEmpty()) bloco("indicadores") {
                     IndicadoresRapidos(visiveis.map { (id, kpi) ->
-                        IndicadorRapido(NOME_CURTO_KPI[id] ?: com.bragro.mobile.ui.domain.exibirTexto(kpi.label), kpi.value, kpi.icon, DESTINO_KPI[id]?.let { alvo -> { onOpenDomain(alvo) } })
+                        IndicadorRapido(id, NOME_CURTO_KPI[id] ?: com.bragro.mobile.ui.domain.exibirTexto(kpi.label), kpi.value, ICONE_KPI[id] ?: kpi.icon, categoriaDoIndicador(id), DESTINO_KPI[id]?.let { alvo -> { onOpenDomain(alvo) } })
                     })
                 }
             }
             data.breakdowns?.financeiro?.let { b ->
                 if (data.hasWidget("inicio.breakdown.financeiro")) {
-                    bloco("breakdown-financeiro") { CategoryBreakdownCard("Financeiro", com.bragro.mobile.ui.theme.TracoCampo.Banknote, b, estaAberto("breakdown-financeiro")) { alternar("breakdown-financeiro") } }
+                    bloco("breakdown-financeiro") { CategoryBreakdownCard("Financeiro", com.bragro.mobile.ui.theme.TracoCampo.Banknote, b, estaAberto("breakdown-financeiro"), "financeiro") { alternar("breakdown-financeiro") } }
                 }
             }
             data.breakdowns?.estoque?.let { b ->
                 if (data.hasWidget("inicio.breakdown.estoque")) {
-                    bloco("breakdown-estoque") { CategoryBreakdownCard("Estoque", com.bragro.mobile.ui.theme.TracoCampo.Package, b, estaAberto("breakdown-estoque")) { alternar("breakdown-estoque") } }
+                    bloco("breakdown-estoque") { CategoryBreakdownCard("Estoque", com.bragro.mobile.ui.theme.TracoCampo.Package, b, estaAberto("breakdown-estoque"), "estoque") { alternar("breakdown-estoque") } }
                 }
             }
             data.breakdowns?.rh?.let { b ->
                 if (data.hasWidget("inicio.breakdown.rh")) {
-                    bloco("breakdown-rh") { CategoryBreakdownCard("RH", com.bragro.mobile.ui.theme.TracoCampo.Users, b, estaAberto("breakdown-rh")) { alternar("breakdown-rh") } }
+                    bloco("breakdown-rh") { CategoryBreakdownCard("RH", com.bragro.mobile.ui.theme.TracoCampo.Users, b, estaAberto("breakdown-rh"), "pessoas") { alternar("breakdown-rh") } }
                 }
             }
             // "breakdown-safra" REMOVIDO -- bug real reportado pelo usuário com
@@ -1993,7 +1981,7 @@ fun HomeScreen(
             // card saiu -- os outros 4 continuam normalmente.
             data.breakdowns?.frota?.let { b ->
                 if (data.hasWidget("inicio.breakdown.frota")) {
-                    bloco("breakdown-frota") { CategoryBreakdownCard("Frota", com.bragro.mobile.ui.theme.TracoCampo.Truck, b, estaAberto("breakdown-frota")) { alternar("breakdown-frota") } }
+                    bloco("breakdown-frota") { CategoryBreakdownCard("Frota", com.bragro.mobile.ui.theme.TracoCampo.Truck, b, estaAberto("breakdown-frota"), "frota") { alternar("breakdown-frota") } }
                 }
             }
             // Clima virou linha PRÓPRIA, sozinho -- bug real reportado pelo
@@ -2095,19 +2083,17 @@ fun HomeScreen(
                 weather?.livestock?.let { CotacoesPecuariaCard(it, estaAberto("cotacoespecuaria")) { alternar("cotacoespecuaria") } }
             }
             }
-            val chaves = blocos.map { it.first }.filter { it !in ocultos }
+            val chaves = blocos.map { it.first }.filter { it !in ocultos }.sortedBy { k -> ORDEM_MOSAICO.indexOf(k).let { if (it < 0) 99 else it } }
             // v396b -- bloco novo (sem lugar salvo) entra na posição natural, não no fim.
             val ordenadas = ordemInicio.map { if (it.startsWith("inicio.kpi.")) "indicadores" else it }.distinct().filter { it in chaves }.toMutableList().also { base ->
                 chaves.forEachIndexed { i, k -> if (k !in base) base.add(i.coerceAtMost(base.size), k) }
             }.toList()
-            fun idxLarg(k: String) = larguras[k] ?: if (k.startsWith("inicio.kpi.")) 1 else 0 // KPI começa em ½
-            val fracoes = listOf(1f, 0.5f, 1f / 3f, 0.25f, 2f / 3f) // inteira, ½, ⅓, ¼, ⅔
             fun salvarMapa(chave: String, m: Map<String, Int>) = prefsOrdem.edit().putString(chave, m.entries.joinToString(";") { "${it.key}:${it.value}" }).apply()
             // v399 (mockup aprovado) -- sem a barra de setas: tudo pelo dedo (segurar e arrastar move,
             // quadradinho verde muda largura/altura, ✕ tira, ✓ conclui e segurar o ✓ restaura).
             fun gravarOrdem(nova: List<String>) {
                 ordemInicio = nova
-                prefsOrdem.edit().putString("ordem", nova.joinToString(",")).apply()
+                prefsOrdem.edit().putString("ordem590", nova.joinToString(",")).apply()
             }
             fun soltar(k: String) {
                 val r = posicoes[k] ?: return
@@ -2122,7 +2108,7 @@ fun HomeScreen(
             }
             // v400 (mockup aprovado) -- largura (fração) e altura (dp) livres, espaço acima (dp) e
             // deslocamento lateral fino (dp).
-            fun fracDe(k: String) = largF[k] ?: fracoes[idxLarg(k).coerceIn(0, fracoes.lastIndex)]
+            fun fracDe(k: String) = if (estaAberto(k)) 1f else largF[k] ?: FRACAO_MOSAICO[k] ?: 1f // v590 -- fechado: peça do mosaico; aberto: a linha toda
             fun altDe(k: String): Float? = if (k !in BLOCOS_ALTURA_LIVRE) null /* v589 -- abre e fecha: altura do conteúdo */ else altDp[k] ?: when (alturas[k] ?: 0) { 1 -> 70f; 2 -> 110f; 3 -> 170f; 4 -> 260f; else -> null }
             fun espDe(k: String) = espAcima[k] ?: when (espacos[k] ?: 0) { 1 -> 8f; 2 -> 16f; 3 -> 32f; else -> 0f }
             fun ajustar(k: String, dw: Float, dh: Float) {
@@ -2159,13 +2145,14 @@ fun HomeScreen(
                     Column(Modifier.fillMaxWidth()) {
                     // v589 (regra geral) -- lado a lado: mesma largura e mesma altura.
                     val junto = linha.size > 1
-                    val cheia = linha.sumOf { fracDe(it).toDouble() }.toFloat()
+                    // v590 -- as peças da linha completam a largura, guardando a proporção de cada uma.
+                    val cheia = if (linha.any { it in largF && !estaAberto(it) }) 1f else linha.sumOf { fracDe(it).toDouble() }.toFloat()
                     Row(Modifier.fillMaxWidth().padding(top = espacoDp).then(if (junto) Modifier.height(IntrinsicSize.Min) else Modifier), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         var somaLinha = 0f
                         linha.forEach { k ->
                             val conteudo = blocos.first { it.first == k }.second
                             val sel = k in selecionados
-                            val fr = cheia / linha.size
+                            val fr = fracDe(k) / cheia
                             somaLinha += fr
                             val alturaDp = altDe(k)?.dp
                             Box(
@@ -2180,7 +2167,7 @@ fun HomeScreen(
                                     .then(if (alturaDp != null) Modifier.height(alturaDp) else if (junto) Modifier.fillMaxHeight() else Modifier),
                             ) {
                                 Box(if (alturaDp != null) Modifier.fillMaxSize().clip(MaterialTheme.shapes.medium).verticalScroll(rememberScrollState()) else if (junto) Modifier.fillMaxHeight() else Modifier) {
-                                    androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalPaletaInicio provides com.bragro.mobile.ui.theme.paletaInicio(), LocalEsticarBloco provides (junto && alturaDp == null)) { conteudo(escopo) }
+                                    androidx.compose.runtime.CompositionLocalProvider(LocalEsticarBloco provides (junto && alturaDp == null)) { conteudo(escopo) }
                                 }
                                 // v488 (lote14 #14) -- borda da seleção por cima do conteúdo, inteira nos 4 lados.
                                 if (sel) Box(Modifier.matchParentSize().border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium))
@@ -2206,7 +2193,7 @@ fun HomeScreen(
                                         onFim = {
                                             // v582 -- ao soltar, a largura encosta na medida mais próxima (¼, ⅓, ½, ⅔, toda).
                                             largF[k]?.let { v -> listOf(0.25f, 1f / 3f, 0.5f, 2f / 3f, 1f).minByOrNull { m -> kotlin.math.abs(m - v) }?.let { m -> largF = largF + (k to m) } }
-                                            salvarMapaF("largF", largF); salvarMapaF("altDp", altDp)
+                                            salvarMapaF("largF590", largF); salvarMapaF("altDp", altDp)
                                         },
                                     )
                                     // v582 -- esconder o bloco fica no painel do rodapé.
@@ -3335,10 +3322,25 @@ private fun valorCurtoBrl(v: Double): String {
     }
 }
 
+/** v590 (mockup aprovado) -- largura de cada peça fechada do mosaico. */
+private val FRACAO_MOSAICO = mapOf(
+    "canvas" to 0.57f, "clima" to 0.43f, "custos" to 0.47f, "vendas" to 0.53f,
+    "cotacoes" to 1f / 3f, "cotacoespecuaria" to 1f / 3f, "cambio" to 1f / 3f,
+    "breakdown-financeiro" to 0.5f, "breakdown-estoque" to 0.5f, "breakdown-rh" to 0.5f, "breakdown-frota" to 0.5f,
+)
+/** Ordem natural das peças. */
+private val ORDEM_MOSAICO = listOf("setor", "clima-aviso", "canvas", "clima", "indicadores", "custos", "vendas", "cotacoes", "cotacoespecuaria", "cambio", "dolar-ar", "mercado-ar", "breakdown-financeiro", "breakdown-estoque", "breakdown-rh", "breakdown-frota")
+
 /** v589 -- blocos que ainda aceitam altura escolhida (os outros abrem e fecham com a altura do conteúdo). */
 private val BLOCOS_ALTURA_LIVRE = setOf("setor", "clima-aviso", "dolar-ar", "mercado-ar")
 
 /** v589 (mockup aprovado) -- nomes curtos dentro de Indicadores Rápidos. */
+private val ICONE_KPI = mapOf(
+    "inicio.kpi.financeiro" to com.bragro.mobile.ui.theme.TracoCampo.Receipt,
+    "inicio.kpi.estoque.critico" to com.bragro.mobile.ui.theme.TracoCampo.Package,
+    "inicio.kpi.frota" to com.bragro.mobile.ui.theme.TracoCampo.Wrench,
+    "inicio.kpi.rh" to com.bragro.mobile.ui.theme.TracoCampo.Users,
+)
 private val NOME_CURTO_KPI = mapOf(
     "inicio.kpi.financeiro" to "Em aberto",
     "inicio.kpi.financeiro.vencendo" to "Vencendo",
@@ -3477,15 +3479,16 @@ private fun ClimaBloco(clima: com.bragro.mobile.data.model.WeatherData, aberto: 
     val br = Locale("pt", "BR")
     val agora = "${Math.round(clima.currentTempC)}°"
     val chuva = "${String.format(br, "%.1f", clima.todayPrecipMm)} mm"
-    BlocoInicio("Clima", Icons.Outlined.Cloud, aberto, onAlternar, direita = {
+    BlocoInicio("Clima", Icons.Outlined.WbSunny, aberto, onAlternar, "clima", direita = {
         clima.spray?.let { sp -> EtiquetaInicio(if (sp.favoravelAgora) "Pulverização favorável" else "Pulverização desfavorável", if (sp.favoravelAgora) Icons.Outlined.CheckCircle else Icons.Outlined.WarningAmber, atencao = !sp.favoravelAgora) }
     }, resumo = {
-        TextoResumo(listOfNotNull(listOfNotNull(agora, clima.condicao).joinToString(" "), chuva).joinToString(" · "))
+        NumeroInicio(agora, 42f)
+        TextoResumo(clima.condicao ?: "$chuva de chuva")
         clima.agro?.alertas?.firstOrNull()?.let { a -> Text("${a.titulo.lowercase(br)} até ${a.fim.substringAfter(' ', a.fim)}", color = corNumeroInicio(), fontSize = 13.sp, lineHeight = 17.sp) }
     }) {
         clima.agro?.alertas?.takeIf { it.isNotEmpty() }?.let { AlertaInmetAviso(it) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Text(agora, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+            NumeroInicio(agora, 42f)
             Text(listOfNotNull(clima.condicao, "${Math.round(clima.todayMaxC)}°/${Math.round(clima.todayMinC)}°").joinToString(" · "), fontSize = 14.sp, modifier = Modifier.weight(1f))
             Text(chuva, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
@@ -3828,12 +3831,12 @@ private fun CambioCard(fx: com.bragro.mobile.data.model.FxRatesData, aberto: Boo
         Triple("Euro:", fx.eurBrl?.let { formatMoneyBrl(it) } ?: "—", fx.eurVariacaoPct),
         Triple("Peso argentino", fx.arsBrl?.let { String.format(java.util.Locale("pt", "BR"), "R$ %.4f", it) } ?: "—", fx.arsVariacaoPct),
     )
-    BlocoInicio("Câmbio", com.bragro.mobile.ui.domain.IconeMoedas, aberto, onAlternar, direita = {
+    BlocoInicio("Câmbio", com.bragro.mobile.ui.theme.TracoCampo.Coins, aberto, onAlternar, "cambio", tituloFechado = itens.first().first.removeSuffix(":"), direita = {
         // v275 (mockup v330) -- "Conversor" vira ícone na linha do título.
         if (aberto) IconButton(onClick = { conversorAberto = !conversorAberto }, modifier = Modifier.size(28.dp)) {
             Icon(if (conversorAberto) Icons.Outlined.Close else Icons.Outlined.SwapHoriz, contentDescription = if (conversorAberto) "Fechar conversor" else "Conversor BRL / US\$ / ARS", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
         }
-    }, resumo = { ResumoCotacoes(itens.take(2).map { (n, v, p) -> Triple(n.removeSuffix(":"), v, p) }) }) {
+    }, resumo = { itens.first().let { (_, v, p) -> CotacaoFechada(v, p) } }) {
         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itens.forEach { (rotulo, valor, variacao) -> BlocoCotacao(rotulo.removeSuffix(":"), valor, variacao, Modifier.weight(1f).fillMaxHeight()) }
         }
@@ -4082,11 +4085,11 @@ private fun CotacoesCard(com: com.bragro.mobile.data.model.CommodityQuotesData, 
     var serieAberta by remember { mutableStateOf<String?>(null) }
     serieAberta?.let { inicial -> HistoricoCotacoesDialog(historico, suaMedia, inicial) { serieAberta = null } }
     // v286 (mockup v362 item 5) -- o histórico virou ícone ↺ no topo do bloco.
-    BlocoInicio("Cotações Grãos", IconesVazados.Trigo, aberto, onAlternar, direita = {
+    BlocoInicio("Cotações Grãos", IconesVazados.Trigo, aberto, onAlternar, "campo", tituloFechado = listOfNotNull(com.soja, com.milho, com.sorgo).firstOrNull()?.nome ?: "Grãos", direita = {
         if (aberto && historico != null) IconButton(onClick = { serieAberta = "soja" }, modifier = Modifier.size(28.dp)) {
             IconeNegrito(Icons.Outlined.History, contentDescription = "Ver histórico", tint = MaterialTheme.colorScheme.onSurface, size = 20.dp)
         }
-    }, resumo = { ResumoCotacoes(listOfNotNull(com.soja, com.milho, com.sorgo).map { Triple(it.nome, "R$ ${formatMoneyNumberOnly(it.valor)}", it.variacaoPct) }) }) {
+    }, resumo = { listOfNotNull(com.soja, com.milho, com.sorgo).firstOrNull()?.let { CotacaoFechada("R$ ${formatMoneyNumberOnly(it.valor)}", it.variacaoPct) } ?: TextoResumo("Sem cotação") }) {
         run {
             val itens = listOfNotNull(com.soja, com.milho, com.sorgo)
             // v85 -- chave de cada coluna para achar a "Sua média" do grão.
@@ -4200,9 +4203,9 @@ private fun CotacoesCard(com: com.bragro.mobile.data.model.CommodityQuotesData, 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CotacoesPecuariaCard(livestock: com.bragro.mobile.data.model.LivestockQuotesData, aberto: Boolean, onAlternar: () -> Unit) {
-    BlocoInicio("Cotações Pecuária", com.bragro.mobile.ui.domain.IconePecuaria, aberto, onAlternar, resumo = {
-        val l = listOfNotNull(livestock.boiGordo, livestock.bezerro)
-        if (l.isEmpty()) TextoResumo("Cotações indisponíveis no momento") else ResumoCotacoes(l.map { Triple(it.nome, "R$ ${formatMoneyNumberOnly(it.valor)}", it.variacaoPct) })
+    BlocoInicio("Cotações Pecuária", com.bragro.mobile.ui.domain.IconePecuaria, aberto, onAlternar, "estoque", tituloFechado = (livestock.boiGordo ?: livestock.bezerro)?.nome ?: "Pecuária", resumo = {
+        val q = livestock.boiGordo ?: livestock.bezerro
+        if (q == null) TextoResumo("Sem cotação agora") else CotacaoFechada("R$ ${formatMoneyNumberOnly(q.valor)}", q.variacaoPct)
     }) {
         run {
             val itens = listOfNotNull(livestock.boiGordo, livestock.bezerro, livestock.leite)

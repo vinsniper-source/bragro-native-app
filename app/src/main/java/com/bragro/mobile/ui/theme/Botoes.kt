@@ -27,14 +27,14 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 private fun BotaoRelevo(onClick: () -> Unit, modifier: Modifier, enabled: Boolean, principal: Boolean, corTexto: Color, contentPadding: PaddingValues, content: @Composable RowScope.() -> Unit) {
-    val forma = RoundedCornerShape(10.dp)
-    val (texto, fundo) = if (principal) corEscolhido() else MaterialTheme.colorScheme.onSurface to blocoCor()
+    val forma = RoundedCornerShape(15.dp)
+    val (texto, fundo) = if (principal) LetraAmarelo to AmareloAtencao else MaterialTheme.colorScheme.onSurface to cores().poco
     val cor = (if (corTexto == Color.Unspecified) texto else corTexto).let { if (enabled) it else it.copy(alpha = 0.5f) }
     CompositionLocalProvider(LocalContentColor provides cor) {
-        ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, color = cor)) {
+        ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, color = cor)) {
             Row(
                 modifier.then(haloBloco(forma, if (principal) 0 else -1)).clip(forma).background(fundo).clickable(enabled = enabled, onClick = onClick)
-                    .heightIn(min = 38.dp).padding(contentPadding),
+                    .heightIn(min = 48.dp).padding(contentPadding),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,

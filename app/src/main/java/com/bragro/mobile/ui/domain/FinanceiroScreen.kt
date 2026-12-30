@@ -4,6 +4,7 @@ import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -735,8 +736,7 @@ fun FinanceiroScreen(
                                 if (groupIndexes != null) {
                                     FinanceiroNfeGroupCard(
                                         groupRecords = groupIndexes.map { filtered[it] },
-                                        onEditRecord = onEditRecord,
-                                        onDeleteRequest = { idToDelete -> idToDelete?.let { viewModel.deleteRecord("financeiro", it) } },
+                                        onVer = { recordBeingViewed = it },
                                     )
                                     return@itemsIndexed
                                 }
@@ -748,7 +748,6 @@ fun FinanceiroScreen(
                                 // registros", em 2 colunas quando expandido.
                                 val allCols = cols.filter { it.key == "conciliar" || !record[it.key].isNullOrBlank() }
                                 val summaryCols = allCols.take(6)
-                                val hasMore = allCols.size > summaryCols.size
                                 // Nível de detalhe do card (resumo x completo) é
                                 // só o controle individual do próprio card agora --
                                 // sempre começa no resumo, independente do estado
@@ -760,7 +759,7 @@ fun FinanceiroScreen(
                                 // substituem o toque no bloco inteiro, mesmo
                                 // padrão aplicado no módulo genérico.
                                 Card(modifier = Modifier.fillMaxWidth()) {
-                                    Row(modifier = Modifier.fillMaxWidth()) {
+                                    Row(modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Abrir registro") { recordBeingViewed = recordId }) {
                                         Column(modifier = Modifier.weight(1f).padding(12.dp)) {
                                             if (expanded) {
                                                 CamposDuasColunas(
@@ -778,28 +777,6 @@ fun FinanceiroScreen(
                                                     modifier = Modifier.padding(top = 6.dp),
                                                 )
                                             }
-                                        }
-                                        Column(
-                                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
-                                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                                        ) {
-                                            // Setinha (expandir/recolher aqui no card) separada de Ver
-                                            // (diálogo de leitura completo) -- pedido do usuário, mesmo
-                                            // ajuste do módulo genérico (DomainListScreen.kt).
-                                            if (hasMore) {
-                                                com.bragro.mobile.ui.domain.CantoL(expanded, onClick = { cardOverrides[recordId ?: ""] = !expanded })
-                                            }
-                                            // "Ver" removido da vista de BLOCO -- pedido do usuário
-                                            // ("retire todos os icones ver dos blocos de todos os
-                                            // módulos do app native"), mesmo ajuste já feito no
-                                            // módulo genérico (DomainListScreen.kt): aqui tinha
-                                            // ficado órfão, único "Ver" de bloco restante no app
-                                            // (continua existindo na vista Tabela, ver RecordTable.kt,
-                                            // que o usuário pediu pra manter).
-                                            IconButton(onClick = { if (recordId != null) onEditRecord(recordId) }, modifier = Modifier.size(28.dp)) {
-                                                Icon(Icons.Outlined.Edit, contentDescription = "Editar registro", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
-                                            }
-                                            ExcluirInline(onConfirm = { recordId?.let { viewModel.deleteRecord("financeiro", it) } })
                                         }
                                     }
                                 }
@@ -820,8 +797,7 @@ fun FinanceiroScreen(
                                     if (pos == 0) SetaOrdem(dataDescFin) { dataDescFin = !dataDescFin }
                                     FinanceiroNfeGroupCard(
                                         groupRecords = idxs.map { filtered[it] },
-                                        onEditRecord = onEditRecord,
-                                        onDeleteRequest = { idToDelete -> idToDelete?.let { viewModel.deleteRecord("financeiro", it) } },
+                                        onVer = { recordBeingViewed = it },
                                     )
                                 }
                             }
@@ -911,12 +887,6 @@ fun FinanceiroScreen(
         AlertDialog(
             onDismissRequest = { recordBeingViewed = null },
             title = { TituloJanela(if (isQuickView) view.label else "Registros", onFechar = { recordBeingViewed = null }) {
-                    // v1.6.59 (site v302) -- Copiar para um novo lançamento, ✕ fechar.
-                    if (viewedRecord != null) IconButton(onClick = {
-                        CopiaParaNovo.guardar("financeiro", viewedRecord)
-                        recordBeingViewed = null
-                        onNewRecord()
-                    }) { IconeNegrito(Icons.Outlined.ContentCopy, contentDescription = "Copiar para um novo lançamento", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp) }
                 } },
             text = {
                 if (viewedRecord == null) {
@@ -939,7 +909,13 @@ fun FinanceiroScreen(
                     }
                 }
             },
-            confirmButton = {},
+            confirmButton = {
+                if (viewedRecord != null) BotoesRegistro(
+                    onEditar = { val id = recordBeingViewed; recordBeingViewed = null; id?.let { onEditRecord(it) } },
+                    onDuplicar = { CopiaParaNovo.guardar("financeiro", viewedRecord); recordBeingViewed = null; onNewRecord() },
+                    onExcluir = { recordPendingDelete = recordBeingViewed; recordBeingViewed = null },
+                )
+            },
         )
     }
 }
@@ -1000,8 +976,7 @@ private fun FinanceiroFieldLine(col: com.bragro.mobile.data.model.ColumnConfig, 
 @Composable
 private fun FinanceiroNfeGroupCard(
     groupRecords: List<Map<String, String?>>,
-    onEditRecord: (String) -> Unit,
-    onDeleteRequest: (String?) -> Unit,
+    onVer: (String) -> Unit,
 ) {
     val first = groupRecords.first()
     val totalBruto = groupRecords.sumOf { it["bruto"]?.toDoubleOrNull() ?: 0.0 }
@@ -1017,10 +992,8 @@ private fun FinanceiroNfeGroupCard(
             ), cor = { n, _ -> if (n == "Total") corStatus(0) else androidx.compose.ui.graphics.Color.Unspecified })
             groupRecords.forEach { rec ->
                 val recId = rec["id"]
-                BlocoInterno(espaco = 5.dp) {
-                    TituloBloco(rec["local"].takeUnless { it.isNullOrBlank() }?.let { exibirTexto(it, true) } ?: "—", tamanho = 13.5f) {
-                        EditarExcluir(onEditar = { if (recId != null) onEditRecord(recId) }, onExcluir = { onDeleteRequest(recId) })
-                    }
+                BlocoInterno(espaco = 5.dp, onClick = { if (recId != null) onVer(recId) }) {
+                    TituloBloco(rec["local"].takeUnless { it.isNullOrBlank() }?.let { exibirTexto(it, true) } ?: "—", tamanho = 13.5f)
                     GradeValores(listOfNotNull("Valor" to formatMoneyValue(rec["bruto"] ?: "0"), rec["itensNf"]?.takeIf { it.isNotBlank() }?.let { "Itens" to formatItensNf(it) }))
                 }
             }
@@ -1100,12 +1073,12 @@ private fun FinanceiroGestaoDropdownButton(view: FinanceiroView, onSelect: (Fina
             // containerColor em DropdownMenu (só chegou na 1.3.0) -- por
             // isso o fundo verde é aplicado envolvendo os itens num Column
             // próprio em vez de via parametro, que não existe nessa versão.
-            Column(modifier = Modifier.background(com.bragro.mobile.ui.theme.BrGreen)) {
+            Column(modifier = Modifier) {
                 FINANCEIRO_VIEW_GESTAO.forEach { v ->
                     DropdownMenuItem(
-                        text = { Text(com.bragro.mobile.ui.domain.exibirTexto(v.label), maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.White) },
-                        leadingIcon = { Icon(financeiroViewIcon(v), contentDescription = null, modifier = Modifier.size(18.dp), tint = Color.White) },
-                        modifier = if (v == view) Modifier.background(Color.Black.copy(alpha = 0.15f)) else Modifier,
+                        text = { Text(com.bragro.mobile.ui.domain.exibirTexto(v.label), maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface) },
+                        leadingIcon = { Icon(financeiroViewIcon(v), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface) },
+                        modifier = if (v == view) Modifier.background(com.bragro.mobile.ui.theme.cores().principal) else Modifier,
                         onClick = { onSelect(v); expanded = false },
                     )
                 }

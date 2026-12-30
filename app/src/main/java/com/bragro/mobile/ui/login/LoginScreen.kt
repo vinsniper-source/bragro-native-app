@@ -42,6 +42,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.outlined.BrightnessAuto
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bragro.mobile.BuildConfig
@@ -149,7 +158,8 @@ fun LoginScreen(onLoggedIn: () -> Unit, onCadastro: (destino: String, negar: () 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(PaddingValues(horizontal = 40.dp, vertical = 24.dp)), // v279 (mockup v338) -- margem dos formulários
+            .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            .padding(PaddingValues(horizontal = 20.dp, vertical = 24.dp)), // v279 (mockup v338) -- margem dos formulários
         verticalArrangement = Arrangement.Center,
         // Logo centralizada -- pedido do usuário ("centralise a logo"),
         // mesmo layout do login do site (login/page.tsx: "items-center
@@ -176,8 +186,18 @@ fun LoginScreen(onLoggedIn: () -> Unit, onCadastro: (destino: String, negar: () 
         // nada, só reposicionar.
         // v319/v317 (mockups aprovados, iguais ao site) -- login minimalista:
         // logo nova, sem o slogan e sem "Entre com sua conta".
-        MarcaBRAgro(modifier = Modifier.height(52.dp))
-        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 28.dp))
+        // v590 (mockup aprovado) -- o slogan fica só aqui, em cima da logo.
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 60.dp))
+        Text(
+            "Conectando a força da nossa terra, carregando o Brasil no coração.",
+            fontSize = 19.sp, lineHeight = 26.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 14.dp))
+        MarcaBRAgro(modifier = Modifier.height(66.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 22.dp))
+        // E-mail e senha num bloco só.
+        Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(com.bragro.mobile.ui.theme.cores().apoio).padding(14.dp)) {
 
         // v284b (mockup v356) -- igual à plataforma: ícone ✉ à esquerda do campo.
         androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -186,10 +206,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onCadastro: (destino: String, negar: () 
             value = email,
             onValueChange = { email = it },
             textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), // v582 -- preenchimento à direita, como na plataforma
-            // v584 (mockup aprovado, item 4) -- ícone à esquerda, texto à direita na mesma linha; o espaço do olho
-            // também existe aqui, para o e-mail e a senha terminarem na mesma coluna.
-            leadingIcon = { com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Email, contentDescription = "E-mail", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp) },
-            trailingIcon = { androidx.compose.foundation.layout.Spacer(Modifier.size(48.dp)) },
+            label = { Text("E-mail") },
             // autoCorrect = false -- pedido do usuário ("aplique isso também
             // nos campos" da tela de login): e-mail não deve sofrer
             // autocorreção do teclado (evita o teclado reinserir/alterar
@@ -214,7 +231,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onCadastro: (destino: String, negar: () 
             value = password,
             onValueChange = { password = it },
             textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), // v582 -- preenchimento à direita, como na plataforma
-            leadingIcon = { com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Lock, contentDescription = "Senha", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp) },
+            label = { Text("Senha") },
             visualTransformation = if (senhaVisivel) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             trailingIcon = { // v584 -- cadeado à esquerda, olho à direita
@@ -231,6 +248,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onCadastro: (destino: String, negar: () 
             singleLine = true,
             colors = appFieldColors(),
         )
+        }
         }
 
         // v72b -- verificação em 2 etapas.
@@ -297,24 +315,16 @@ fun LoginScreen(onLoggedIn: () -> Unit, onCadastro: (destino: String, negar: () 
                 else entrar()
             }
         }
-        // v281 (mockup v343) -- igual à plataforma: esqueci a senha e criar conta como
-        // ícones à esquerda; "Entrar" só o duplo chevron à direita.
-        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 12.dp))
-        androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { openInCustomTab(context, "${BuildConfig.API_BASE_URL}/esqueci-senha") }) {
-                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Key, contentDescription = "Esqueci a senha", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp)
-            }
-            IconButton(onClick = { openInCustomTab(context, "${BuildConfig.API_BASE_URL}/cadastro") }) {
-                com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.PersonAdd, contentDescription = "Criar conta", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp)
-            }
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            IconButton(onClick = { destino = ""; avisoCadastro = null; entrar() }, enabled = !loading) {
-                if (loading) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                else com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.KeyboardDoubleArrowRight, contentDescription = if (trocar != null) "Salvar e entrar" else "Entrar", tint = androidx.compose.material3.MaterialTheme.colorScheme.primary, size = 30.dp)
-            }
+        // v590 (mockup aprovado) -- botões grandes, com ícone e nome.
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 5.dp))
+        BotaoGrande(if (trocar != null) "Salvar e entrar" else "Entrar", Icons.AutoMirrored.Outlined.Login, Modifier.fillMaxWidth(), principal = true, carregando = loading) { destino = ""; avisoCadastro = null; entrar() }
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 5.dp))
+        androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BotaoGrande("Esqueci a senha", Icons.Outlined.Key, Modifier.weight(1f)) { openInCustomTab(context, "${BuildConfig.API_BASE_URL}/esqueci-senha") }
+            BotaoGrande("Criar conta", Icons.Outlined.PersonAdd, Modifier.weight(1f)) { openInCustomTab(context, "${BuildConfig.API_BASE_URL}/cadastro") }
         }
 
-        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 4.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 6.dp))
         Text(
             "Internet só no primeiro acesso.",
             style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
@@ -322,25 +332,21 @@ fun LoginScreen(onLoggedIn: () -> Unit, onCadastro: (destino: String, negar: () 
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    // País e idioma -- mesmo menu do login do site (CurrencyMenu), canto
-    // superior direito. Saiu de Configurações (pedido do usuário).
-    // v1.6.4 (mockup v105, item 2) -- + tema (Automático/Claro/Escuro), igual ao login do site.
+    // v590 (mockup aprovado) -- atalhos em blocos coloridos com o nome: Fazendas, Pecuária, moeda e tema.
     androidx.compose.foundation.layout.Row(
-        modifier = Modifier
-            .align(Alignment.TopEnd)
-            .padding(top = 8.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
     ) {
-        // v281 (mockup v343) -- Fazendas só com o ícone, na cor do texto: entra e abre o cadastro.
-        IconButton(onClick = { avisoCadastro = null; destino = "fazendas"; acionarFazendas++ }) {
-            com.bragro.mobile.ui.domain.IconeNegrito(Icons.Outlined.Grass, contentDescription = "Fazendas", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, size = 22.dp)
-        }
-        // v582 (mockup aprovado) -- Pecuária ao lado de Fazendas, igual à plataforma.
-        IconButton(onClick = { avisoCadastro = null; destino = "pecuaria"; acionarFazendas++ }) {
-            com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconePecuaria, contentDescription = "Pecuária", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, size = 22.dp)
-        }
+        // v281/v582 -- Fazendas e Pecuária: entram e abrem direto o cadastro.
+        AtalhoLogin(Icons.Outlined.Grass, "Fazendas", "campo") { avisoCadastro = null; destino = "fazendas"; acionarFazendas++ }
+        AtalhoLogin(com.bragro.mobile.ui.domain.IconePecuaria, "Pecuária", "pecuaria") { avisoCadastro = null; destino = "pecuaria"; acionarFazendas++ }
         LoginIdiomaMenu()
-        com.bragro.mobile.ui.theme.ThemeToggle()
+        val tema by com.bragro.mobile.ui.theme.ThemeController.mode.collectAsState()
+        AtalhoLogin(
+            when (tema) { com.bragro.mobile.data.ThemeMode.AUTO -> Icons.Outlined.BrightnessAuto; com.bragro.mobile.data.ThemeMode.LIGHT -> Icons.Outlined.LightMode; else -> Icons.Outlined.DarkMode },
+            when (tema) { com.bragro.mobile.data.ThemeMode.AUTO -> "Auto"; com.bragro.mobile.data.ThemeMode.LIGHT -> "Claro"; else -> "Escuro" }, "sistema", "Trocar tema",
+        ) { com.bragro.mobile.ui.theme.ThemeController.cycle(context) }
     }
     }
 }

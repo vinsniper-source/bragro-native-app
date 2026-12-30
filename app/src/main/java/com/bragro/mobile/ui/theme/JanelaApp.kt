@@ -23,6 +23,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
@@ -48,38 +51,43 @@ fun JanelaApp(
     tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
     properties: DialogProperties = DialogProperties(),
 ) {
-    Dialog(onDismissRequest = onDismissRequest, properties = properties) {
+    // v590 (mockup aprovado) -- a janela sobe de baixo, na largura toda; título na faixa da cor da categoria.
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(dismissOnBackPress = properties.dismissOnBackPress, dismissOnClickOutside = false, securePolicy = properties.securePolicy, usePlatformDefaultWidth = false),
+    ) {
         OcultarBarraNaJanela() // v580 -- a janela também esconde a barra do Android
-        Surface(
-            modifier = modifier.widthIn(min = 280.dp, max = 560.dp),
-            shape = shape,
-            color = containerColor,
-            tonalElevation = tonalElevation,
+        val c = cores()
+        val semToque = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        Box(
+            Modifier.fillMaxSize().clickable(interactionSource = semToque, indication = null) { if (properties.dismissOnClickOutside) onDismissRequest() },
+            contentAlignment = Alignment.BottomCenter,
         ) {
-            Column(Modifier.padding(18.dp)) {
-                if (icon != null) {
-                    CompositionLocalProvider(LocalContentColor provides iconContentColor) {
-                        Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp)) { icon() }
+            Surface(
+                modifier = modifier.widthIn(min = 280.dp, max = 640.dp).fillMaxWidth().padding(top = 28.dp)
+                    // toque dentro da janela não fecha
+                    .clickable(interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {},
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = containerColor,
+                tonalElevation = tonalElevation,
+            ) {
+                Column {
+                    if (title != null) Box(Modifier.fillMaxWidth().background(c.principal).padding(horizontal = 18.dp, vertical = 15.dp)) {
+                        NoBlocoPrincipal(c) { ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) { title() } }
                     }
-                }
-                if (title != null) {
-                    CompositionLocalProvider(LocalContentColor provides titleContentColor) {
-                        ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
-                            Box(Modifier.fillMaxWidth().padding(bottom = 12.dp)) { title() }
+                    Column(Modifier.weight(1f, fill = false).padding(start = 14.dp, end = 14.dp, top = 15.dp, bottom = 18.dp)) {
+                        if (icon != null) CompositionLocalProvider(LocalContentColor provides iconContentColor) {
+                            Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp)) { icon() }
+                        }
+                        if (text != null) CompositionLocalProvider(LocalContentColor provides textContentColor) {
+                            ProvideTextStyle(MaterialTheme.typography.bodyMedium) { Box(Modifier.fillMaxWidth().weight(1f, fill = false)) { text() } }
+                        }
+                        // Botões (quando ainda existem) à direita; vazio não ocupa espaço.
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                            if (dismissButton != null) dismissButton()
+                            confirmButton()
                         }
                     }
-                }
-                if (text != null) {
-                    CompositionLocalProvider(LocalContentColor provides textContentColor) {
-                        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-                            Box(Modifier.weight(1f, fill = false)) { text() }
-                        }
-                    }
-                }
-                // Botões (quando ainda existem) à direita; vazio não ocupa espaço.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                    if (dismissButton != null) dismissButton()
-                    confirmButton()
                 }
             }
         }

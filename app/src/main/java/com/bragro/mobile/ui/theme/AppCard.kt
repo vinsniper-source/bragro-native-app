@@ -95,49 +95,14 @@ private fun greenShadow(shape: Shape): Modifier {
  * finas que vão sumindo), então funciona em qualquer Android e nunca aparece por
  * baixo de um bloco translúcido. */
 @Composable
-fun haloBloco(shape: Shape, tom: Int = -1): Modifier {
-    // v492 (plataforma v548, mockup blocos3d aprovado) -- todos os blocos em RELEVO (3D): fio fino
-    // em volta, base mais escura embaixo (externo 4 dp, interno 3 dp) e uma sombra curta.
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val dentro = LocalInsideCard.current
-    val sombra = if (dark) Color.Black else Color(0xFF0F172A)
-    // v588 (mockup aprovado) -- blocos sem verde: borda e base cinza; aviso amarelo/laranja mantém a cor.
-    val ini = LocalPaletaInicio.current // v589 -- no Início o contorno e a base são verdes
-    val fio = if (tom >= 0) paletaTom(tom).borda else if (ini != null) ini.fio else if (dark) Color(0xFF262B33) else Color(0xFFE2E8F0)
-    val base = if (tom >= 0) paletaTom(tom).borda else if (ini != null) ini.base else if (dark) Color(0xFF2C333D) else Color(0xFFDCE3EC)
-    val baseDp = if (dentro) 2.dp else 3.dp
-    val passo = if (dark) 0.16f else 0.02f
-    return Modifier.drawBehind {
-        val bh = baseDp.toPx()
-        // sombra curta (anéis que vão sumindo, puxados para baixo)
-        for (i in 3 downTo 1) {
-            val d = i * 1.5f * density
-            translate(-d, -d + bh) {
-                val o = shape.createOutline(androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d), layoutDirection, this)
-                drawOutline(o, sombra.copy(alpha = passo))
-            }
-        }
-        // v493 (plataforma v551, regra geral) -- sombra curta também na borda de CIMA.
-        for (i in 2 downTo 1) {
-            val d = i * 1.1f * density
-            translate(-d * 0.5f, -d) {
-                val o = shape.createOutline(androidx.compose.ui.geometry.Size(size.width + d, size.height), layoutDirection, this)
-                drawOutline(o, sombra.copy(alpha = passo * 1.4f))
-            }
-        }
-        // base mais escura (aparece só embaixo, o fundo do bloco cobre o resto)
-        drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width, size.height + bh), layoutDirection, this), base)
-        // fio fino em volta (metade fica para fora do fundo do bloco = 1 dp visível)
-        drawOutline(shape.createOutline(size, layoutDirection, this), fio, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-    }
-}
+fun haloBloco(@Suppress("UNUSED_PARAMETER") shape: Shape, @Suppress("UNUSED_PARAMETER") tom: Int = -1): Modifier = Modifier // v590 (mockup aprovado) -- sem relevo: a cor separa os blocos
 
 /** v580 (mockup aprovado, tons da plataforma) -- botão/opção escolhida: verde claro OPACO, para a
  * base do relevo não aparecer por trás e escurecer o bloco. Retorna (texto, fundo). */
 @Composable
 fun corEscolhido(): Pair<Color, Color> {
     // v588 (mockup aprovado) -- bloco não tem mais fundo verde: a escolha aparece na letra e no contorno.
-    return paletaTom(0).texto to blocoCor()
+    return cores().let { it.texto to it.principal } // v590 -- escolhido = cor cheia da categoria
 }
 
 /** v580 -- tom do aviso (0 verde, 1 amarelo, 2 laranja) com fundo OPACO, para blocos em relevo. */
@@ -152,39 +117,13 @@ fun corTomOpaco(tom: Int): Pair<Color, Color> {
  * em cima e sombra curta. [foco] = contorno verde. Já inclui o fundo do campo. */
 @Composable
 fun campo3d(tomPedido: Int = -1, foco: Boolean = false, enabled: Boolean = true, shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(medidaCampo().canto)): Modifier {
+    // v590 (mockup aprovado) -- campo liso e arredondado; em edição fica amarelo; faltando, contorno laranja.
     val grupo = LocalTomCampo.current
     val tom = if (grupo >= 0 && tomPedido < 1) grupo else tomPedido
-    val cs = MaterialTheme.colorScheme
-    val dark = cs.background.luminance() < 0.5f
-    val (fio, base, topo, fundo) = when {
-        foco -> listOf(cs.primary, androidx.compose.ui.graphics.lerp(cs.primary, Color.Black, 0.25f), if (grupo >= 0) paletaTom(grupo).fundo else fundoCampo(true), if (grupo >= 0) paletaTom(grupo).fundo else fundoCampo(true))
-        // v587 (paleta aprovada) -- fundo liso e borda de 1 dp na cor do tom.
-        else -> paletaTom(tom).let { p -> listOf(p.borda, if (tom >= 0) p.borda else if (dark) Color(0xFF3A4657) else Color(0xFFCBD5E1), p.fundo, p.fundo) }
-    }
-    val sombra = if (dark) Color.Black.copy(alpha = 0.35f) else Color(0xFF142819).copy(alpha = 0.06f)
-    val a = if (enabled) 1f else 0.6f
-    val luz = Color.White.copy(alpha = if (dark) 0.09f else 0.9f) // v588 -- brilho fino em cima
+    val fundo = when { foco -> AmareloAtencao; tom == 0 -> corAutomatico().second; tom == 2 -> cores().poco; else -> paletaTom(tom).fundo }
     return Modifier
-        .drawBehind {
-            val bh = 3.dp.toPx()
-            for (i in 2 downTo 1) {
-                val d = i * 1.2f * density
-                translate(-d, -d + bh) {
-                    drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width + 2 * d, size.height + 2 * d), layoutDirection, this), sombra)
-                }
-            }
-            // v493 (plataforma v551) -- sombra também na borda de cima.
-            translate(0f, -1.2f * density) {
-                drawOutline(shape.createOutline(size, layoutDirection, this), sombra.copy(alpha = if (dark) 0.45f else 0.10f))
-            }
-            drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width, size.height + bh), layoutDirection, this), base.copy(alpha = a))
-        }
-        .border(1.dp, fio.copy(alpha = a), shape)
-        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(topo.copy(alpha = a), fundo.copy(alpha = a))), shape)
-        .drawBehind {
-            val y = 1.5.dp.toPx(); val m = 8.dp.toPx()
-            if (size.width > 2 * m) drawLine(luz, androidx.compose.ui.geometry.Offset(m, y), androidx.compose.ui.geometry.Offset(size.width - m, y), 1.dp.toPx())
-        }
+        .background(fundo.copy(alpha = fundo.alpha * (if (enabled) 1f else 0.6f)), shape)
+        .then(if (tom == 2 && !foco) Modifier.border(2.5.dp, MaterialTheme.colorScheme.error, shape) else Modifier)
 }
 
 /** Bloco/campo padrão do app (referência: card "Acesso automático via
@@ -223,9 +162,8 @@ val LocalNivelBloco = androidx.compose.runtime.compositionLocalOf { 0 }
 @Composable
 fun corDoNivel(nivel: Int): Color {
     LocalPaletaInicio.current?.let { return if (nivel == 0) it.fora else it.verde }
-    val bg = MaterialTheme.colorScheme.background
-    if (nivel % 2 == 0) return blocoCor()
-    return when (bg) { Color(0xFF000000) -> Color(0xFF12151A); Color(0xFFFFFFFF) -> Color(0xFFF8FAFC); else -> blocoCor() }
+    val c = cores()
+    return if (nivel % 2 == 0) c.apoio else c.poco
 }
 
 /** true dentro do bloco de itens / bloco de campos (v15): o bloco fica com
@@ -243,9 +181,7 @@ fun campoNoBlocoColor(): Color {
  * (0 verde, 1 amarelo, 2 laranja, outro = neutro) + fio na cor do tom. Retorna (fundo, fio). */
 @Composable
 fun blocoColorido(tom: Int): Pair<Color, Color> {
-    // v588 -- sem fundo verde nos blocos: o tom 0 (certo) fica neutro.
-    return if (tom == 0 || tom < 0) corDoNivel(maxOf(1, LocalNivelBloco.current)) to (if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF262B33) else Color(0xFFE2E8F0))
-    else paletaTom(tom).let { it.fundo to it.borda }
+    return if (tom <= 0) corDoNivel(maxOf(1, LocalNivelBloco.current)) to Color.Transparent else paletaTom(tom).let { it.fundo to it.borda }
 }
 
 /** Card de bloco com campos dentro (itens de Pedido/Cotação/Orçamento etc.). */
@@ -259,7 +195,7 @@ fun FormBlockCard(
 ) {
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = if (invertido) MaterialTheme.colorScheme.surface else campoNoBlocoColor()),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         // v468 (mockup v497, itens 2/3/5/12) -- mais recuo dentro dos blocos.
         content = { androidx.compose.runtime.CompositionLocalProvider(LocalBlocoItens provides invertido) { androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) { content() } } },
     )
@@ -268,7 +204,7 @@ fun FormBlockCard(
 @Composable
 fun Card(
     modifier: Modifier = Modifier,
-    shape: Shape = CardDefaults.shape,
+    shape: Shape = RoundedCornerShape(20.dp),
     colors: CardColors? = null,
     elevation: CardElevation = CardDefaults.cardElevation(),
     border: BorderStroke = thinGreenBorder(),
@@ -318,7 +254,7 @@ fun Card(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = CardDefaults.shape,
+    shape: Shape = RoundedCornerShape(20.dp),
     colors: CardColors? = null,
     elevation: CardElevation = CardDefaults.elevatedCardElevation(),
     border: BorderStroke = thinGreenBorder(),
@@ -546,11 +482,7 @@ fun appDatePickerColors() = androidx.compose.material3.DatePickerDefaults.colors
 @Composable
 fun blocoCor(): Color {
     LocalPaletaInicio.current?.let { return it.fora }
-    val bg = MaterialTheme.colorScheme.background
-    // v474 (mockup aprovado) -- mesmo tom de bloco da plataforma: escuro #161917, claro = fundo gelo.
-    // v491 (plataforma v536, Proposta A) -- no claro os blocos são BRANCOS sobre o fundo
-    // gelo (mesma tonalidade dos blocos de insight), separados por sombra suave.
-    return if (bg.luminance() < 0.5f) (if (bg == Color(0xFF000000)) Color(0xFF0B0D10) else MaterialTheme.colorScheme.surface) else if (bg == Color(0xFFFFFFFF)) Color.White else bg
+    return cores().apoio
 }
 
 /** v474 -- sombra dos blocos: suave no claro, nenhuma no escuro (o tom separa). */
@@ -576,16 +508,7 @@ fun blocoColorido3d(tom: Int, shape: Shape = RoundedCornerShape(9.dp)): Modifier
 /** v589 (mockup aprovado) -- cores dos blocos do Início: por fora o fundo da tela e o verde (quase branco no
  * claro, quase preto no escuro) só nos blocos internos -- ou no próprio bloco, quando ele está fechado. */
 data class PaletaInicio(val fora: Color, val verde: Color, val fio: Color, val base: Color, val numero: Color, val aviso: Color)
-private val INICIO_CLARO = PaletaInicio(Color(0xFFFFFFFF), Color(0xFFF8FDFA), Color(0xFFDDEEE3), Color(0xFFD0E6D8), Color(0xFFA35C00), Color(0xFFFFF1D6))
-private val INICIO_ESCURO = PaletaInicio(Color(0xFF000000), Color(0xFF020C06), Color(0xFF112B1B), Color(0xFF143120), Color(0xFFFFC94D), Color(0xFF3A2408))
 
 /** Preenchida só dentro dos blocos do Início. */
 val LocalPaletaInicio = androidx.compose.runtime.compositionLocalOf<PaletaInicio?> { null }
 
-/** Paleta do Início no tema atual (null no tema da Argentina, que tem as cores dela). */
-@Composable
-fun paletaInicio(): PaletaInicio? = when (MaterialTheme.colorScheme.background) {
-    Color(0xFF000000) -> INICIO_ESCURO
-    Color(0xFFFFFFFF) -> INICIO_CLARO
-    else -> null
-}

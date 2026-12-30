@@ -72,6 +72,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.layoutId
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -1096,7 +1097,7 @@ fun DomainFormScreen(
             val resumoKeys = listOf("custoHa", "status", "produtividadeScTon", "custoScTon")
             val ordemItem = listOf("categoria", "subcategoriaVariedade", "item", "unidade", "vazaoDose", "qtd", "unitario", "realizado", "emEstoque")
             val resumoCols = if (ehSafra) resumoKeys.mapNotNull { k -> camposForm.firstOrNull { it.key == k } } else emptyList()
-            val grupos = (SECOES_FORM.map { Triple(it.id, it.titulo, it.sub) } + Triple("outros", "Outros dados", ""))
+            val grupos = (SECOES_FORM.map { Triple(it.id, it.titulo, it.sub) } + Triple("outros", "Mais dados", ""))
                 .map { g ->
                     var cs = camposForm.filter { secaoDe(it) == g.first }
                     if (ehSafra) {
@@ -1165,6 +1166,7 @@ fun DomainFormScreen(
                 val camposDaSecao: @Composable () -> Unit = {
                 campos.forEach { col ->
                     if (!verMais && col.key in ocultosVerMais) return@forEach
+                    androidx.compose.runtime.key(col.key) { Column(Modifier.layoutId(if (campoLargo(col, viewModel.optionsFor(col, lookups).orEmpty().maxOfOrNull { it.label.length } ?: 0, domainId, recordId != null)) "largo" else "meio")) campo@{
                     if (col.computed) {
                         val optionLabels = col.lookupCategory?.let { cat -> lookups[cat]?.associate { it.value to it.label } } ?: emptyMap()
                         val temPrevia = previa.containsKey(col.key)
@@ -1172,13 +1174,13 @@ fun DomainFormScreen(
                         val dica = if (temPrevia) previaDicas[col.key] else null
                         ComputedFieldDisplay(col = if (ehSafra && col.key == "realizado") col.copy(label = "Total") else col, raw = raw, optionLabels = optionLabels, dica = dica)
                         androidx.compose.foundation.layout.Spacer(Modifier.padding(top = ESPACO_CAMPOS))
-                        return@forEach
+                        return@campo
                     }
                     // v481 (mockup aprovado) -- editar parcela do Financeiro: juros ou desconto com + | −.
                     if (recordId != null && domainId == "financeiro" && col.key == "ajuste") {
                         JurosParcelaEdicao(viewModel)
                         androidx.compose.foundation.layout.Spacer(Modifier.padding(top = ESPACO_CAMPOS))
-                        return@forEach
+                        return@campo
                     }
                     // v491 (plataforma v539) -- RH: dado protegido (oculto) = cadeado à esquerda e os
                     // pontinhos preenchendo pela direita; para ver, 🔑 na linha do título.
@@ -1194,7 +1196,7 @@ fun DomainFormScreen(
                             }
                         }
                         androidx.compose.foundation.layout.Spacer(Modifier.padding(top = ESPACO_CAMPOS))
-                        return@forEach
+                        return@campo
                     }
                     // v143 -- "nome ______" na mesma linha (checkbox fica como está).
                     if (col.type == "checkbox") {
@@ -1215,6 +1217,7 @@ fun DomainFormScreen(
                         MarcaLinha("Lançar juros em separado", viewModel.jurosSeparado, { viewModel.jurosSeparado = it }, Modifier.padding(bottom = ESPACO_CAMPOS)) // v585
                     }
                     // v410 -- o bloco "Lançar nota com itens e parcelas" foi para o fim do formulário.
+                    } }
                 }
                 }
                 // v289 (mockup v375) -- formulário de um item só (Contratos, Inventário,
@@ -1271,9 +1274,9 @@ fun DomainFormScreen(
                     }
                     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
                 } else {
-                    Column(Modifier.padding(horizontal = RECUO_CAMPOS)) {
-                        camposDaSecao()
-                    }
+                    // v590 (mockup aprovado) -- cada grupo num bloco com faixa de título e a conta dos campos.
+                    val nVis = campos.count { verMais || it.key !in ocultosVerMais }
+                    if (nVis > 0) BlocoSecao(g.second, if (nVis == 1) "1 campo" else "$nVis campos") { GradeCampos { camposDaSecao() } }
                 }
                 if (g.first == "itens" && multi != null) {
                     ItensExtrasSection(domainId, multi, cfg.columns, lookups, viewModel)
@@ -1290,6 +1293,8 @@ fun DomainFormScreen(
                     // v274 -- resumo geral sobe para antes do bloco Item.
                 }
             }
+            val obrig = camposForm.filter { it.required && !it.computed && it.type != "checkbox" }
+            ProgressoObrigatorios(obrig.count { !viewModel.fields[it.key].isNullOrBlank() }, obrig.size)
             gruposAjust.filter { !ehBloco(it.first.first) }.forEach { (g, campos) -> desenharGrupo(g, campos) }
             if (multi != null && !ehSafra) {
                     if (resumoGeral.isNotEmpty()) {
@@ -2026,6 +2031,62 @@ private fun SecaoFormHeader(titulo: String, sub: String, acoes: @Composable () -
     // Clima de hoje) no canto direito, acima do primeiro campo.
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
         acoes()
+    }
+}
+
+/** v590 -- campo que ocupa a linha toda: texto comprido, marcação, listas de nomes grandes e a baixa da parcela. */
+private fun campoLargo(c: ColumnConfig, maiorOpcao: Int, domainId: String, editando: Boolean): Boolean =
+    c.type == "textarea" || c.type == "checkbox" || maiorOpcao > 20 || c.label.length > 24 ||
+        Regex("^(descricao|nome|observ|endereco|email|chave)", RegexOption.IGNORE_CASE).containsMatchIn(c.key) ||
+        (editando && domainId == "financeiro" && (c.key == "ajuste" || c.key.startsWith("data", true)))
+
+/** v590 (mockup aprovado) -- campos dois a dois; em tela estreita ou letra grande, um por linha. */
+@Composable
+private fun GradeCampos(conteudo: @Composable () -> Unit) {
+    val umaColuna = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 340
+    androidx.compose.ui.layout.Layout(content = conteudo, modifier = Modifier.fillMaxWidth()) { medidos, c ->
+        val vao = 10.dp.roundToPx()
+        val meia = (c.maxWidth - vao) / 2
+        val largos = medidos.map { umaColuna || it.layoutId != "meio" }
+        val pecas = medidos.mapIndexed { i, m -> (if (largos[i]) c.maxWidth else meia).let { w -> m.measure(androidx.compose.ui.unit.Constraints(minWidth = w, maxWidth = w)) } }
+        val pos = ArrayList<androidx.compose.ui.unit.IntOffset>(pecas.size)
+        var y = 0; var alt = 0; var segunda = false
+        pecas.forEachIndexed { i, p ->
+            if (largos[i]) {
+                if (segunda) { y += alt; segunda = false }
+                pos += androidx.compose.ui.unit.IntOffset(0, y); y += p.height; alt = 0
+            } else if (segunda) {
+                pos += androidx.compose.ui.unit.IntOffset(meia + vao, y); y += maxOf(alt, p.height); alt = 0; segunda = false
+            } else { pos += androidx.compose.ui.unit.IntOffset(0, y); alt = p.height; segunda = true }
+        }
+        if (segunda) y += alt
+        layout(c.maxWidth, y) { pecas.forEachIndexed { i, p -> p.placeRelative(pos[i]) } }
+    }
+}
+
+/** v590 (mockup aprovado) -- bloco do formulário: faixa na cor da categoria e os campos embaixo. */
+@Composable
+internal fun BlocoSecao(titulo: String, direita: String, conteudo: @Composable () -> Unit) {
+    val c = com.bragro.mobile.ui.theme.cores()
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(20.dp)).background(c.apoio)) {
+        Row(Modifier.fillMaxWidth().background(c.principal).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(titulo, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = c.texto, modifier = Modifier.weight(1f))
+            Text(direita, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.texto)
+        }
+        Column(Modifier.fillMaxWidth().padding(start = 13.dp, end = 13.dp, top = 13.dp, bottom = 4.dp)) { conteudo() }
+    }
+}
+
+/** v590 -- "Campos obrigatórios · 2 de 5" com a barra. */
+@Composable
+internal fun ProgressoObrigatorios(feitos: Int, total: Int) {
+    if (total <= 0) return
+    val c = com.bragro.mobile.ui.theme.cores()
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(20.dp)).background(c.principal).padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row { Text("Campos obrigatórios", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = c.texto, modifier = Modifier.weight(1f)); Text("$feitos de $total", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = c.texto) }
+        Box(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(5.dp)).background(if (c.escuro) androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.62f))) {
+            Box(Modifier.fillMaxWidth(feitos.toFloat() / total).height(9.dp).clip(RoundedCornerShape(5.dp)).background(if (c.escuro) com.bragro.mobile.ui.theme.AmareloAtencao else androidx.compose.ui.graphics.Color(0xFFB97A00)))
+        }
     }
 }
 

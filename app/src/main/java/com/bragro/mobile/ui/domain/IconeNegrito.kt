@@ -1,5 +1,6 @@
 package com.bragro.mobile.ui.domain
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -345,15 +346,15 @@ fun ConfirmarJanela(
 ) {
     com.bragro.mobile.ui.theme.JanelaApp(
         onDismissRequest = onCancelar,
-        title = {
-            TituloJanela(titulo, onFechar = onCancelar, divisoria = true) {
-                androidx.compose.material3.IconButton(onClick = onConfirmar, enabled = enabled) {
-                    if (excluir) IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Delete, contentDescription = "Excluir", tint = corAtencao(), size = 22.dp)
-                    else IconeNegrito(androidx.compose.material.icons.Icons.Outlined.CheckCircle, contentDescription = "Confirmar", tint = androidx.compose.material3.MaterialTheme.colorScheme.primary, size = 22.dp)
-                }
+        title = { TituloJanela(titulo, onFechar = onCancelar) },
+        text = { if (texto != null) androidx.compose.material3.Text(texto) },
+        // v590 (mockup aprovado) -- botões grandes, com o nome da ação.
+        confirmButton = {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                com.bragro.mobile.ui.login.BotaoGrande("Cancelar", null, Modifier.weight(1f), fundo = com.bragro.mobile.ui.theme.cores().principal, cor = com.bragro.mobile.ui.theme.cores().texto, onClick = onCancelar)
+                if (excluir) com.bragro.mobile.ui.login.BotaoGrande("Excluir", androidx.compose.material.icons.Icons.Outlined.Delete, Modifier.weight(1f), enabled = enabled, fundo = com.bragro.mobile.ui.theme.LaranjaExcluir, cor = com.bragro.mobile.ui.theme.LetraLaranja, onClick = onConfirmar)
+                else com.bragro.mobile.ui.login.BotaoGrande("Confirmar", androidx.compose.material.icons.Icons.Outlined.CheckCircle, Modifier.weight(1f), enabled = enabled, principal = true, onClick = onConfirmar)
             }
         },
-        text = { if (texto != null) androidx.compose.material3.Text(texto) },
-        confirmButton = {},
     )
 }

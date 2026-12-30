@@ -97,24 +97,23 @@ val BrBlueTertiaryDark = Color(0xFFE5A35A) // v491 -- laranja no lugar do azul
 /** v587 (paleta aprovada) -- fundo, borda e texto de cada tom, no claro e no escuro.
  * -1 = campo normal; 0 = verde (certo); 1 = amarelo (atenção); 2 = laranja (alerta); 3 = azul (Telegram). */
 data class TomPaleta(val fundo: Color, val borda: Color, val texto: Color)
+// v590 (mockup aprovado) -- "texto" é a cor do status em cima dos blocos; "fundo" pinta a célula inteira.
 private val TONS_CLARO = mapOf(
-    -1 to TomPaleta(Color(0xFFF1F5F9), Color(0xFFE2E8F0), Color(0xFF1E293B)),
-    0 to TomPaleta(Color(0xFFF0FDF4), Color(0xFFBBF7D0), Color(0xFF166534)),
-    1 to TomPaleta(Color(0xFFFEFCE8), Color(0xFFFEF08A), Color(0xFF854D0E)),
-    2 to TomPaleta(Color(0xFFFFF7ED), Color(0xFFFED7AA), Color(0xFF9A3412)),
-    3 to TomPaleta(Color(0xFFEFF6FF), Color(0xFFBFDBFE), Color(0xFF1E40AF)),
+    0 to TomPaleta(Color(0xFFCDEED5), Color.Transparent, Color(0xFF14602A)),
+    1 to TomPaleta(Color(0xFFFFE6A3), Color.Transparent, Color(0xFF7A4E00)),
+    2 to TomPaleta(Color(0xFFFFDCC2), Color.Transparent, Color(0xFF8F3F05)),
+    3 to TomPaleta(Color(0xFFC6DCF7), Color.Transparent, Color(0xFF17406F)),
 )
 private val TONS_ESCURO = mapOf(
-    -1 to TomPaleta(Color(0xFF10151D), Color(0xFF2A3340), Color(0xFFF1F5F9)) /* v588 -- cinza bem mais escuro */,
-    0 to TomPaleta(Color(0xFF052E16), Color(0xFF166534), Color(0xFF4ADE80)),
-    1 to TomPaleta(Color(0xFF422006), Color(0xFF854D0E), Color(0xFFFACC15)),
-    2 to TomPaleta(Color(0xFF431407), Color(0xFF9A3412), Color(0xFFFB923C)),
-    3 to TomPaleta(Color(0xFF172554), Color(0xFF1E40AF), Color(0xFF93C5FD)),
+    0 to TomPaleta(Color(0xFF0F4A25), Color.Transparent, Color(0xFF8CF5AC)),
+    1 to TomPaleta(Color(0xFF4A3706), Color.Transparent, Color(0xFFFFC94D)),
+    2 to TomPaleta(Color(0xFF4F2708), Color.Transparent, Color(0xFFFF9F55)),
+    3 to TomPaleta(Color(0xFF173A61), Color.Transparent, Color(0xFFBBD7F7)),
 )
 @Composable
 fun paletaTom(tom: Int): TomPaleta {
     val mapa = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) TONS_ESCURO else TONS_CLARO
-    return mapa[tom] ?: mapa.getValue(-1)
+    return mapa[tom] ?: TomPaleta(cores().poco, Color.Transparent, MaterialTheme.colorScheme.onSurface)
 }
 
 private val LightColors = lightColorScheme(
@@ -395,8 +394,6 @@ fun BRAgroTheme(content: @Composable () -> Unit) {
     val ar = com.bragro.mobile.ui.i18n.Idioma.argentina
     val colors = when {
         campo -> ModoCampo.cores
-        ar && dark -> ArDarkColors
-        ar -> ArLightColors
         dark -> DarkColors
         else -> LightColors
     }
@@ -416,8 +413,8 @@ fun BRAgroTheme(content: @Composable () -> Unit) {
                     androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
                         d.density * ModoCampo.ESCALA_TOQUE, d.fontScale * ModoCampo.ESCALA_LETRA,
                     ),
-                ) { content() }
-            } else content()
+                ) { TemaCategoria("campo") { content() } }
+            } else TemaCategoria("campo") { content() }
             // v452 (mockup aprovado, C) -- tela de teste encerrado por cima de tudo.
             TesteEncerradoTela()
             // v452 (mockups v449/v453 aprovados) -- versão exigida pelo servidor.

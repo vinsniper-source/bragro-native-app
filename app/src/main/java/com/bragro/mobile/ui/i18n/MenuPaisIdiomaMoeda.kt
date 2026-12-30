@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.ui.unit.sp
 
 /**
@@ -40,63 +42,48 @@ fun MenuPaisIdiomaMoeda(modifier: Modifier = Modifier) {
     var aberto by remember { mutableStateOf(false) }
     val idioma = Idioma
     val moeda = MoedaApp
-    Box(modifier) {
-        // v1.6.17 (mockup v120) -- ícone e sigla em preto (claro) / branco (escuro).
-        TextButton(onClick = { aberto = true }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground)) {
-            com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconeMoedas, contentDescription = "País, idioma e moeda", tint = androidx.compose.material3.LocalContentColor.current, size = 18.dp) // v284 negrito
-            androidx.compose.material3.Text(moeda.sigla, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
-        }
-        com.bragro.mobile.ui.theme.MenuSuspenso(expanded = aberto, onDismissRequest = { aberto = false }) {
-            @Composable
-            fun titulo(t: String) = androidx.compose.material3.Text(t, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-            titulo("País")
-            listOf("BR" to "Brasil (pt-BR · R$)", "AR" to "Argentina (es · ARS)").forEach { (cod, nome) ->
-                DropdownMenuItem(text = { androidx.compose.material3.Text(nome + if (idioma.pais == cod) " ✓" else "") }, onClick = { if (idioma.pais != cod) idioma.definirPais(ctx, cod); aberto = false })
-            }
-            HorizontalDivider()
-            titulo("Idioma")
-            listOf("pt" to "Português (Brasil)", "es" to "Español").forEach { (cod, nome) ->
-                DropdownMenuItem(text = { androidx.compose.material3.Text(nome + if (idioma.codigo == cod) " ✓" else "") }, onClick = { if (idioma.codigo != cod) idioma.definir(ctx, cod); aberto = false })
-            }
-            HorizontalDivider()
-            titulo(if (idioma.espanhol) "Mostrar valores en" else "Exibir valores em")
-            listOf("BRL" to "Real (R$)", "USD" to "Dólar (U\$D)", "ARS" to "Peso argentino (ARS)").forEach { (cod, nome) ->
-                DropdownMenuItem(text = { androidx.compose.material3.Text(nome + if (moeda.codigo == cod) " ✓" else "") }, onClick = { moeda.definir(ctx, cod); aberto = false })
-            }
-            HorizontalDivider()
-            titulo("⇄ Conversor")
-            var valor by remember { mutableStateOf("1000") }
-            var de by remember { mutableStateOf("BRL") }
-            Column(Modifier.padding(horizontal = 16.dp).width(240.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // v590 (mockup aprovado) -- vira janela, com botões grandes e o conversor embaixo.
+    Box(modifier) { com.bragro.mobile.ui.login.AtalhoLogin(com.bragro.mobile.ui.domain.IconeMoedas, moeda.sigla, "financeiro", "País, idioma e moeda") { aberto = true } }
+    if (aberto) com.bragro.mobile.ui.theme.TemaCategoria("financeiro") {
+        com.bragro.mobile.ui.theme.JanelaApp(
+            onDismissRequest = { aberto = false },
+            confirmButton = {},
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.domain.IconeMoedas, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
+                    Text("País, idioma e moeda", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Fechar", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp, modifier = Modifier.clickable { aberto = false })
+                }
+            },
+            text = {
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    @Composable
+                    fun titulo(t: String) = Text(t, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    @Composable
+                    fun opcoes(itens: List<Pair<String, String>>, atual: String, escolher: (String) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        itens.forEach { (cod, nome) -> com.bragro.mobile.ui.login.BotaoEscolha(nome, atual == cod, Modifier.weight(1f)) { if (atual != cod) escolher(cod) } }
+                    }
+                    titulo("País")
+                    opcoes(listOf("BR" to "Brasil", "AR" to "Argentina"), idioma.pais) { idioma.definirPais(ctx, it) }
+                    titulo("Idioma")
+                    opcoes(listOf("pt" to "Português (Brasil)", "es" to "Español"), idioma.codigo) { idioma.definir(ctx, it) }
+                    titulo(if (idioma.espanhol) "Mostrar valores en" else "Exibir valores em")
+                    opcoes(listOf("BRL" to "Real (R$)", "USD" to "Dólar (U\$D)", "ARS" to "Peso (ARS)"), moeda.codigo) { moeda.definir(ctx, it) }
+                    titulo("Conversor")
+                    var valor by remember { mutableStateOf("1000") }
+                    var de by remember { mutableStateOf("BRL") }
                     OutlinedTextField(
                         label = { Text("Valor") },
                         value = valor, onValueChange = { valor = it }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f),
-                        textStyle = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.fillMaxWidth(),
                     )
-                    listOf("BRL", "USD", "ARS").forEach { c ->
-                        androidx.compose.material3.Text(
-                            if (c == "USD") "U\$D" else c,
-                            fontWeight = if (de == c) FontWeight.ExtraBold else FontWeight.Normal,
-                            color = if (de == c) com.bragro.mobile.ui.theme.VerdeBarra else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            modifier = Modifier.clickable { de = c }.padding(4.dp),
-                        )
-                    }
+                    opcoes(listOf("BRL" to "BRL", "USD" to "U\$D", "ARS" to "ARS"), de) { de = it }
+                    val n = valor.replace(".", "").replace(",", ".").toDoubleOrNull()
+                    com.bragro.mobile.ui.domain.GradeValores(listOf("BRL", "USD", "ARS").filter { it != de }.map { c -> (if (c == "USD") "U\$D" else c) to (n?.let { moeda.converter(it, de, c) }?.let { moeda.comCodigo(it, c) } ?: "—") })
+                    if (moeda.usdBrl == null) Text("Cotação disponível depois de abrir o Início.", fontSize = 13.sp)
                 }
-                val n = valor.replace(".", "").replace(",", ".").toDoubleOrNull()
-                listOf("BRL", "USD", "ARS").filter { it != de }.forEach { c ->
-                    Row(Modifier.fillMaxWidth()) {
-                        androidx.compose.material3.Text(if (c == "USD") "U\$D" else c, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                        val r = n?.let { moeda.converter(it, de, c) }
-                        androidx.compose.material3.Text(r?.let { moeda.comCodigo(it, c) } ?: "—", fontWeight = FontWeight.Bold)
-                    }
-                }
-                if (moeda.usdBrl == null) androidx.compose.material3.Text("Cotação disponível depois de abrir o Início.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+            },
+        )
     }
 }
-

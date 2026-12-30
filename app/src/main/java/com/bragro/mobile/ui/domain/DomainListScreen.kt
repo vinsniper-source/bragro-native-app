@@ -875,11 +875,9 @@ fun DomainListScreen(
                 record = record,
                 colunas = cfg.columns.filter { !it.hideInTable && visibleKeys.contains(it.key) && !record[it.key].isNullOrBlank() },
                 interno = interno,
-                aberto = cardOverrides[recordId ?: ""] ?: false,
-                onAbrir = { cardOverrides[recordId ?: ""] = !(cardOverrides[recordId ?: ""] ?: false) },
+                aberto = false,
+                onAbrir = { recordBeingViewed = recordId }, // v590 -- toque abre a janela do registro
                 editado = auditInfo[recordId]?.let { formatAuditEntry(it) },
-                onEditar = { if (recordId != null) onEditRecord(recordId) },
-                onExcluir = { recordId?.let { viewModel.deleteRecord(domainId, it) } },
             ) {
                 if (domainId == "nfse" && record["status"] != "EMITIDA" && recordId != null) {
                     IconButton(onClick = { viewModel.emitirNfse(recordId) }, enabled = nfseBusyId == null, modifier = Modifier.size(30.dp)) {
@@ -1841,7 +1839,8 @@ fun DomainListScreen(
         AlertDialog(
             onDismissRequest = { recordBeingViewed = null },
             // v580 (mockup aprovado, telas 10 e 53) -- só os ícones, alinhados e do mesmo tamanho; contador = número verde sem fundo.
-            title = {
+            title = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (viewedRecord != null) Text(tituloDoRegistro(domainId, viewedRecord).first, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     val corIc = MaterialTheme.colorScheme.onSurface
                     @Composable
@@ -1869,16 +1868,9 @@ fun DomainListScreen(
                         icone(com.bragro.mobile.ui.domain.IconesVazados.Print, "Imprimir") { com.bragro.mobile.ui.print.HtmlPrinter.printHtml(context, nomeFicha, fichaRhHtml(viewedRecord, colsFicha), landscape = true) }
                         icone(com.bragro.mobile.ui.domain.IconesVazados.PictureAsPdf, "PDF") { com.bragro.mobile.ui.print.HtmlPrinter.printHtmlComoPdf(context, nomeFicha, fichaRhHtml(viewedRecord, colsFicha), landscape = true) }
                     }
-                    if (viewedRecord != null) icone(Icons.Outlined.Edit, "Editar") { val id = recordBeingViewed; recordBeingViewed = null; id?.let { onEditRecord(it) } }
-                    // v1.6.59 (site v302) -- copiar este registro para um novo lançamento.
-                    if (viewedRecord != null) icone(Icons.Outlined.ContentCopy, "Copiar para um novo lançamento") {
-                        CopiaParaNovo.guardar(domainId, viewedRecord)
-                        recordBeingViewed = null
-                        onNewRecord()
-                    }
                     icone(Icons.Outlined.Close, "Fechar") { recordBeingViewed = null }
                 }
-            },
+            } },
             text = {
                 if (viewedRecord == null || viewedConfig == null) {
                     Text("Registro não encontrado.")
@@ -1968,7 +1960,13 @@ fun DomainListScreen(
                     }
                 }
             },
-            confirmButton = {},
+            confirmButton = {
+                if (viewedRecord != null) BotoesRegistro(
+                    onEditar = { val id = recordBeingViewed; recordBeingViewed = null; id?.let { onEditRecord(it) } },
+                    onDuplicar = { CopiaParaNovo.guardar(domainId, viewedRecord); recordBeingViewed = null; onNewRecord() },
+                    onExcluir = { recordPendingDelete = recordBeingViewed; recordBeingViewed = null },
+                )
+            },
         )
     }
 
@@ -2343,7 +2341,7 @@ private fun ClimaForecastCard(weather: WeatherResponse?, showHeader: Boolean = t
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.WbSunny, contentDescription = null, tint = BrYellow, modifier = Modifier.padding(end = 8.dp))
+                    Icon(Icons.Outlined.WbSunny, contentDescription = null, tint = corStatus(1), modifier = Modifier.padding(end = 8.dp))
                     Text(
                         "Clima — $CLIMA_REGIAO_PADRAO",
                         style = MaterialTheme.typography.titleMedium,
@@ -2912,10 +2910,7 @@ private fun StatusPalavra(texto: String, ocupado: Int = 0) {
     val limpo = exibirTexto(texto.replace(Regex("[⚠\uFE0F]"), "").trim()).let { if (it.equals("Prox venc", ignoreCase = true)) "Vence em breve" else it }
     if (limpo.isBlank() || limpo == "—" || ocupado + limpo.length > 28) { StatusSoIcone(texto); return }
     val tom = when (statusTone(texto)) { Tone.GOOD -> 0; Tone.WARN -> 1; Tone.BAD -> 2; null -> 3 }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        IconeStatus(tom, size = 17.dp, descricao = limpo)
-        Text(limpo, fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = corStatus(tom), maxLines = if (ocupado > 0) 1 else 2, softWrap = ocupado == 0)
-    }
+    Etiqueta(limpo, tom) // v590 -- etiqueta cheia
 }
 
 @Composable
@@ -2925,8 +2920,8 @@ private fun StatusSoIcone(texto: String) {
     com.bragro.mobile.ui.theme.IconeBalao(limpo) { IconeStatus(tom, size = 18.dp, descricao = limpo) }
 }
 
-/** v580 (mockup aprovado, telas 14, 18, 46, 48 e 50) -- lançamento: título, situação em ícone, lápis e lixeira na
- * mesma linha; campos em duas colunas; tocar no bloco mostra/esconde o resto. Um contorno só. */
+/** v580 (mockup aprovado, telas 14, 18, 46, 48 e 50) -- lançamento: título, situação e campos em duas colunas. v590 -- tocar
+ * abre a janela do registro, onde ficam Editar, Duplicar e Excluir. */
 @Composable
 private fun CartaoRegistro(
     domainId: String,
@@ -2936,15 +2931,15 @@ private fun CartaoRegistro(
     aberto: Boolean,
     onAbrir: () -> Unit,
     editado: String?,
-    onEditar: () -> Unit,
-    onExcluir: () -> Unit,
     extras: @Composable () -> Unit = {},
 ) {
     val (titulo, usados) = remember(record, domainId) { tituloDoRegistro(domainId, record) }
     val planejamento = domainId == "planejamentosafra"
     val colStatus = colunas.firstOrNull { it.key == "status" }
-    val campos = colunas.filter { it.key !in usados && it !== colStatus && !(planejamento && it.key in setOf("variacaoCusto", "statusOrcamento")) }
-    val temMais = campos.size > 4 || (planejamento && colunas.any { it.key == "statusOrcamento" })
+    val chaveMedida = if (interno) null else medidaDoModulo(domainId, colunas)?.key?.takeIf { it !in usados && painelNum(record[it]) != 0.0 }
+    val campos = colunas.filter { it.key != chaveMedida && it.key !in usados && it !== colStatus && !(planejamento && it.key in setOf("variacaoCusto", "statusOrcamento")) }
+    // v590 (mockup aprovado) -- o valor principal desce para a faixa colorida.
+    val medida = if (interno) null else medidaDoModulo(domainId, colunas)?.takeIf { it.key !in usados && painelNum(record[it.key]) != 0.0 }
     val mostrar = if (aberto) campos else campos.take(4)
     val barras = mostrar.filter { domainProgressCellInfo(domainId, it.key, record) != null }
     val longos = mostrar.filter { it !in barras && (it.type == "textarea" || record[it.key].orEmpty().length > 26) }
@@ -2958,7 +2953,6 @@ private fun CartaoRegistro(
                 if (colStatus == null) situacaoSemStatus(domainId, record)?.takeIf { titulo.length + it.first.length < 30 }?.let { (t, tom) ->
                     if (tom == 3) SeloIcone(t, "neutro") else SituacaoTexto(t, tom, if (tom == 0) Icons.Outlined.CheckCircle else if (tom == 1) Icons.Outlined.Schedule else Icons.Outlined.WarningAmber)
                 }
-                EditarExcluir(onEditar = onEditar, onExcluir = onExcluir)
             }
         }
         // v586 (mockup aprovado, item 1, regra geral) -- cada dado no seu bloco, também dentro de outro bloco.
@@ -2984,9 +2978,10 @@ private fun CartaoRegistro(
         }
         if (aberto && editado != null) Text(editado, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (interno) BlocoInterno(onClick = if (temMais) onAbrir else null, conteudo = corpo)
+    if (interno) BlocoInterno(onClick = onAbrir, conteudo = corpo)
     else Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().then(if (temMais) Modifier.clickable { onAbrir() } else Modifier).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = corpo)
+        Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Abrir registro") { onAbrir() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = corpo)
+        if (medida != null) FaixaValor(medida.label.replace(Regex("\\s*\\(R\\$\\)"), ""), displayValueFor(medida.key, record[medida.key].orEmpty(), medida.type).let { if (medida.money) formatMoneyValue(record[medida.key].orEmpty()) else it }, atencao = colStatus != null && statusPendente(record["status"]), onClick = onAbrir)
     }
 }
 

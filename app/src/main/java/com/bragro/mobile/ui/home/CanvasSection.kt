@@ -31,6 +31,9 @@ import androidx.compose.material.icons.outlined.Grass
 import androidx.compose.material3.CardDefaults
 import com.bragro.mobile.ui.theme.IconeForte as Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.outlined.Close
 import com.bragro.mobile.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -206,321 +209,6 @@ private fun labelFiltro(safra: String?, cultura: String?): String = when {
  * melhor que quebrar linha (círculos ficariam pequenos demais). Tocar num
  * círculo seleciona a fazenda (mesmo clique do site, abre o card de detalhe
  * logo abaixo). */
-/** v290 (mockup v379) -- dentro do bloco único da Início (filtros + canvas + custos) os cartões perdem a borda própria. */
-val LocalCanvasSemBorda = androidx.compose.runtime.compositionLocalOf { false }
-
-@Composable
-fun CanvasCirclesRow(
-    fazendas: List<CanvasFazendaCardData>,
-    selectedId: String?,
-    onSelect: (String) -> Unit,
-    safra: String? = null,
-    cultura: String? = null,
-    // v1.6.5 (mockup v106c, item 9) -- o círculo abre o mapa de Talhões e Mapas (não mais o Google Earth).
-    onAbrirMapa: () -> Unit = {},
-) {
-    val filtroLabel = labelFiltro(safra, cultura)
-    val context = LocalContext.current
-    fun openUrl(url: String) {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    }
-    val escuroCanvas = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    // v320 (mockup v320b) -- sem a faixa verde: fazendas sobre o fundo da tela, texto preto/branco.
-    val corTextoCanvas = MaterialTheme.colorScheme.onSurface
-    // Forma/cor do bloco -- pedido do usuario ("bloco 3 [cantos assimetricos]
-    // com estilo do 4 [cor cheia], a cor tem que seguir o modo
-    // escuro/claro"): colorScheme.primary/onPrimary ja tem par
-    // light/dark definido em Theme.kt (mesmo verde da marca usado em botoes
-    // no resto do app), entao o bloco muda de tom sozinho com o tema, sem
-    // hex fixo. Cantos assimetricos (36/8/36/8) quebram a grade retangular
-    // do resto da Início de proposito (pedido: "nao comunicar visualmente
-    // com o restante da pagina").
-    // v474 (mockup aprovado) -- sem caixa/sombra própria: o conteúdo fica no tom do bloco de fora.
-    CartaoPlano(contentColor = corTextoCanvas) {
-        Column {
-        if (fazendas.isEmpty()) {
-            Text(
-                "Nenhuma fazenda ativa cadastrada ainda.",
-                style = MaterialTheme.typography.bodySmall,
-                color = corTextoCanvas,
-                modifier = Modifier.padding(16.dp),
-            )
-        } else {
-        // Centralizado quando sobra só 1 fazenda (org com uma única fazenda
-        // OU filtro global de fazenda selecionado, ver FarmSelectorButton --
-        // o backend já filtra canvasData.fazendas pra conter só ela) --
-        // pedido do usuário ("em início quando selecionar uma fazenda
-        // centralize-a dentro do bloco"): antes o círculo único ficava
-        // dentro do MESMO Row com .horizontalScroll() usado pra lista de
-        // várias fazendas -- sob scroll horizontal o Row mede os filhos com
-        // largura infinita (é assim que o conteúdo pode ficar maior que a
-        // tela pra rolar), então Arrangement.Center não tem "espaço sobrando"
-        // nenhum pra distribuir e o círculo ficava colado na borda esquerda
-        // mesmo tentando centralizar. Sem scroll nenhum (não precisa, é 1
-        // círculo só) o Row respeita fillMaxWidth() de verdade e o Center
-        // passa a centralizar igual esperado. Com 2+ fazendas continua igual
-        // (Start, scroll horizontal, spacedBy).
-        val unicaFazenda = fazendas.size == 1
-        // Layout de fazenda única: texto (nome/área/safra/cultura/status) à
-        // esquerda + círculo à direita -- espelho exato do bloco "fazenda
-        // única" do site (canvas-view.tsx, linhas ~235-277). Até aqui o
-        // native só desenhava o círculo (sem esse painel de texto do lado),
-        // então faltavam culturaAtual/STATUS_LABEL como TEXTO (só a cor da
-        // borda do círculo indicava o status) -- pedido do usuário: "o
-        // primeiro bloco do native não tem a mesma configuração da
-        // plataforma, insira também nas informações a safra".
-        if (unicaFazenda) {
-            val f = fazendas[0]
-            val areaExibida = f.areaFiltroHa ?: f.areaHa
-            val filtroAtivo = f.areaFiltroHa != null
-            val temMapa = f.latitude != null && f.longitude != null
-            val sizeDp = (56 + areaExibida * 0.06).coerceIn(90.0, 130.0).dp
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(com.bragro.mobile.ui.domain.exibirTexto(f.nome, true), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "${NumberFormat.getNumberInstance(Locale("pt", "BR")).format(areaExibida)} ha",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = corTextoCanvas,
-                    )
-                    // Com filtro ativo, filtroLabel já junta safra+cultura
-                    // ("SAFRINHA 26 · SORGO") -- mostrar culturaAtual/
-                    // safraAtual embaixo seria repetir (pedido do usuário:
-                    // "exclua as linhas 4 e 5"). SEM filtro ("Todas as
-                    // safras/culturas"), filtroLabel fica vazio e o bloco
-                    // ficava sem nenhuma info de safra/cultura -- usuário
-                    // reportou de volta ("insira a informação da safra e
-                    // cultura"). Mostra um OU outro.
-                    if (filtroAtivo) {
-                        Text(filtroLabel, style = MaterialTheme.typography.labelSmall, color = corTextoCanvas)
-                    } else {
-                        // v1.6.13 (mockup v113) -- sem lançamento, a linha some.
-                        if (!f.culturaAtual.isNullOrBlank()) Text(
-                            f.culturaAtual,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = corTextoCanvas,
-                        )
-                        if (!f.safraAtual.isNullOrBlank()) {
-                            Text(
-                                // Sem prefixo "Safra" -- pedido do usuário
-                                // ("não precisa repetir a palavra safra"):
-                                // o valor já é autoexplicativo (ex.: "24/25"
-                                // ou "Safrinha 24").
-                                f.safraAtual ?: "",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = corTextoCanvas,
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.surface)
-                            .border(width = 1.dp, color = statusColor(f.status), shape = RoundedCornerShape(50))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                    ) {
-                        Text(
-                            statusLabel(f.status),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            fontWeight = FontWeight.Medium,
-                            // v1.6.9 (mockup v110, item 3) -- era branco sobre fundo branco.
-                            color = statusColor(f.status),
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .size(sizeDp)
-                        .clip(CircleShape)
-                        .then(if (!temMapa) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier)
-                        .border(width = 1.5.dp, color = statusColor(f.status), shape = CircleShape)
-                        .clickable { onAbrirMapa() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (temMapa) {
-                        AsyncImage(
-                            model = esriSatelliteUrl(f.latitude!!, f.longitude!!),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.matchParentSize(),
-                        )
-                        Box(modifier = Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.38f)))
-                        // v194 (mockup aprovado) -- círculo só com a foto, sem ícone.
-                    } else {
-                        // v1.6.9 (mockup v110, item 3) -- ícone de mapa da plataforma, sem texto.
-                        com.bragro.mobile.ui.theme.IconeForte(
-                            androidx.compose.material.icons.Icons.Outlined.Map,
-                            contentDescription = "Ver mapa",
-                            tint = statusColor(f.status),
-                            modifier = Modifier.size(30.dp),
-                        )
-                    }
-                }
-            }
-        } else {
-        Row(
-            // v589 (mockup aprovado) -- até 3 fazendas dividem a linha por igual; mais que isso, rola para o lado.
-            modifier = if (fazendas.size <= 3) Modifier.fillMaxWidth() else Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            fazendas.forEach { f ->
-                val unica = false
-                // areaFiltroHa (área de fato coberta pelos registros da
-                // safra/cultura filtrada, ex.: safrinha ocupa menos área
-                // que a safra verão na mesma fazenda) tem prioridade sobre
-                // a área cadastral (areaHa) -- espelho exato de
-                // canvas-view.tsx (site), mesmo pedido do usuário
-                // ("gostaria que o círculo tivesse áreas diferentes da
-                // mesma fazenda dependendo a seleção dos filtros"). Sem
-                // filtro de safra/cultura, ou sem registro com hectare
-                // preenchido ainda, cai de volta pra areaHa.
-                val areaExibida = f.areaFiltroHa ?: f.areaHa
-                val filtroAtivo = f.areaFiltroHa != null
-                val sizeDp = if (unica) {
-                    (56 + areaExibida * 0.06).coerceIn(90.0, 130.0).dp
-                } else {
-                    (42 + areaExibida * 0.05).coerceIn(56.0, 84.0).dp
-                }
-                val selecionada = f.id == selectedId
-                val seta = tendenciaSeta(f.tendencia)
-                // Foto de satélite de fundo -- só no círculo único (fazenda
-                // selecionada/única), igual ao mockup do usuário: em vez do
-                // preenchimento de cor lisa, mostra a imagem aérea real da
-                // fazenda (Esri World Imagery, endpoint público SEM chave de
-                // API -- mesmo critério do mapa do FieldView, que usa
-                // osmdroid em vez de Google Maps/Mapbox de propósito, por
-                // exigirem cadastro/cobrança, ver comentário em
-                // build.gradle.kts). Precisa de latitude/longitude
-                // cadastrada (Base de Dados, 6ª exceção de schema); sem
-                // isso cai de volta pro preenchimento de cor de sempre.
-                // v1.6.13 (mockup v113) -- foto também quando há várias fazendas.
-                val temMapa = f.latitude != null && f.longitude != null
-                // Texto (fazenda, área, safra, cultura) saiu de DENTRO do
-                // círculo pra BAIXO dele -- pedido do usuário ("retire as
-                // informações dentro do círculo e coloque abaixo de cada
-                // um, fazenda, area, safra e cultura"), mesmo redesign já
-                // aplicado no site (canvas-view.tsx). Sem filtro ativo
-                // mostra culturaAtual/safraAtual (sem prefixo "Safra").
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = if (fazendas.size <= 3) Modifier.weight(1f) else Modifier.width(112.dp)) {
-                Box(contentAlignment = Alignment.TopEnd) {
-                    Box(
-                        modifier = Modifier
-                            .size(sizeDp)
-                            .clip(CircleShape)
-                            // bg-surface fixo (nao mais o status tintado) --
-                            // pedido do usuario ("bloco com estilo do 4 [cor
-                            // cheia]"): um circulo "ok" com fundo verde
-                            // translucido ficava quase invisivel em cima do
-                            // Card verde cheio (ver Card acima). Fundo neutro
-                            // opaco + borda/texto com a cor do status mantem
-                            // a leitura de sempre, legivel em cima de
-                            // qualquer cor.
-                            .then(if (!temMapa) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier)
-                            .border(
-                                width = if (selecionada) 2.5.dp else 1.5.dp,
-                                color = statusColor(f.status),
-                                shape = CircleShape,
-                            )
-                            .clickable {
-                                // Círculo único: o toque não "seleciona" mais
-                                // nada (já é a única fazenda) -- abre o
-                                // Google Earth naquele ponto, no lugar do
-                                // antigo botão "Importar KML" -- pedido do
-                                // usuário ("retire... a palavra importar kml,
-                                // sendo que ao clicar no círculo será
-                                // direcionado para o google earth para kml").
-                                if (unica) {
-                                    onAbrirMapa()
-                                } else {
-                                    onSelect(f.id)
-                                }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (temMapa) {
-                            AsyncImage(
-                                model = esriSatelliteUrl(f.latitude!!, f.longitude!!),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.matchParentSize(),
-                            )
-                            // Escurece a foto por baixo do texto -- mesmo
-                            // critério do mockup (nome/ha em branco sobre a
-                            // imagem, precisa de contraste garantido).
-                            Box(modifier = Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.38f)))
-                        }
-                        // v194 -- com foto, só a foto; sem foto continua o ícone.
-                        if (!temMapa) com.bragro.mobile.ui.theme.IconeForte(
-                            androidx.compose.material.icons.Icons.Outlined.Map,
-                            contentDescription = null,
-                            tint = if (temMapa) Color.White else statusColor(f.status),
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                    if (seta != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                // Sem borda -- pedido do usuário ("tire todas
-                                // as bordas de todo app"); já tinha fundo
-                                // (surface), então continua visível igual.
-                                .background(MaterialTheme.colorScheme.surface),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                seta,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (f.tendencia == "melhorando") MaterialTheme.colorScheme.primary else com.bragro.mobile.ui.theme.BrOrange,
-                            )
-                        }
-                    }
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // v1.6.23 (mockup v128c, item 7) -- nome sempre numa linha:
-                    // a fonte diminui até caber, sem cortar.
-                    val estiloNome = MaterialTheme.typography.labelMedium
-                    Text(
-                        com.bragro.mobile.ui.domain.exibirTexto(f.nome, true), // v279 -- sem maiúsculas
-                        style = estiloNome,
-                        fontWeight = FontWeight.Bold,
-                        color = corTextoCanvas,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2, // v586 -- nome comprido usa duas linhas em vez de ser cortado
-                    )
-                    Text(
-                        "${NumberFormat.getNumberInstance(Locale("pt", "BR")).format(areaExibida)} ha",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = corTextoCanvas,
-                    )
-                    // v1.6.13 (mockup v113) -- sem lançamento, a linha "Sem cultura" some.
-                    val linha = if (filtroAtivo) filtroLabel else listOfNotNull(f.culturaAtual, f.safraAtual).joinToString(" · ")
-                    if (linha.isNotBlank()) {
-                        Text(com.bragro.mobile.ui.domain.exibirTexto(linha), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = corTextoCanvas, textAlign = TextAlign.Center)
-                    }
-                }
-                }
-            }
-        }
-        }
-        // Bloco "Importar KML" removido daqui -- pedido do usuário ("retire
-        // do lado inferior direito a palavra importar kml, sendo que ao
-        // clicar no círculo será direcionado para o google earth"): a ação
-        // agora mora no próprio clique do círculo único (ver
-        // Modifier.clickable acima), que abre o Google Earth diretamente.
-        }
-    }
-}
-}
-
 // Deep link do Google Earth Web pro ponto da fazenda -- mesmo padrão já
 // usado em FieldviewScreen.kt (câmera a ~1000m de altitude, olhando reto
 // pra baixo). Sem lat/lon cadastrada (fazenda ainda sem localização em
@@ -540,31 +228,133 @@ internal fun esriSatelliteUrl(lat: Double, lon: Double, delta: Double = 0.006): 
     return "${com.bragro.mobile.BuildConfig.API_BASE_URL}/api/public/satellite?lat=$lat&lng=$lon"
 }
 
-/** v589 (mockup aprovado) -- conteúdo do bloco Custos: custo por hectare, barra e uma categoria por bloco. */
+/** v590 (mockup aprovado) -- Custos num bloco só: total, categorias em cascata e o custo por hectare separado, no pé. */
 @Composable
 fun CustosCorpo(fazenda: CanvasFazendaCardData) {
     val custos = custosDe(fazenda)
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(com.bragro.mobile.ui.domain.exibirTexto(fazenda.nome, true), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
-            val cs = com.bragro.mobile.ui.domain.exibirTexto(listOfNotNull(fazenda.culturaAtual, fazenda.safraAtual).joinToString(" · "))
-            if (cs.isNotBlank()) Text(cs, fontSize = 12.5.sp, lineHeight = 16.sp)
-            if (fazenda.tendencia != null) Text(
-                "${tendenciaSeta(fazenda.tendencia) ?: "→"} ${when (fazenda.tendencia) { "melhorando" -> "Aproximando do planejado"; "piorando" -> "Afastando do planejado"; else -> "Estável em relação ao período anterior" }}",
-                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium,
-                color = if (fazenda.tendencia == "piorando") corNumeroInicio() else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text("Custo médio por hectare", fontSize = 12.sp, lineHeight = 16.sp)
-            Text(fazenda.custoHaMedio?.let { formatMoney(it) } ?: "—", fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    val cs = com.bragro.mobile.ui.domain.exibirTexto(listOfNotNull(fazenda.nome, fazenda.culturaAtual, fazenda.safraAtual).joinToString(" · "))
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(cs, fontSize = 13.5.sp, lineHeight = 17.sp)
+        Text("Total lançado no Financeiro", fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
+        NumeroInicio(formatMoney(custos.sumOf { it.valor }), 33f)
+        if (fazenda.tendencia != null) Text(
+            when (fazenda.tendencia) { "melhorando" -> "Aproximando do planejado"; "piorando" -> "Afastando do planejado"; else -> "Estável em relação ao período anterior" },
+            fontSize = 13.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = if (fazenda.tendencia == "piorando") corNumeroInicio() else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+    if (custos.isNotEmpty()) Cascata(custos.map { it.categoria to it.valor }) else Text("Sem custos lançados nesse período.", fontSize = 14.sp)
+    androidx.compose.material3.HorizontalDivider(color = com.bragro.mobile.ui.theme.cores().quadro)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Custo médio por hectare nas operações de safra", fontSize = 14.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        NumeroInicio(fazenda.custoHaMedio?.let { formatMoney(it) } ?: "—", 22f)
+    }
+}
+
+/** v590 -- Vendas: uma parte ao lado da outra, com a barra da participação. */
+@Composable
+fun VendasCorpo(itens: List<Pair<String, Double>>) {
+    val total = itens.sumOf { it.second }.takeIf { it > 0 } ?: 1.0
+    val cor = corBarraVendas()
+    itens.chunked(2).forEach { par ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            par.forEach { (n, v) ->
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(com.bragro.mobile.ui.domain.exibirTexto(n), fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
+                    NumeroInicio(formatMoney(v), 22f)
+                    BarraParte((v / total).toFloat(), cor = cor)
+                }
+            }
         }
     }
-    if (custos.isNotEmpty()) {
-        BarraCores(custos.map { it.valor })
-        BlocosCategorias(custos.map { it.categoria to it.valor })
-    } else Text("Sem custos lançados nesse período.", fontSize = 13.sp)
+}
+
+@Composable
+internal fun corBarraVendas(): Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color(0xFF14602A)
+
+/**
+ * v590 (mockup aprovado) -- Fazendas sem filtros: tocar na área mostra só aquela fazenda; "Ver todas as fazendas"
+ * volta; tocar em "Soja 26/27" filtra por aquela cultura e safra.
+ */
+@Composable
+fun FazendasCorpo(
+    fazendas: List<CanvasFazendaCardData>, escolhida: String?, areaTotal: Double, totalFazendas: Int,
+    safra: String?, cultura: String?, onEscolher: (String?) -> Unit, onCultura: (cultura: String?, safra: String?) -> Unit,
+) {
+    val lista = if (escolhida != null) fazendas.filter { it.nome == escolhida }.ifEmpty { fazendas } else fazendas
+    fun ha(v: Double) = NumberFormat.getNumberInstance(Locale("pt", "BR")).apply { maximumFractionDigits = 1 }.format(v)
+    fun areaDe(f: CanvasFazendaCardData) = f.areaFiltroHa ?: f.areaHa
+    val soma = lista.sumOf { areaDe(it) }
+    val todas = maxOf(if (escolhida == null) soma else areaTotal, lista.sumOf { it.areaHa }).takeIf { it > 0 } ?: 1.0
+    val c = com.bragro.mobile.ui.theme.cores()
+    val amarelo = com.bragro.mobile.ui.theme.AmareloAtencao
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        NumeroInicio(ha(soma), 40f)
+        Text(" ha", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+            Text(if (escolhida != null) com.bragro.mobile.ui.domain.exibirTexto(escolhida, true) else if (lista.size == 1) "1 fazenda" else "${lista.size} fazendas", fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
+            Text(if (escolhida != null) "escolhida" else "todas escolhidas", fontSize = 13.5.sp, lineHeight = 17.sp)
+        }
+    }
+    if (escolhida != null) {
+        com.bragro.mobile.ui.login.BotaoGrande("Ver todas as fazendas", com.bragro.mobile.ui.theme.TracoCampo.MapIcon, Modifier.fillMaxWidth(), principal = true) { onEscolher(null) }
+    } else if (lista.size > 1) Text("Toque na área para ver só aquela fazenda", fontSize = 14.sp, lineHeight = 18.sp)
+    if (safra != null || cultura != null) Row(
+        Modifier.clip(RoundedCornerShape(12.dp)).background(amarelo).clickable(onClickLabel = "Tirar o filtro") { onCultura(null, null) }.padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        val l = com.bragro.mobile.ui.theme.LetraAmarelo
+        Text(com.bragro.mobile.ui.domain.exibirTexto(listOfNotNull(cultura, safra).joinToString(" ")), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = l)
+        com.bragro.mobile.ui.domain.IconeNegrito(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Tirar o filtro", tint = l, size = 16.dp)
+    }
+    if (lista.isEmpty()) Text("Nenhuma fazenda ativa cadastrada ainda.", fontSize = 14.sp)
+    val fundo = if (c.escuro) c.apoio else Color.White.copy(alpha = 0.62f)
+    lista.forEach { f ->
+        val foto = if (f.latitude != null && f.longitude != null) esriSatelliteUrl(f.latitude, f.longitude) else null
+        val pct = areaDe(f) / todas
+        val pilula: @Composable () -> Unit = {
+            val rot = listOfNotNull(f.culturaAtual, f.safraAtual).joinToString(" ")
+            if (rot.isNotBlank()) Row(
+                Modifier.clip(RoundedCornerShape(10.dp)).background(if (c.escuro) c.quadro else c.principal).clickable(onClickLabel = "Filtrar por $rot") { onCultura(f.culturaAtual, f.safraAtual) }.padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.theme.TracoCampo.Sprout, contentDescription = null, tint = c.texto, size = 15.dp)
+                Text(com.bragro.mobile.ui.domain.exibirTexto(rot), fontSize = 13.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        val semFoto: @Composable (Modifier) -> Unit = { m ->
+            Box(m.background(c.quadro), contentAlignment = Alignment.Center) { com.bragro.mobile.ui.domain.IconeNegrito(com.bragro.mobile.ui.theme.TracoCampo.MapIcon, contentDescription = null, tint = c.texto, size = 26.dp) }
+        }
+        val situacao: @Composable () -> Unit = {
+            if (f.status == "alerta" || f.status == "risco") Text(statusLabel(f.status), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = corNumeroInicio())
+        }
+        if (escolhida != null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(fundo).border(3.dp, amarelo, RoundedCornerShape(18.dp))) {
+            if (foto != null) AsyncImage(model = foto, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(158.dp)) else semFoto(Modifier.fillMaxWidth().height(110.dp))
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(com.bragro.mobile.ui.domain.exibirTexto(f.nome, true), fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    pilula()
+                }
+                BarraParte(pct.toFloat())
+                Text("${Math.round(pct * 100)}% da área total de ${ha(todas)} ha", fontSize = 13.5.sp)
+                situacao()
+            }
+        } else Row(
+            Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).heightIn(min = 76.dp).clip(RoundedCornerShape(16.dp)).background(fundo)
+                .then(if (totalFazendas > 1) Modifier.clickable(onClickLabel = "Ver só esta fazenda") { onEscolher(f.nome) } else Modifier),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (foto != null) Box(Modifier.width(84.dp).fillMaxHeight().background(c.quadro)) { AsyncImage(model = foto, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize()) } else semFoto(Modifier.width(84.dp).fillMaxHeight())
+            Column(Modifier.weight(1f).padding(horizontal = 11.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(com.bragro.mobile.ui.domain.exibirTexto(f.nome, true), fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
+                pilula()
+                situacao()
+            }
+            Column(Modifier.padding(end = 12.dp), horizontalAlignment = Alignment.End) {
+                Row(verticalAlignment = Alignment.Bottom) { NumeroInicio(ha(areaDe(f)), 23f); Text(" ha", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 3.dp)) }
+                Text("${Math.round(pct * 100)}% da área", fontSize = 13.sp, lineHeight = 16.sp)
+            }
+        }
+    }
 }
 
 internal fun custosDe(f: CanvasFazendaCardData) = f.breakdown.filter { it.grupo == "custo" }

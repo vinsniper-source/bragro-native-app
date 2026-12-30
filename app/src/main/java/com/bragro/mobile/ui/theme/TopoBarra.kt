@@ -33,7 +33,9 @@ fun TopoBarra(
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface) {
+    // v590 (mockup aprovado) -- título na cor da categoria.
+    val c = cores()
+    NoBlocoPrincipal(c) { Surface(color = c.principal, contentColor = c.texto, shape = androidx.compose.foundation.shape.RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)) {
         // 8dp em cima: respiro da câmera frontal (a barra de status fica escondida).
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp).height(56.dp).padding(start = 6.dp, end = 8.dp),
@@ -48,5 +50,5 @@ fun TopoBarra(
                 Row(verticalAlignment = Alignment.CenterVertically) { actions() }
             }
         }
-    }
+    } }
 }

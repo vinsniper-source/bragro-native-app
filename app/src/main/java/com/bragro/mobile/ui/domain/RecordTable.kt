@@ -76,8 +76,8 @@ fun RecordTableHeader(columns: List<ColumnConfig>, hScroll: ScrollState, showAct
     // das tabelas estão desconfiguradas"): outlineVariant ficava quase
     // idêntico ao fundo no tema escuro do app, então a grade inteira
     // parecia sem bordas nenhuma.
-    val headerBg = MaterialTheme.colorScheme.surfaceVariant
-    val dividerColor = darkerBorderColor(headerBg)
+    val headerBg = com.bragro.mobile.ui.theme.cores().fundo
+    val dividerColor = Color.Transparent
     // IntrinsicSize.Max no Row + fillMaxHeight() em cada célula -- pedido
     // do usuário ("alinha a altura das linhas uniforme"): sem isso, cada
     // Box só crescia até a altura do PRÓPRIO conteúdo (uma célula com
@@ -159,7 +159,7 @@ fun RecordTableRow(
     onDelete: (() -> Unit)? = null,
 ) {
     val rowBg = MaterialTheme.colorScheme.surface
-    val dividerColor = darkerBorderColor(rowBg)
+    val dividerColor = com.bragro.mobile.ui.theme.cores().linha.copy(alpha = 0.35f)
     val showActions = onView != null || onEdit != null || onDelete != null
     // IntrinsicSize.Max/fillMaxHeight -- mesmo fix de altura uniforme do
     // RecordTableHeader acima.

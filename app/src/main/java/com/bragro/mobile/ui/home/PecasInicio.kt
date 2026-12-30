@@ -90,7 +90,7 @@ fun BlocoCotacao(nome: String, valor: String, variacao: Double?, modifier: Modif
         com.bragro.mobile.ui.domain.BlocoInterno(modifier = Modifier.fillMaxHeight(), espaco = 2.dp, recuo = 4.dp) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(nome, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, textAlign = TextAlign.Center)
-                Text(valor, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                NumeroInicio(valor, 17f)
                 if (variacao != null) VariacaoCor(variacao) else Text("estável", fontSize = 11.5.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 extra?.invoke()
             }
@@ -101,7 +101,7 @@ fun BlocoCotacao(nome: String, valor: String, variacao: Double?, modifier: Modif
 @Composable
 fun VariacaoCor(pct: Double, casas: Int = 2, comSeta: Boolean = true) {
     val subiu = pct >= 0
-    val cor = if (subiu) MaterialTheme.colorScheme.primary else corNumeroInicio()
+    val cor = if (subiu) corSubiu() else corNumeroInicio()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         if (comSeta) IconeNegrito(if (subiu) Icons.Outlined.TrendingUp else Icons.Outlined.TrendingDown, contentDescription = if (subiu) "Subiu" else "Desceu", tint = cor, size = 14.dp)
         Text((if (subiu) "+" else "−") + String.format(java.util.Locale("pt", "BR"), "%.${casas}f", kotlin.math.abs(pct)) + "%", fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = cor, maxLines = 1, softWrap = false)

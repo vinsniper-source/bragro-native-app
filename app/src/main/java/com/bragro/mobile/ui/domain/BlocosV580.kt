@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,7 +55,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun BlocoInterno(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, espaco: Dp = 8.dp, recuo: Dp = 12.dp, tom: Int? = null, conteudo: @Composable ColumnScope.() -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(com.bragro.mobile.ui.theme.LocalInsideCard provides true, com.bragro.mobile.ui.theme.LocalTomBloco provides tom) {
-        com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().then(modifier), shape = RoundedCornerShape(9.dp)) {
+        com.bragro.mobile.ui.theme.Card(modifier = Modifier.fillMaxWidth().then(modifier), shape = RoundedCornerShape(14.dp)) {
             Column(
                 Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable { onClick() } else Modifier).padding(horizontal = recuo, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(espaco),
@@ -161,6 +162,18 @@ fun EditarExcluir(onEditar: (() -> Unit)?, onExcluir: (() -> Unit)?, confirmarNa
     }
 }
 
+/** v590 (mockup aprovado) -- botões grandes no pé da janela do registro. */
+@Composable
+fun BotoesRegistro(onEditar: () -> Unit, onDuplicar: () -> Unit, onExcluir: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.bragro.mobile.ui.login.BotaoGrande("Editar", Icons.Outlined.Edit, Modifier.fillMaxWidth(), principal = true, onClick = onEditar)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.bragro.mobile.ui.login.BotaoGrande("Duplicar", Icons.Outlined.ContentCopy, Modifier.weight(1f), fundo = com.bragro.mobile.ui.theme.cores().principal, cor = com.bragro.mobile.ui.theme.cores().texto, onClick = onDuplicar)
+            com.bragro.mobile.ui.login.BotaoGrande("Excluir", Icons.Outlined.Delete, Modifier.weight(1f), fundo = com.bragro.mobile.ui.theme.LaranjaExcluir, cor = com.bragro.mobile.ui.theme.LetraLaranja, onClick = onExcluir)
+        }
+    }
+}
+
 /** Selo do grupo como ÍCONE (tocar mostra o texto num balão). */
 @Composable
 fun SeloIcone(texto: String, tom: String) {
@@ -203,11 +216,11 @@ fun MaisElevado(modifier: Modifier = Modifier) {
 /** Botão em bloco 3D verde claro (ícone + nome centralizados). */
 @Composable
 fun BotaoBloco(texto: String, icone: ImageVector?, modifier: Modifier = Modifier, enabled: Boolean = true, destaque: Boolean = true, cor: Color = Color.Unspecified, azul: Boolean = false, onClick: () -> Unit) {
-    val forma = RoundedCornerShape(10.dp)
+    val forma = RoundedCornerShape(14.dp)
     val (corT, fundo) = if (azul) com.bragro.mobile.ui.theme.paletaTom(3).let { it.texto to it.fundo } else if (destaque) com.bragro.mobile.ui.theme.corEscolhido() else MaterialTheme.colorScheme.onSurface to com.bragro.mobile.ui.theme.blocoCor()
     val c = (if (cor == Color.Unspecified) corT else cor).copy(alpha = if (enabled) 1f else 0.5f)
     Row(
-        modifier.fillMaxWidth().heightIn(min = 44.dp).then(com.bragro.mobile.ui.theme.haloBloco(forma, if (azul) 3 else if (destaque) 0 else -1)).clip(forma).background(fundo)
+        modifier.fillMaxWidth().heightIn(min = 50.dp).then(com.bragro.mobile.ui.theme.haloBloco(forma, if (azul) 3 else if (destaque) 0 else -1)).clip(forma).background(fundo)
             .clickable(enabled = enabled) { onClick() }.padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {

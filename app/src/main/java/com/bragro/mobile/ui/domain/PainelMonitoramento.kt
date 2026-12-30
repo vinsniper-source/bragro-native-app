@@ -2,6 +2,7 @@ package com.bragro.mobile.ui.domain
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.SyncAlt
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
@@ -96,7 +97,30 @@ data class PainelModulo(
     val subtitulo: String,
     val kpis: List<PainelKpi>,
     val barras: List<PainelBarra>,
+    /** v590 -- colunas do gráfico: um valor por mês (até 6 meses com registro). */
+    val meses: List<Pair<String, Double>> = emptyList(),
+    val mesesTitulo: String = "",
 )
+
+private val MES_CURTO = listOf("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+
+/** v590 -- soma por mês (ou conta os registros), só dos últimos 6 meses que têm registro (igual a porMes da plataforma). */
+fun porMes(rows: List<Map<String, String?>>, dataKey: String?, medida: String?, ate: String = java.text.SimpleDateFormat("yyyy-MM", Locale.US).format(java.util.Date())): List<Pair<String, Double>> {
+    if (dataKey == null) return emptyList()
+    val m = sortedMapOf<String, Double>()
+    rows.forEach { r ->
+        val k = r[dataKey]?.take(7)?.takeIf { it.length == 7 && it[4] == '-' && it.drop(5).toIntOrNull() in 1..12 && it <= ate } ?: return@forEach
+        m[k] = (m[k] ?: 0.0) + (if (medida != null) painelNum(r[medida]) else 1.0)
+    }
+    return m.entries.toList().takeLast(6).map { (k, v) -> "${MES_CURTO[k.drop(5).toInt() - 1]}/${k.substring(2, 4)}" to v }
+}
+
+/** v590 -- valor curto em cima da coluna: "12,4 mil", "1,2 mi". */
+fun curto(v: Double): String {
+    fun f(n: Double) = NumberFormat.getNumberInstance(Locale("pt", "BR")).apply { maximumFractionDigits = if (kotlin.math.abs(n) >= 100) 0 else 1 }.format(n)
+    val a = kotlin.math.abs(v)
+    return if (a >= 1e6) "${f(v / 1e6)} mi" else if (a >= 1e4) "${f(v / 1e3)} mil" else f(v)
+}
 
 private val MEDIDA_PREFERIDA = mapOf(
     "safra" to "realizado",
@@ -147,13 +171,15 @@ fun calcularPainelModulo(
         titulo = label,
         subtitulo = "nenhum registro ainda",
         kpis = listOf(PainelKpi("Registros", 0.0, "numero", null, "no total", "Registros")) +
-            (columns.firstOrNull { !it.computed && it.type == "number" && it.money }?.let { listOf(PainelKpi(it.label, 0.0, "moeda", null, "no total", "Registros")) } ?: emptyList()) +
+            (columns.firstOrNull { domainId != "rh" && !it.computed && it.type == "number" && it.money }?.let { listOf(PainelKpi(it.label, 0.0, "moeda", null, "no total", "Registros")) } ?: emptyList()) +
             (if (columns.any { it.key == "status" }) listOf(PainelKpi("Pendentes", 0.0, "numero", null, "nenhum", "Registros")) else emptyList()),
         barras = emptyList(),
     )
     val tem = { k: String -> columns.any { it.key == k } }
-    val medidaKey = MEDIDA_PREFERIDA[domainId]?.takeIf { tem(it) }
+    // v590 -- RH fica sem soma: o salário é protegido por senha.
+    val medidaKey = if (domainId == "rh") null else MEDIDA_PREFERIDA[domainId]?.takeIf { tem(it) }
         ?: columns.firstOrNull { !it.computed && it.type == "number" && it.money }?.key
+    val dataKey = listOf("data", "dataInicio", "dataEntrega", "dataAdmissao", "admissao").firstOrNull { tem(it) } ?: columns.firstOrNull { !it.computed && it.type == "date" }?.key
     val medidaCol = medidaKey?.let { k -> columns.firstOrNull { it.key == k } }
     val localKey = when {
         tem("local") -> "local"
@@ -237,6 +263,8 @@ fun calcularPainelModulo(
             barras = listOf(
                 PainelBarra("Despesas pagas", pctDe(pagas.size.toDouble(), despesas.size.toDouble()), "${pagas.size}/${despesas.size}"),
             ),
+            meses = porMes(despesas, dataKey, "liquido"),
+            mesesTitulo = "Despesas por mês",
         )
     }
 
@@ -290,15 +318,18 @@ fun calcularPainelModulo(
         )
     }
     val barras = mutableListOf<PainelBarra>()
-    if (comStatus && daSafra.isNotEmpty()) {
+    if (comStatus && concluidos > 0 && domainId != "rh") {
         barras += PainelBarra("Concluídos", pctDe(concluidos.toDouble(), daSafra.size.toDouble()), "$concluidos/${daSafra.size}")
     }
     // Participação da fazenda vai no complemento do cartão da fazenda.
     return PainelModulo(
         titulo = titulo,
-        subtitulo = listOfNotNull(if (fazendas > 0) plural(fazendas, "fazenda") else null, plural(daSafra.size, "registro")).joinToString(" · "),
-        kpis = kpis.take(6),
+        subtitulo = listOfNotNull(if (fazendas > 0) plural(fazendas, "fazenda") else null, if (medidaKey != null && total > 0) plural(daSafra.size, "registro") else safraAtual?.let { "safra $it" }).joinToString(" · "),
+        // v590 -- o número grande é a medida do módulo (valor, sacas...); sem medida, a quantidade de registros.
+        kpis = (if (medidaKey != null && total > 0) listOf(kpis[1], kpis[0]) + kpis.drop(2) else kpis.toList()).take(6),
         barras = barras.take(2),
+        meses = porMes(daSafra, dataKey, medidaKey),
+        mesesTitulo = if (domainId == "rh") "Admissões por mês" else if (medidaCol != null) "${medidaCol.label.replace(Regex("\\s*\\(R\\$\\)"), "")} por mês" else "Registros por mês",
     )
 }
 
@@ -514,8 +545,12 @@ fun CabecalhoLancamentos(total: Int, aberto: Boolean, extra: String? = null, tit
  * linha, cada um com 3 linhas (rótulo, número, complemento). As barras
  * viram cartões com barrinha.
  */
-const val MONITORAMENTO_DESLIGADO = true
+const val MONITORAMENTO_DESLIGADO = false
 
+private fun semRs(t: String) = t.replace(Regex("\\s*\\(R\\$\\)"), "")
+
+/** v590 (mockup aprovado) -- topo de cada módulo no estilo do Início: bloco grande na cor da categoria com o
+ * número principal, blocos de apoio (tocar filtra a lista, como antes) e colunas grossas por mês. */
 @Composable
 fun PainelMonitoramento(
     painel: PainelModulo,
@@ -523,99 +558,91 @@ fun PainelMonitoramento(
     kpiAtivo: String? = null,
     onKpi: ((PainelKpi) -> Unit)? = null,
 ) {
-    // v21 -- bloco de Monitoramento removido de todo o app (pedido do
-    // usuário: as informações já existem nos módulos próprios).
-    if (MONITORAMENTO_DESLIGADO) return
-    var aberto by rememberSaveable(painel.titulo) { mutableStateOf(false) }
-    val cartoes: List<Any> = (painel.kpis.take(2) + painel.barras + painel.kpis.drop(2)).take(6)
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .border(0.75.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().clickable { aberto = !aberto }.padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+    val p = painel.kpis.firstOrNull() ?: return
+    val c = com.bragro.mobile.ui.theme.cores()
+    val barra = painel.barras.take(1)
+    val apoio: List<Any> = painel.kpis.drop(1).take(4 - barra.size) + barra
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.principal)
+                .let { if (onKpi != null) it.clickable { onKpi(p) } else it }
+                .padding(horizontal = 16.dp, vertical = 15.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Box(
-                modifier = Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(com.bragro.mobile.ui.domain.IconesVazados.Agriculture, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(Idioma.tr(painel.titulo), fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(painel.subtitulo, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            SetaRecolher(aberto) { aberto = !aberto }
+            Text(exibirTexto(semRs(p.label)), fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = c.texto)
+            ValorUmaLinha(fmtKpi(p), c.texto, maxSp = 42f, minSp = 20f)
+            Text(painel.subtitulo.ifBlank { p.sub }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.texto)
         }
-        if (aberto && cartoes.isNotEmpty()) {
-            Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                cartoes.chunked(3).forEach { linha ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        linha.forEach { c ->
-                            when (c) {
-                                is PainelKpi -> KpiTile(c, ativo = kpiAtivo == c.label, onClick = onKpi?.let { f -> { f(c) } }, modifier = Modifier.weight(1f))
-                                is PainelBarra -> BarraTile(c, modifier = Modifier.weight(1f))
-                            }
-                        }
-                        repeat(3 - linha.size) { Spacer(Modifier.weight(1f)) }
+        apoio.chunked(2).forEach { par ->
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                par.forEach { x ->
+                    val m = Modifier.weight(1f).fillMaxHeight()
+                    when (x) {
+                        is PainelKpi -> KpiTile(x, ativo = kpiAtivo == x.label, onClick = onKpi?.let { f -> { f(x) } }, modifier = m)
+                        is PainelBarra -> BarraTile(x, modifier = m)
                     }
+                }
+            }
+        }
+        if (painel.meses.size > 1) ColunasPorMes(painel.mesesTitulo, painel.meses)
+    }
+}
+
+/** v590 -- colunas grossas por mês; a última em amarelo. */
+@Composable
+fun ColunasPorMes(titulo: String, meses: List<Pair<String, Double>>) {
+    val c = com.bragro.mobile.ui.theme.cores()
+    val max = meses.maxOf { it.second }.coerceAtLeast(0.0)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.fundo).padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(titulo, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = c.texto)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            meses.forEachIndexed { i, (rotulo, v) ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(curto(v), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = c.texto, maxLines = 1, softWrap = false)
+                    val alt = if (max > 0) (v / max).coerceIn(0.06, 1.0) else 0.06
+                    Box(Modifier.fillMaxWidth().height((92 * alt).dp).clip(RoundedCornerShape(8.dp)).background(
+                        if (i == meses.lastIndex) com.bragro.mobile.ui.theme.AmareloAtencao else if (c.escuro) androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.Color.White, c.forte, 0.78f) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.62f)))
+                    Text(rotulo, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = c.texto, maxLines = 1, softWrap = false)
                 }
             }
         }
     }
 }
 
-/** Barra virou cartão (v15): nome à esquerda, quantidade/detalhe com a
- * barrinha no meio, percentual à direita. Borda cinza. */
+/** Bloco de apoio com barra de progresso. */
 @Composable
 fun BarraTile(b: PainelBarra, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(kpiVerdeFundo())
-            .border(1.dp, androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(10.dp))
-            .padding(horizontal = 8.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.spacedBy(1.dp),
-    ) {
-        Text(com.bragro.mobile.ui.domain.exibirTexto(b.label), fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(b.detalhe, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            val fracao = (b.pct / 100.0).coerceIn(0.02, 1.0).toFloat()
-            Box(Modifier.width(34.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))) {
-                Box(Modifier.fillMaxWidth(fracao).height(5.dp).background(if (b.neutra) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f) else corProgressoBarra(b.pct)))
-            }
-        }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            Text(fmtPct(b.pct), fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val c = com.bragro.mobile.ui.theme.cores()
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(c.apoio).padding(horizontal = 13.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(exibirTexto(b.label), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        ValorUmaLinha(fmtPct(b.pct), MaterialTheme.colorScheme.onSurface, maxSp = 25f)
+        Spacer(Modifier.weight(1f))
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(5.dp)).background(if (c.escuro) c.poco else androidx.compose.ui.graphics.Color.White)) {
+            Box(Modifier.fillMaxWidth((b.pct / 100.0).coerceIn(0.02, 1.0).toFloat()).height(8.dp).clip(RoundedCornerShape(5.dp)).background(if (c.escuro) androidx.compose.ui.graphics.Color(0xFF8CF5AC) else androidx.compose.ui.graphics.Color(0xFF2F9A52)))
         }
     }
 }
 
-/** Cartão do painel (v15): nome à esquerda, quantidade/complemento no meio,
- * valor à direita. Borda cinza (o cartão ativo fica com borda verde). */
+/** Bloco de apoio: nome, número e complemento; amarelo quando pede atenção. */
 @Composable
 fun KpiTile(k: PainelKpi, ativo: Boolean = false, onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
-    val primary = MaterialTheme.colorScheme.primary
-    val cor = when (k.tom) {
-        "acima" -> corAtencao()
-        "abaixo" -> corSucesso()
-        else -> MaterialTheme.colorScheme.onSurface
-    }
+    val aviso = k.tom == "acima"
+    val c = com.bragro.mobile.ui.theme.cores()
+    val cor = if (aviso) com.bragro.mobile.ui.theme.LetraAmarelo else MaterialTheme.colorScheme.onSurface
     Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(kpiVerdeFundo())
-            .border(if (ativo) 2.dp else 1.dp, if (ativo) primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+        modifier.clip(RoundedCornerShape(18.dp)).background(if (aviso) com.bragro.mobile.ui.theme.AmareloAtencao else c.apoio)
+            .then(if (ativo) Modifier.border(3.dp, com.bragro.mobile.ui.theme.AmareloAtencao, RoundedCornerShape(18.dp)) else Modifier)
             .let { if (onClick != null) it.clickable { onClick() } else it }
-            .padding(horizontal = 8.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.spacedBy(1.dp),
+            .padding(horizontal = 13.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(com.bragro.mobile.ui.domain.exibirTexto(k.label), fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
-        Text(k.sub, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { ValorUmaLinha(fmtKpi(k), cor) }
+        Text(exibirTexto(semRs(k.label)), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = cor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.weight(1f))
+        ValorUmaLinha(fmtKpi(k), cor, maxSp = if (k.formato == "moeda") 19f else 26f, minSp = 12f)
+        Text(k.sub, fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, color = cor, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -705,6 +732,38 @@ fun medidaDoModulo(domainId: String, columns: List<ColumnConfig>): ColumnConfig?
         ?: columns.firstOrNull { !it.computed && it.type == "number" && it.money }
 }
 
+/** v590 (mockup aprovado) -- parte de baixo do registro: faixa na cor da categoria com o valor. */
+@Composable
+fun FaixaValor(nome: String, valor: String, atencao: Boolean = false, onClick: (() -> Unit)? = null) {
+    val c = com.bragro.mobile.ui.theme.cores()
+    val cor = if (atencao) com.bragro.mobile.ui.theme.LetraAmarelo else c.texto
+    Row(
+        Modifier.fillMaxWidth().background(if (atencao) com.bragro.mobile.ui.theme.AmareloAtencao else c.principal)
+            .let { if (onClick != null) it.clickable { onClick() } else it }.padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(nome, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = cor, modifier = Modifier.weight(1f))
+        Text(valor, fontSize = if (valor.length > 16) 17.sp else 21.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp, color = cor, maxLines = 1, softWrap = false)
+    }
+}
+
+/** v590 -- situação em etiqueta cheia: verde certo, amarelo pendente, laranja atenção. */
+@Composable
+fun Etiqueta(texto: String, tom: Int, modifier: Modifier = Modifier) {
+    val c = com.bragro.mobile.ui.theme.cores()
+    val (fundo, cor) = when (tom) {
+        0 -> androidx.compose.ui.graphics.Color(0xFF1B7F3F) to androidx.compose.ui.graphics.Color.White
+        1 -> com.bragro.mobile.ui.theme.AmareloAtencao to com.bragro.mobile.ui.theme.LetraAmarelo
+        2 -> com.bragro.mobile.ui.theme.LaranjaExcluir to com.bragro.mobile.ui.theme.LetraLaranja
+        else -> c.quadro to c.texto
+    }
+    val icone = when (tom) { 0 -> androidx.compose.material.icons.Icons.Outlined.CheckCircle; 1 -> androidx.compose.material.icons.Icons.Outlined.Schedule; 2 -> androidx.compose.material.icons.Icons.Outlined.WarningAmber; else -> androidx.compose.material.icons.Icons.Outlined.Info }
+    Row(modifier.clip(RoundedCornerShape(8.dp)).background(fundo).padding(start = 7.dp, end = 9.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        com.bragro.mobile.ui.theme.IconeForte(icone, contentDescription = null, tint = cor, modifier = Modifier.size(15.dp))
+        Text(texto, fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = cor, maxLines = 1)
+    }
+}
+
 @Composable
 fun CartaoGrupo(
     titulo: String,
@@ -741,26 +800,15 @@ fun CartaoGrupo(
         Column(Modifier.fillMaxWidth().clickable { onToggle() }.padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TituloBloco(titulo) {
                 if (pendentes > 0 && onPendentes != null) {
-                    // situação em ícone: tocar filtra só os pendentes.
-                    Row(
-                        Modifier.clip(RoundedCornerShape(8.dp))
-                            .then(if (soPendentes) Modifier.background(com.bragro.mobile.ui.theme.corTomOpaco(2).second) else Modifier)
-                            .clickable { onPendentes() }.padding(horizontal = 4.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        IconeStatus(1, size = 18.dp, descricao = "$pendentes pendente${if (pendentes > 1) "s" else ""}")
-                        Text(if (titulo.length < 22) "$pendentes pendente${if (pendentes > 1) "s" else ""}" else "$pendentes", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = corStatus(1), maxLines = 1) // v584 -- com a palavra quando cabe
-                    }
+                    // situação em etiqueta: tocar filtra só os pendentes.
+                    Etiqueta(if (titulo.length < 22) "$pendentes pendente${if (pendentes > 1) "s" else ""}" else "$pendentes", if (soPendentes) 2 else 1, Modifier.clip(RoundedCornerShape(8.dp)).clickable { onPendentes() })
                 } else if (selo != null) {
                     if (selo.first.startsWith("Melhor")) Text(exibirTexto(selo.first, true), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = primary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
                     else {
                         // v582 (regra geral, item 10) -- situação com ícone E palavra na cor dela, quando cabe.
                         val palavra = exibirTexto(selo.first)
                         val tomSelo = when (selo.second) { "ok" -> 0; "lemb" -> 1; "pend" -> 2; else -> 3 }
-                        if (titulo.length + palavra.length < 32) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            IconeStatus(tomSelo, size = 18.dp, descricao = palavra)
-                            Text(palavra, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = corStatus(tomSelo), maxLines = 1)
-                        } else SeloIcone(selo.first, selo.second)
+                        if (titulo.length + palavra.length < 32) Etiqueta(palavra, tomSelo) else SeloIcone(selo.first, selo.second)
                     }
                 }
             }
@@ -774,13 +822,14 @@ fun CartaoGrupo(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            // v582 (mockup aprovado) -- blocos internos com o que importa, já com a cor.
-            val rotTotal = totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }
-            if (dados != null) GradeValores(dados + listOfNotNull(if (total != null) rotTotal to kgCurtoApp(total) else null), cor = { n, _ -> if (n == rotTotal) corStatus(0) else Color.Unspecified })
-            else if (rotuloQtd == null && qtdOs == null) GradeValores(listOfNotNull(contagemTexto ?: ("Lançamentos" to "$qtd"), if (total != null) rotTotal to kgCurtoApp(total) else null), colunas = 2, emBlocos = true, cor = { n, _ -> if (n == rotTotal && totalTom != null) (if (totalTom == 3) MaterialTheme.colorScheme.onSurface else corStatus(totalTom)) else Color.Unspecified }, espaco = 10.dp)
-            else if (total != null) LinhaValor(totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }, kgCurtoApp(total), tamanho = 14.5f)
+            // v582 -- informações em blocos internos; o total desceu para a faixa.
+            @Suppress("UNUSED_VARIABLE") val rotTotal = totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }
+            if (dados != null) GradeValores(dados)
+            else if (rotuloQtd == null && qtdOs == null) Text((contagemTexto ?: ("Lançamentos" to "$qtd")).let { "${it.first}: ${it.second}" }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         }
-        if (aberto) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // v590 (mockup aprovado) -- o valor numa faixa cheia embaixo; amarela quando falta alguma coisa.
+        if (total != null) FaixaValor(totalRotulo.orEmpty().replace(Regex("\\s*\\((R\\$|kg)\\)$"), "").replaceFirstChar { it.uppercase() }, kgCurtoApp(total), atencao = pendentes > 0 || selo?.second == "pend", onClick = onToggle)
+        if (aberto) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (numeros.isNotEmpty()) GradeValores(numeros.map { (n, v) -> n to kgCurtoApp(v) }, colunas = 3, emBlocos = true)
             if (soPendentes) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Só os $pendentes pendente${if (pendentes > 1) "s" else ""}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = corAtencao())
@@ -1261,9 +1310,7 @@ fun LinhasParcelasFinanceiro(rows: List<Map<String, String?>>, onVer: (String) -
             val d = (pago ?: r["vcto"])?.take(10)?.let { if (it.length == 10) "${it.substring(8, 10)}/${it.substring(5, 7)}/${it.substring(0, 4)}" else it }
             val v = painelNum(r["liquido"]?.takeIf { it.isNotBlank() } ?: r["bruto"])
             BlocoInterno(onClick = { r["id"]?.let(onVer) }, espaco = 8.dp) {
-                TituloBloco(exibirTexto(listOfNotNull(r["entidade"]?.takeIf { it.isNotBlank() }, r["subcategoria"]?.takeIf { it.isNotBlank() }?.lowercase()?.replaceFirstChar { it.uppercase() }).joinToString(" · ").ifBlank { "Lançamento" }, true) + parcela, tamanho = 13.5f) {
-                    EditarExcluir(onEditar = { r["id"]?.let(onEdit) }, onExcluir = null)
-                }
+                TituloBloco(exibirTexto(listOfNotNull(r["entidade"]?.takeIf { it.isNotBlank() }, r["subcategoria"]?.takeIf { it.isNotBlank() }?.lowercase()?.replaceFirstChar { it.uppercase() }).joinToString(" · ").ifBlank { "Lançamento" }, true) + parcela, tamanho = 13.5f)
                 GradeValores(listOfNotNull(
                     "Valor" to fmtMoeda(v),
                     if (!d.isNullOrBlank()) (if (pago != null) "Pago em" else "Vencimento") to d else null,

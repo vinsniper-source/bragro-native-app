@@ -45,13 +45,13 @@ fun MenuSuspenso(
     val cs = MaterialTheme.colorScheme
     // v587 (mockup aprovado, item 15) -- toda lista na cor do bloco (branca no claro, azul bem escuro no escuro).
     val cor = blocoCor()
-    MaterialTheme(colorScheme = cs.copy(surfaceContainer = cor), shapes = MaterialTheme.shapes.copy(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp))) {
+    MaterialTheme(colorScheme = cs.copy(surfaceContainer = cor), shapes = MaterialTheme.shapes.copy(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(16.dp))) {
         androidx.compose.material3.DropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismissRequest,
             // v197 -- a cor vai direto no fundo da lista (o container do
             // DropdownMenu continuava cinza em alguns aparelhos).
-            modifier = modifier.background(cor).border(1.dp, cs.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
+            modifier = modifier.background(cor).border(1.dp, cs.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
             offset = offset,
             properties = properties,
             content = content,

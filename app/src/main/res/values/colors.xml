@@ -5,6 +5,6 @@
          do ícone adaptativo (mipmap-anydpi-v26/ic_launcher.xml) virou preto
          pra combinar sem borda visível. Splash continua verde (BrGreen),
          não fazia parte do pedido. -->
-    <color name="ic_launcher_background">#000000</color>
-    <color name="splash_background">#2F6F4F</color>
+    <color name="ic_launcher_background">#0D3B20</color>
+    <color name="splash_background">#0D3B20</color>
 </resources>

@@ -77,22 +77,76 @@ private val moneyFmt = NumberFormat.getCurrencyInstance(Locale("pt", "BR")).appl
 }
 private fun formatMoneyCategoryCard(v: Double): String = com.bragro.mobile.ui.i18n.MoedaApp.formatar(v)
 
-/** v589 (mockup aprovado) -- fechado mostra o total e a barra; tocar abre as categorias. */
+/** v590 (mockup aprovado) -- fechado mostra o total e a maior parte; tocar abre as categorias em cascata. */
 @Composable
-fun CategoryBreakdownCard(titulo: String, icone: androidx.compose.ui.graphics.vector.ImageVector, data: HomeBreakdownData, aberto: Boolean, onAlternar: () -> Unit) {
+fun CategoryBreakdownCard(titulo: String, icone: androidx.compose.ui.graphics.vector.ImageVector, data: HomeBreakdownData, aberto: Boolean, categoria: String, onAlternar: () -> Unit) {
     val total = data.valor?.let { formatMoneyCategoryCard(it) } ?: "—"
-    BlocoInicio(titulo, icone, aberto, onAlternar, resumo = {
-        TextoResumo("${data.valorLabel}: $total")
-        if (data.items.isNotEmpty()) BarraCores(data.items.map { it.valor }, Modifier.padding(top = 3.dp))
+    BlocoInicio(titulo, icone, aberto, onAlternar, categoria, resumo = {
+        NumeroInicio(total, 21f)
+        MaiorParte(data.items.map { it.categoria to it.valor })
+        Text(data.valorLabel, fontSize = 13.sp, lineHeight = 16.sp)
     }) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(data.valorLabel, fontSize = 13.sp)
-            Text(total, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Column {
+            Text(data.valorLabel, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            NumeroInicio(total, 31f)
         }
-        if (data.items.isNotEmpty()) {
-            BarraCores(data.items.map { it.valor })
-            BlocosCategorias(data.items.map { it.categoria to it.valor })
-        } else Text("Sem registros nos últimos 30 dias.", fontSize = 13.sp)
+        if (data.items.isNotEmpty()) Cascata(data.items.map { it.categoria to it.valor })
+        else Text("Sem registros nos últimos 30 dias.", fontSize = 14.sp)
+    }
+}
+
+/** Barra e texto da maior categoria: "79% em insumos". */
+@Composable
+internal fun MaiorParte(itens: List<Pair<String, Double>>, ligacao: String = "em", cor: androidx.compose.ui.graphics.Color? = null) {
+    val total = itens.sumOf { it.second }
+    val maior = itens.maxByOrNull { it.second } ?: return
+    if (total <= 0) return
+    val p = maior.second / total
+    BarraParte(p.toFloat(), Modifier.padding(vertical = 2.dp), cor = cor ?: com.bragro.mobile.ui.theme.AmareloAtencao)
+    Text("${Math.round(p * 100)}% $ligacao ${com.bragro.mobile.ui.domain.exibirTexto(maior.first).lowercase(Locale("pt", "BR"))}", fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+}
+
+/** Categorias em cascata: cada barra começa onde a anterior terminou. */
+@Composable
+internal fun Cascata(itens: List<Pair<String, Double>>) {
+    val total = itens.sumOf { it.second }.takeIf { it > 0 } ?: 1.0
+    var antes = 0.0
+    val linha = com.bragro.mobile.ui.theme.cores().quadro
+    itens.sortedByDescending { it.second }.map { it to antes.also { _ -> antes += it.second } }.forEach { (item, inicio) ->
+        androidx.compose.material3.HorizontalDivider(color = linha)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                com.bragro.mobile.ui.domain.IconeNegrito(iconeDaCategoria(item.first), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, size = 19.dp)
+                Text(com.bragro.mobile.ui.domain.exibirTexto(item.first), fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                androidx.compose.material3.Text(formatMoneyCategoryCard(item.second), fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BarraParte((item.second / total).toFloat(), Modifier.weight(1f), inicio = (inicio / total).toFloat())
+                val pct = item.second / total * 100
+                androidx.compose.material3.Text(if (pct in 0.0001..0.99) "<1%" else "${Math.round(pct)}%", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(42.dp))
+            }
+        }
+    }
+}
+
+private fun iconeDaCategoria(nome: String): androidx.compose.ui.graphics.vector.ImageVector {
+    val t = com.bragro.mobile.ui.theme.TracoCampo
+    val n = nome.lowercase(Locale("pt", "BR"))
+    fun tem(r: String) = Regex(r).containsMatchIn(n)
+    return when {
+        tem("insumo|semente|adubo|fertiliz") -> t.Sprout
+        tem("defensiv|herbic|fungic|insetic") -> t.SprayCan
+        tem("combust|diesel|óleo|lubrif") -> t.Fuel
+        tem("energia|elétric|eletric") -> t.Activity
+        tem("terceir|serviç") -> t.HardHat
+        tem("folha|salár|pessoal|mão de obra|colab") -> t.Users
+        tem("manuten|peça|oficina|reparo") -> t.Wrench
+        tem("pecuár|gado|animal|ração") -> t.Beef
+        tem("safra|grão|colheita") -> t.Wheat
+        tem("frete|transporte|veícul") -> t.Truck
+        tem("impost|tribut|taxa") -> t.Landmark
+        tem("arrend|terra") -> t.LandPlot
+        else -> t.Tag
     }
 }
 
